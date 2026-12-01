@@ -149,6 +149,7 @@ export {
 // Projektion
 export {
   projiziere, istKapitalauszahlung, kenntKapitalwahl, kapitalBetrag,
+  MIETSTEIGERUNG_VORGABE, BEWIRTSCHAFTUNG_VORGABE_PROZENT, VERTRAGSBEGINN_VORGABE,
   type Jahreszeile, type JahresPosten, type ProjektionsErgebnis, type PlanerErgebnis,
   type AvdLauf, type KapitalVerrentung,
 } from './projection/timeline.js';

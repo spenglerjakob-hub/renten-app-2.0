@@ -25,6 +25,27 @@ import { avdAnsparphase, avdAuszahlung } from '../products/altersvorsorgedepot.j
 import { parseDatum, alterExakt, heute, type Datum } from '../util/datum.js';
 import { euroText } from '../util/text.js';
 
+/**
+ * VORGABEN DER VERMIETETEN IMMOBILIE — fuer Felder, die noch niemand angefasst
+ * hat. Das Formular zeigt GENAU DIESE Werte an (`features/Vertraege.tsx`
+ * nimmt sie von hier); sie muessen dieselben sein, mit denen gerechnet wird.
+ *
+ * Bis Dezember 2026 stand im Feld „Mietsteigerung“ 1,5 %, gerechnet wurde
+ * aber mit 0, bis jemand den Wert aenderte: Die Kaltmiete blieb ueber
+ * Jahrzehnte nominal stehen, obwohl das Formular eine Steigerung zeigte.
+ */
+export const MIETSTEIGERUNG_VORGABE = 0.015;
+/** Bewirtschaftungskosten in Prozent der Kaltmiete. */
+export const BEWIRTSCHAFTUNG_VORGABE_PROZENT = 20;
+/**
+ * Vertragsbeginn einer privaten Rentenversicherung mit Kapitalwahl, wenn
+ * keiner eingetragen ist — derselbe Fall: Im Formular stand 2010, gerechnet
+ * wurde mit „Auszahlungsjahr minus 12“. Davon haengen die eingezahlten
+ * Beitraege (und damit der steuerpflichtige Ertrag) und das Mindestalter der
+ * 12/60- bzw. 12/62-Regel ab.
+ */
+export const VERTRAGSBEGINN_VORGABE = 2010;
+
 export interface JahresPosten {
   id: string;
   bezeichnung: string;
@@ -1200,7 +1221,7 @@ function kapitalNachSteuer(
   }
 
   if (v.typ === 'prvRente') {
-    const beginnJahr = v.beginnJahr ?? jahr - 12;
+    const beginnJahr = v.beginnJahr ?? VERTRAGSBEGINN_VORGABE;
     const e = kapitalversicherungErtrag({
       auszahlung: brutto,
       eingezahlteBeitraege: (v.monatsbeitrag ?? 0) * 12 * Math.max(0, jahr - beginnJahr),
@@ -1714,7 +1735,7 @@ function vertragImJahr(
         const auszahlung = kapitalBetrag(v);
         if (auszahlung === 0) return null;
 
-        const beginnJahr = v.beginnJahr ?? jahr - 12;
+        const beginnJahr = v.beginnJahr ?? VERTRAGSBEGINN_VORGABE;
         const beitragsjahre = Math.max(0, jahr - beginnJahr);
         const e = kapitalversicherungErtrag({
           auszahlung,
@@ -1743,8 +1764,8 @@ function vertragImJahr(
     case 'immobilie': {
       // Cashflow und Steuerbemessung sind zu trennen: Werbungskosten mindern
       // das zvE, die AfA mindert es zusaetzlich OHNE Zahlungswirkung.
-      const kaltmiete = v.brutto * 12 * Math.pow(1 + (v.dynamik ?? 0), jahr - new Date().getFullYear());
-      const kostenquote = (v.bewirtschaftungskostenProzent ?? 20) / 100;
+      const kaltmiete = v.brutto * 12 * Math.pow(1 + (v.dynamik ?? MIETSTEIGERUNG_VORGABE), jahr - new Date().getFullYear());
+      const kostenquote = (v.bewirtschaftungskostenProzent ?? BEWIRTSCHAFTUNG_VORGABE_PROZENT) / 100;
       const cashflow = kaltmiete * (1 - kostenquote);
       const zve = Math.max(0, kaltmiete * (1 - kostenquote));
       return { brutto: cashflow, zveBeitrag: zve, kvArt: 'sonstiges' };

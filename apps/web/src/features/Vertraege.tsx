@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { Trash2, Plus, ChevronDown } from 'lucide-react';
 import {
   parameterFuer, parseDatum, kinderRentenbeginn, istKinderpolice,
+  MIETSTEIGERUNG_VORGABE, BEWIRTSCHAFTUNG_VORGABE_PROZENT, VERTRAGSBEGINN_VORGABE,
   type Vertrag, type VertragsTyp, type AvdLauf, type KapitalVerrentung, type PlanerErgebnis,
 } from '@renten/engine';
 import { useSzenario } from '../store/szenario';
@@ -208,9 +209,10 @@ export function VertragsKarte({ v, depot, auszahlung, avd, verrentung }: {
 
         {v.typ === 'immobilie' && (
           <>
-            <ZahlFeld label="Bewirtschaftungskosten" wert={v.bewirtschaftungskostenProzent ?? 20}
+            {/* Die Vorgaben kommen aus dem Rechenkern: Was hier steht, bevor jemand tippt, ist das, womit gerechnet wird. */}
+            <ZahlFeld label="Bewirtschaftungskosten" wert={v.bewirtschaftungskostenProzent ?? BEWIRTSCHAFTUNG_VORGABE_PROZENT}
               onChange={(n) => vertragAendern(v.id, { bewirtschaftungskostenProzent: n })} max={100} einheit="%" />
-            <ProzentFeld label="Mietsteigerung p. a." wert={v.dynamik ?? 0.015}
+            <ProzentFeld label="Mietsteigerung p. a." wert={v.dynamik ?? MIETSTEIGERUNG_VORGABE}
               onChange={(n) => vertragAendern(v.id, { dynamik: n })} />
           </>
         )}
@@ -295,7 +297,7 @@ export function VertragsKarte({ v, depot, auszahlung, avd, verrentung }: {
 
         {v.typ === 'prvRente' && !vp && (v.kapitalAlternative ?? 0) > 0 && (
           <>
-            <ZahlFeld label="Vertragsbeginn (Jahr)" wert={v.beginnJahr ?? 2010}
+            <ZahlFeld label="Vertragsbeginn (Jahr)" wert={v.beginnJahr ?? VERTRAGSBEGINN_VORGABE}
               onChange={(n) => vertragAendern(v.id, { beginnJahr: n })} min={1900} max={2200} />
             <ZahlFeld label="Beitrag monatlich" wert={v.monatsbeitrag ?? 0}
               onChange={(n) => vertragAendern(v.id, { monatsbeitrag: n })} einheit="€"
