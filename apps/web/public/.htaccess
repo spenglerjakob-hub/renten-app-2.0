@@ -73,6 +73,12 @@ DirectoryIndex index.html
   # Suchmaschinen (Kopfzeile unten, Meta-Tag im HTML).
   RewriteRule ^vertragspruefung/?$ /vertragspruefung.html [NC,L]
 
+  # --- Startseite (Entwurf) -----------------------------------------------
+  # Alle Seiten auf einen Blick, nach Paketen getrennt. Hinter der Anmeldung;
+  # vorerst nur auf der Testseite wirksam — die Live-Seite leitet zum Rechner
+  # weiter (src/start/main.tsx). VOR dem Auffangmuster.
+  RewriteRule ^start/?$ /start.html [NC,L]
+
   # --- bAV-Mitarbeiterberatung --------------------------------------------
   # Eigene Seite mit Anmeldung (Paket Arbeitgeber-Vorsorgemodelle), VOR dem
   # Auffangmuster. Nie in Suchmaschinen (Kopfzeile unten, Meta-Tag im HTML).
@@ -117,6 +123,11 @@ DirectoryIndex index.html
 
   # Ebenso die Vertragspruefung — ein Arbeitsbereich hinter der Anmeldung.
   <FilesMatch "^vertragspruefung\.html$">
+    Header set X-Robots-Tag "noindex, nofollow"
+  </FilesMatch>
+
+  # Und die Startseite.
+  <FilesMatch "^start\.html$">
     Header set X-Robots-Tag "noindex, nofollow"
   </FilesMatch>
 
