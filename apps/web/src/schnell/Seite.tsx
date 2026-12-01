@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, ChevronDown, Save } from 'lucide-react';
 import { BUNDESLAENDER } from '@renten/engine';
+import { TESTTAGE } from '@renten/schema/preise';
 import { SeitenKopf } from '../components/SeitenKopf';
 import { RechtsLinks } from '../components/RechtsLinks';
 import { AuswahlFeld, DatumFeld, Schalter, ZahlFeld, euro, prozent } from '../components/Feld';
@@ -324,15 +325,16 @@ export function Seite() {
               <Hinweise punkte={MIT_KONTO} />
               <button
                 type="button"
-                onClick={() => speichern('/?registrieren')}
+                onClick={() => speichern('/preise?fall')}
                 disabled={!r}
                 className={`mt-6 w-full ${KNOPF}`}
               >
                 <Save className="h-4 w-4" aria-hidden /> Fall speichern
               </button>
               <p className="mt-2 text-xs leading-relaxed text-ui-schiefer">
-                Zum Speichern brauchen Sie ein Konto — kostenlos, 14 Tage alle Funktionen, ohne
-                Zahlungsdaten. Bis dahin {bleibtImBrowser} nur in diesem Browser.
+                Zum Speichern brauchen Sie ein Konto: {TESTTAGE} Tage kostenlos mit allen Funktionen, ohne
+                Zahlungsdaten — die Pakete für danach sehen Sie im nächsten Schritt. Bis dahin {bleibtImBrowser} nur
+                in diesem Browser.
               </p>
               <button
                 type="button"

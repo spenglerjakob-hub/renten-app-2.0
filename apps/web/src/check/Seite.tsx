@@ -1090,8 +1090,8 @@ function SchrittUebersicht({ x, geheZu, anfrage, einwilligung, setEinwilligung, 
       <div className="ui-innen mt-5 p-4 text-sm leading-relaxed text-ui-tinte [&_strong]:font-medium">
         <strong>So geht es weiter:</strong> Mit „Ergebnis berechnen“ übernimmt der Rentenplaner Ihre
         Angaben und rechnet Ihre Versorgung im Ruhestand durch — Einkünfte, Versorgungslücke,
-        Prüfung Ihrer Verträge und ungenutzte Förderung. Beim ersten Mal legen Sie dort ein
-        kostenloses Konto an; dann können Sie das Ergebnis auch speichern und als Gutachten drucken.
+        Prüfung Ihrer Verträge und ungenutzte Förderung. Dort können Sie das Ergebnis auch speichern
+        und als Gutachten drucken.
         {offen > 0 && (
           <> {offen === 1 ? 'Ein Schritt ist' : `${offen} Schritte sind`} noch offen — das Ergebnis
           wird dadurch ungenauer, lässt sich im Rechner aber jederzeit ergänzen.</>

@@ -254,6 +254,15 @@ selbst nach** — Anfang Januar 2028:
 Die Testphase dauert 30 Tage: `TESTTAGE` in preise.ts und
 `privat.einstellungen.testtage` muessen zusammenpassen.
 
+**Der Weg zum neuen Konto fuehrt ueber die Preisseite:** "Noch kein Konto?" in
+der Anmeldemaske und "Fall speichern" in der Schnellrechnung verweisen auf
+`/preise`, deren Knoepfe auf `/?registrieren`. Direkt registriert sich nur, wer
+eingeladen ist (Buero, Agentur, Early Adopter). Das ist Wegfuehrung, keine
+Sperre: Was ein Konto darf, entscheidet `mein_zugang()`. Eine Testphase gibt es
+erst, wenn `privat.einstellungen.abo_pflicht_ab` gesetzt ist — bis dahin hat
+jedes Konto vollen Zugang (`quelle: 'vorab'`). Die Preisseite bleibt bis zum
+Start des Abos `noindex` (preise.html, .htaccess, Pruefung im Deploy-Lauf).
+
 Early Adopter ist nur noch ein stilles Werkzeug des Betreibers (persoenliche
 Links unter "Abo & Team"); auf der Preisseite steht das Angebot nicht mehr.
 

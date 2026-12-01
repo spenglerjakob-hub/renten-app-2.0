@@ -1,5 +1,5 @@
-import { useId, useState } from 'react';
-import { ChevronDown, ChevronRight, Sparkles } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronRight, Save, Sparkles } from 'lucide-react';
 import {
   PAKETE, STAFFEL_AB, TESTTAGE, MAX_NUTZER, UST_HINWEIS,
   preisJeNutzer, staffelIndex, einsteigerGilt, einsteigerBisText, type Intervall, type PaketId,
@@ -10,16 +10,21 @@ import {
   EMPFOHLEN_GRUND, EinsteigerHinweis, IntervallSchalter, NutzerWahl, PaketPreis, StattRegulaer, preisText,
 } from '../components/PaketWahl';
 import {
-  EINLEITUNG, FELD_LABEL, Hinweise, KNOPF, KNOPF_ZWEIT, LINK, Titel, Zahl,
+  EINLEITUNG, Hinweis, Hinweise, KNOPF, KNOPF_ZWEIT, LINK, Titel,
 } from '../components/stil';
 import { ScrollBereich } from '../components/ScrollBereich';
 
 /**
  * Die Preisseite (/preise).
  *
- * VORERST UNVERLINKT UND OHNE SUCHMASCHINEN: `noindex` im HTML und als
- * Kopfzeile (.htaccess). Beides faellt erst beim Start des Abos weg — bis
- * dahin sieht die Seite nur, wer die Adresse kennt.
+ * DER WEG ZUM KONTO FUEHRT HIER VORBEI: Die Anmeldemaske („Noch kein
+ * Konto?“) und die Schnellrechnung („Fall speichern“) verweisen hierher, die
+ * Knoepfe der Pakete weiter zur Registrierung (`/?registrieren`). Direkt
+ * registriert sich nur, wer eingeladen ist (Buero, Agentur, Early Adopter) —
+ * fuer ihn gilt die Einladung, nicht die Preisliste.
+ *
+ * NOCH OHNE SUCHMASCHINEN: `noindex` im HTML und als Kopfzeile (.htaccess)
+ * faellt erst beim Start des Abos weg.
  *
  * Alle Zahlen kommen aus `@renten/schema` (preise.ts); hier steht keine.
  *
@@ -133,53 +138,6 @@ const FRAGEN: { frage: string; antwort: string }[] = [
   },
 ];
 
-/**
- * „Mit Ihrer Zeit rechnen“ — aufklappbar und LEER.
- *
- * Eine Zeitersparnis nennen wir bewusst nicht: Sie haengt am Buero, an den
- * Faellen und an dem, womit bisher gerechnet wurde. Wer sie kennt, traegt sie
- * ein und bekommt den Gegenwert je Fall; vorbelegt ist nichts.
- */
-function ZeitRechnung() {
-  const id = useId();
-  const [minuten, setMinuten] = useState('');
-  const [stundensatz, setStundensatz] = useState('');
-  const zahl = (s: string) => Number(s.replace(',', '.'));
-  const m = zahl(minuten);
-  const h = zahl(stundensatz);
-  const gegenwert = m > 0 && h > 0 ? Math.round((m / 60) * h * 100) / 100 : null;
-  return (
-    <details className="group ui-karte max-w-3xl">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 sm:px-7 [&::-webkit-details-marker]:hidden">
-        <span className="text-lg font-medium tracking-[-0.01em] text-ui-tinte sm:text-xl">Mit Ihrer Zeit rechnen</span>
-        <ChevronDown className="h-5 w-5 shrink-0 text-ui-schiefer transition-transform group-open:rotate-180" aria-hidden />
-      </summary>
-      <div className="border-t border-ui-linie px-5 pb-5 pt-5 sm:px-7 sm:pb-7">
-        <p className="text-sm leading-relaxed text-ui-schiefer">
-          Eine Zeitersparnis nennen wir bewusst nicht — die kennen nur Sie. Wenn Sie schätzen möchten:
-        </p>
-        <div className="mt-4 flex flex-wrap items-end gap-x-6 gap-y-4">
-          <div>
-            <label htmlFor={`${id}-min`} className={FELD_LABEL}>Gesparte Minuten je Fall</label>
-            <input id={`${id}-min`} inputMode="numeric" value={minuten} onChange={(e) => setMinuten(e.target.value)}
-              className="ui-feld w-32 p-2 text-sm tabular-nums" />
-          </div>
-          <div>
-            <label htmlFor={`${id}-satz`} className={FELD_LABEL}>Ihr Stundensatz (€)</label>
-            <input id={`${id}-satz`} inputMode="decimal" value={stundensatz} onChange={(e) => setStundensatz(e.target.value)}
-              className="ui-feld w-32 p-2 text-sm tabular-nums" />
-          </div>
-          {gegenwert !== null && (
-            <dl role="status" className="min-w-0">
-              <Zahl etikett="Gegenwert Ihrer gesparten Zeit" wert={preisText(gegenwert)} zusatz="je Fall" />
-            </dl>
-          )}
-        </div>
-      </div>
-    </details>
-  );
-}
-
 export function Seite() {
   // Vorauswahl jaehrlich und 3 Nutzer: So zeigt die Seite gleich den Jahrespreis und die erste Rabattstaffel.
   const [intervall, setIntervall] = useState<Intervall>('jahr');
@@ -187,6 +145,8 @@ export function Seite() {
   const staffel = staffelIndex(nutzer);
   const zeitraum = intervall === 'jahr' ? 'Jahr' : 'Monat';
   const einstieg = einsteigerGilt();
+  // `/preise?fall`: Die Schnellrechnung hat einen Fall vorgemerkt („Fall speichern“) — er wartet in diesem Browser.
+  const [fallVorgemerkt] = useState(() => new URLSearchParams(window.location.search).has('fall'));
 
   return (
     <div className="min-h-screen bg-ui-flaeche text-ui-tinte">
@@ -201,11 +161,21 @@ export function Seite() {
             allen Funktionen. Danach wählen Sie das Paket, das zu Ihrer Beratung passt
             {einstieg ? <> — bis {einsteigerBisText()} zum Einsteigerpreis.</> : '.'}
           </p>
-          <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
-            <a href="/schnellrechnung" className={LINK}>
-              Erst ausprobieren? Schnellrechnung ohne Anmeldung →
-            </a>
-          </p>
+          {fallVorgemerkt ? (
+            <Hinweis symbol={Save} klasse="mt-5 max-w-3xl">
+              <strong className="font-medium">Ihr Fall ist vorgemerkt.</strong> Wählen Sie unten „{TESTTAGE} Tage
+              kostenlos testen“ und legen Sie Ihr Konto an — danach liegt er im Rechner.
+            </Hinweis>
+          ) : (
+            <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+              <a href="/schnellrechnung" className={LINK}>
+                Erst ausprobieren? Schnellrechnung ohne Anmeldung →
+              </a>
+              <a href="/" className={LINK}>
+                Schon ein Konto? Anmelden →
+              </a>
+            </p>
+          )}
         </div>
 
         <section aria-label="Pakete" className="space-y-6">
@@ -260,7 +230,6 @@ export function Seite() {
             <EinsteigerHinweis />
           </div>
 
-          <ZeitRechnung />
         </section>
 
         <section aria-labelledby="staffel">
