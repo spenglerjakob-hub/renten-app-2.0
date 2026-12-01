@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Download, FolderOpen, Info,
   List, Printer, RotateCcw, Settings, TrendingUp, User, Wallet, Inbox,
-  PanelLeft, Target, BarChart3, SearchCheck, CreditCard, MessageSquare, Check, Palette, ClipboardCheck, ClipboardList,
+  PanelLeft, Target, BarChart3, SearchCheck, CreditCard, MessageSquare, Check, Palette, ClipboardCheck,
 } from 'lucide-react';
 import {
   versorgungsluecke, parseDatum, nurPerson, foerdercheck,
@@ -48,10 +48,8 @@ import { vorschlagStand } from './features/vorschlag-berechnung';
 import { mixKurz } from './features/vorschlag-texte';
 import { Abschluss } from './features/Abschluss';
 import { Antragsangaben } from './features/Antragsangaben';
-import { Antraege } from './features/Antraege';
 import { antragLoesungenAus } from './features/antrag-daten';
-import { useAntraege } from './store/antraege';
-import { antragStand } from './lib/antraege';
+import { useAntragsangaben } from './store/antragsangaben';
 import {
   angenommenePositionen, ansichtMitAngenommenen, foerderBasis, mitAngenommenen,
 } from './features/tuev-berechnung';
@@ -469,19 +467,6 @@ export default function App() {
   }, [auftrittLokal, auftrittStatus, auftrittBand, auftrittUebernehmen]);
   const neueEingaenge = checkListe.filter((a) => a.eingang).length;
   /*
-    ANTRAEGE nach „Lösungen annehmen“: geladen, sobald jemand angemeldet ist —
-    die Marke „n eingegangen“ steht in der Seitenleiste, auch wenn das
-    Fenster zu ist.
-  */
-  const antraegeListe = useAntraege((s) => s.liste);
-  const antraegeLaden = useAntraege((s) => s.laden);
-  useEffect(() => {
-    if (supabaseKonfiguriert && angemeldet) void antraegeLaden();
-  }, [angemeldet, antraegeLaden]);
-  const antraegeEingegangen = antraegeListe.filter((a) => antragStand(a) === 'eingegangen').length;
-  const [antraegeOffen, setAntraegeOffen] = useState(false);
-  const schliesseAntraege = useCallback(() => setAntraegeOffen(false), []);
-  /*
     KONTO UND VORSORGE-CHECK als Fenster: Beide werden in jeder Etappe
     gebraucht — gespeichert wird oft erst nach den Angeboten am Ende, ein
     Kunden-Link geht jederzeit raus. Erreichbar aus der ersten Etappe und aus
@@ -577,6 +562,17 @@ export default function App() {
     useMemo, sonst setzte die Karte ihr Formular bei jedem Zeichnen zurueck.
   */
   const antragLoesungen = useMemo(() => antragLoesungenAus(mitHaushalt.loesungen, nameVon), [mitHaushalt, nameVon]);
+  /*
+    Die Angaben fuer den Antrag stehen nur im Arbeitsspeicher. Bevor sie
+    irgendwo erscheinen: Gehoeren sie noch zu diesem Fall und diesem Konto?
+    Ein anderer Plan beginnt mit leerem Formular (`store/antragsangaben`) —
+    vor dem Zeichnen, damit die Angaben des vorigen Kunden nie aufblitzen.
+  */
+  const antragFuerFall = useAntragsangaben((s) => s.fuerFall);
+  const antragWeitergegeben = useAntragsangaben((s) => s.weitergegeben);
+  useLayoutEffect(() => {
+    antragFuerFall(antragLoesungen.map((l) => l.id), angemeldet);
+  }, [antragFuerFall, antragLoesungen, angemeldet]);
   const kundeVorschlag = useMemo(
     () => fallNameAus(szenario.personen, szenario.haushalt.verheiratet),
     [szenario.personen, szenario.haushalt.verheiratet],
@@ -866,13 +862,6 @@ export default function App() {
       symbol: <Inbox className="h-4 w-4" aria-hidden />,
       marke: eingangMarke,
       onOeffnen: () => setCheckOffen(true),
-    }] : []),
-    ...(checkMoeglich ? [{
-      text: 'Anträge',
-      zusatz: 'Angaben für den Antrag, Links an Kunden',
-      symbol: <ClipboardList className="h-4 w-4" aria-hidden />,
-      marke: antraegeEingegangen > 0 ? `${antraegeEingegangen} eingegangen` : undefined,
-      onOeffnen: () => { void antraegeLaden(); setAntraegeOffen(true); },
     }] : []),
     ...(zugang && aboSichtbar(zugang) ? [{
       text: 'Abo & Team',
@@ -1781,15 +1770,13 @@ export default function App() {
               ...(mitHaushalt.loesungen.length > 0 ? [{
                 id: 'antrag',
                 titel: 'Angaben für den Antrag',
-                // Ein Haken nur, wenn der Antrag angelegt ist — sonst der leere Kreis.
-                ...(szenario.loesungen.antrag ? { ergebnis: 'Antrag angelegt' } : { fehlt: 'Noch nicht angelegt' }),
+                // Ein Haken, sobald sie den Browser verlassen haben — als E-Mail, kopierter Text oder Ausdruck.
+                ...(antragWeitergegeben ? { ergebnis: 'An den Berater gegeben' } : { fehlt: 'Noch nicht gesendet' }),
                 inhalt: (
                   <Antragsangaben
-                    antragId={szenario.loesungen.antrag}
                     loesungen={antragLoesungen}
                     kundeVorschlag={kundeVorschlag}
-                    angemeldet={checkMoeglich}
-                    onKonto={() => setKontoOffen(true)}
+                    beraterMail={angemeldet}
                     berater={beraterZeile}
                   />
                 ),
@@ -1834,17 +1821,6 @@ export default function App() {
           onSchliessen={schliesseAuftritt}
         >
           <AuftrittFenster anmeldeAdresse={angemeldet} />
-        </Dialog>
-      )}
-
-      {checkMoeglich && (
-        <Dialog
-          offen={antraegeOffen}
-          titel="Anträge"
-          beschreibung="Angaben für den Antrag, Links an Kunden und der Antragsbogen."
-          onSchliessen={schliesseAntraege}
-        >
-          <Antraege berater={beraterZeile} />
         </Dialog>
       )}
 

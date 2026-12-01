@@ -30,7 +30,7 @@ export {
   type AgenturDaten, type AgenturRolle,
 } from './bav-agentur.js';
 export {
-  BEZUGSRECHTE, BEZUGSRECHT_VORGABE, ANTRAG_FELDER, bezugsrechtText, ibanBereinigt, ibanGueltig, ibanFehler, ibanFormatiert,
-  antragAngabenSchema, antragEingangSchema, antragLoesungSchema, braucheBank, offeneAngaben, eingangUebernehmen,
-  type BezugsrechtWert, type AntragFeld, type AntragAngaben, type AntragEingang, type AntragLoesung,
+  BEZUGSRECHTE, BEZUGSRECHT_VORGABE, bezugsrechtText, ibanBereinigt, ibanGueltig, ibanFehler, ibanFormatiert,
+  antragAngabenSchema, antragLoesungSchema, braucheBank,
+  type BezugsrechtWert, type AntragAngaben, type AntragLoesung,
 } from './antrag.js';

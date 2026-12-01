@@ -307,7 +307,7 @@ In dieser Reihenfolge — jeder Schritt laesst sich einzeln pruefen:
    `live` mergen und beide Dateien vom Arbeitszweig nehmen
    (`git checkout <Arbeitszweig> -- <beide Dateien>`); danach sind die Zweige
    gleich. Ein `git revert` von `8b7e9b8` passt nicht mehr: Der Text hat sich
-   seither geaendert (Fassung vom 25. November 2026).
+   seither geaendert (Fassung vom 1. Dezember 2026).
 8. **Buchung fuer alle oeffnen:**
    `update privat.einstellungen set zahlung_nur_betreiber = false where id;`
    Ab wann ein Paket Pflicht ist, steuert getrennt davon `abo_pflicht_ab`.

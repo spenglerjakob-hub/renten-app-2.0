@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BEZUGSRECHTE, BEZUGSRECHT_VORGABE, antragAngabenSchema, braucheBank, eingangUebernehmen, ibanBereinigt,
-  ibanFehler, ibanFormatiert, ibanGueltig, offeneAngaben,
+  BEZUGSRECHTE, BEZUGSRECHT_VORGABE, antragAngabenSchema, braucheBank, ibanBereinigt,
+  ibanFehler, ibanFormatiert, ibanGueltig,
 } from '../src/antrag.js';
 
 describe('Bezugsrechte', () => {
@@ -78,31 +78,12 @@ describe('IBAN', () => {
   });
 });
 
-describe('Offene Angaben und Uebernahme', () => {
+describe('Bankverbindung und Bezugsrecht', () => {
   const loesungen = [{ id: 'p', art: 'privat' as const }, { id: 'g', art: 'bav' as const }];
 
   it('nach der Bank wird nur gefragt, wenn eine Loesung keine bAV ist', () => {
     expect(braucheBank([{ art: 'bav' }])).toBe(false);
     expect(braucheBank(loesungen)).toBe(true);
-  });
-
-  it('was fehlt: Bezugsrecht je Loesung, gueltige Bank, Ausweis', () => {
-    const leer = antragAngabenSchema.parse({});
-    expect(offeneAngaben(leer, loesungen, false)).toEqual(['bezugsrecht', 'bank', 'ausweis']);
-    const voll = antragAngabenSchema.parse({
-      bezugsrecht: { p: 1, g: 2 }, bank: { inhaber: 'Max Muster', iban: 'DE89 3704 0044 0532 0130 00' },
-    });
-    expect(offeneAngaben(voll, loesungen, true)).toEqual([]);
-    expect(offeneAngaben({ ...voll, bank: { inhaber: 'Max Muster', iban: 'DE00' } }, loesungen, true)).toEqual(['bank']);
-    // Nur bAV: keine Bank
-    expect(offeneAngaben(leer, [{ id: 'g', art: 'bav' }], true)).toEqual(['bezugsrecht']);
-  });
-
-  it('der Eingang ergaenzt; wo beide etwas haben, gilt der Kunde', () => {
-    const angaben = antragAngabenSchema.parse({ bezugsrecht: { p: 1, g: 3 } });
-    const neu = eingangUebernehmen(angaben, { bezugsrecht: { p: 2 }, bank: { inhaber: 'Max', iban: 'de89 3704 0044 0532 0130 00' } });
-    expect(neu).toEqual({ bezugsrecht: { p: 2, g: 3 }, bank: { inhaber: 'Max', iban: 'DE89370400440532013000' } });
-    expect(eingangUebernehmen(neu, {})).toEqual(neu);
   });
 
   it('das Schema laesst kein Bezugsrecht ausser 1 bis 4 zu', () => {

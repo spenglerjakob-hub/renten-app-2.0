@@ -621,17 +621,12 @@ export const loesungenSchema = z.object({
    * annehmen“ werden aus Alternativen Entscheidungen: Die Etappe „Abschluss“
    * rechnet sie GEMEINSAM ins Ergebnis. Eine ID ohne Angebot zaehlt nicht.
    *
-   * Antragsangaben wie Bankverbindung oder Ausweiskopie gehoeren NICHT ins
-   * Szenario — es liegt im Browser und geht in jeden Export.
+   * Antragsangaben wie Bezugsrecht oder Bankverbindung gehoeren NICHT ins
+   * Szenario — es liegt im Browser und geht in jeden Export. Sie werden
+   * nirgends gespeichert (`antrag.ts`). Frueher stand hier `antrag`, die ID
+   * eines gespeicherten Antrags; in alten Plaenen faellt sie beim Laden weg.
    */
   angenommen: z.array(z.string().min(1).max(64)).max(12).default([]),
-  /**
-   * Der Antrag zu den angenommenen Lösungen — nur seine ID in der Tabelle
-   * `antraege`. Bankverbindung und Ausweiskopie stehen dort, hinter Row
-   * Level Security, nie hier. Ein unbrauchbarer Wert fällt weg, statt den
-   * ganzen Plan unlesbar zu machen.
-   */
-  antrag: z.string().uuid().optional().catch(undefined),
 });
 
 export const szenarioSchema = z.object({

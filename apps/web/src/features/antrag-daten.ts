@@ -1,17 +1,22 @@
 import {
-  bezugsrechtText, braucheBank, ibanFehler, ibanFormatiert,
+  BEZUGSRECHTE, bezugsrechtText, braucheBank, ibanFehler, ibanFormatiert,
   type AntragAngaben, type AntragLoesung,
 } from '@renten/schema';
 import { LOESUNG_KURZ, type MitAngenommenen } from './tuev-berechnung';
-import type { AusweisSeite } from '../lib/antraege';
 
 /**
- * Die Angaben für den Antrag — was sich ohne Browser und Datenbank rechnen
- * lässt: das Abbild der angenommenen Lösungen, der Text der E-Mail an den
- * Kunden und der Antragsbogen als HTML.
+ * Die Angaben für den Antrag — was sich ohne Browser rechnen lässt: das
+ * Abbild der angenommenen Lösungen, der Text der E-Mail an den Berater und
+ * der Antragsbogen als HTML.
+ *
+ * NICHTS DAVON WIRD GESPEICHERT. Bis Dezember 2026 lag ein Antrag samt
+ * Ausweiskopie im Konto, und der Kunde ergänzte über einen Link. Jetzt
+ * sammelt der Berater die Angaben im Gespräch und gibt sie als Text an sein
+ * eigenes E-Mail-Programm oder druckt den Bogen — über unseren Server läuft
+ * dabei nichts.
  */
 
-/** Das Abbild der angenommenen Lösungen, wie es im Antrag gespeichert wird. */
+/** Das Abbild der angenommenen Lösungen für Antragsbogen und E-Mail. */
 export function antragLoesungenAus(
   loesungen: MitAngenommenen['loesungen'], nameVon: (id: 'A' | 'B') => string,
 ): AntragLoesung[] {
@@ -28,10 +33,6 @@ export function antragLoesungenAus(
   }));
 }
 
-/** Haben sich die Lösungen seit dem Speichern geändert? */
-export const loesungenGleich = (a: readonly AntragLoesung[], b: readonly AntragLoesung[]) =>
-  JSON.stringify(a) === JSON.stringify(b);
-
 /** Ein Bezugsrecht je Lösung — vorbelegt der erste Punkt, Fremdes fällt weg. */
 export function angabenFuer(angaben: AntragAngaben, loesungen: readonly AntragLoesung[]): AntragAngaben {
   const bezugsrecht: Record<string, number> = {};
@@ -41,56 +42,115 @@ export function angabenFuer(angaben: AntragAngaben, loesungen: readonly AntragLo
 
 const datum = (iso: string | Date) => new Date(iso).toLocaleDateString('de-DE');
 
-/** Die E-Mail an den Kunden — ohne Angaben, nur mit dem Link. */
-export function antragMail(kunde: string, link: string, bis: string): string {
-  const betreff = 'Angaben für Ihren Antrag';
-  const text = `Guten Tag${kunde ? ` ${kunde}` : ''},\n\n`
-    + 'für Ihren Antrag fehlen mir noch einige Angaben. Bitte ergänzen Sie sie über den folgenden '
-    + 'Link — ein Konto ist nicht nötig:\n\n'
-    + `${link}\n\n`
-    + `Der Link ist bis zum ${datum(bis)} gültig und lässt sich einmal absenden.\n\n`
-    + 'Viele Grüße';
-  return `mailto:?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent(text)}`;
+const geld = (n: number) => `${n.toLocaleString('de-DE', { maximumFractionDigits: 2 })} €`;
+
+const loesungName = (l: AntragLoesung) => (l.anbieter ? `${l.anbieter} (${LOESUNG_KURZ[l.art]})` : LOESUNG_KURZ[l.art]);
+const beitragText = (l: AntragLoesung) => (l.art === 'bav'
+  ? (l.beitragMonat > 0 ? `${geld(l.beitragMonat)} + Arbeitgeber ${geld(l.agZuschussMonat)}` : `Arbeitgeber ${geld(l.agZuschussMonat)}`)
+  : geld(l.beitragMonat));
+const leistungText = (l: AntragLoesung) => (l.renteMonat > 0 ? `${geld(l.renteMonat)} Rente im Monat` : `${geld(l.kapital)} Kapital`);
+
+export interface AntragTextDaten {
+  kunde: string;
+  loesungen: readonly AntragLoesung[];
+  angaben: AntragAngaben;
+  /** Die Bankverbindung mit in den Text? E-Mails sind selten Ende-zu-Ende verschlüsselt — der Berater entscheidet. */
+  mitBank: boolean;
+  berater?: string;
+  stand: Date;
 }
+
+/**
+ * Die Angaben als schlichter Text — der Inhalt der E-Mail an den Berater und
+ * das, was „Text kopieren“ in die Zwischenablage legt.
+ *
+ * Das Bezugsrecht steht mit Nummer und Kurzform da: Der Wortlaut ist bis zu
+ * 200 Zeichen lang, und ein `mailto:` verträgt nicht beliebig viel. Die
+ * Nummer ist dieselbe wie im Antrag des Versicherers; der Wortlaut steht im
+ * Antragsbogen.
+ */
+export function antragText(d: AntragTextDaten): string {
+  const zeilen: string[] = ['Angaben für den Antrag'];
+  if (d.kunde.trim()) zeilen.push(`Kunde: ${d.kunde.trim()}`);
+  zeilen.push(`Stand: ${datum(d.stand)}`);
+  if (d.berater) zeilen.push(`Berater: ${d.berater}`);
+  zeilen.push('', 'Gewählte Lösungen');
+  d.loesungen.forEach((l, i) => {
+    const wert = d.angaben.bezugsrecht[l.id];
+    const kurz = BEZUGSRECHTE.find((b) => b.wert === wert)?.kurz;
+    zeilen.push(
+      `${i + 1}. ${loesungName(l)}${l.person ? ` – für ${l.person}` : ''}`,
+      `   Beitrag im Monat: ${beitragText(l)}`,
+      `   Laut Angebot: ${leistungText(l)}`,
+      `   Bezugsrecht im Todesfall: ${kurz ? `${wert} – ${kurz}` : 'noch offen'}`,
+    );
+  });
+  if (braucheBank(d.loesungen)) {
+    const bank = d.angaben.bank;
+    zeilen.push('', 'Bankverbindung');
+    if (!d.mitBank) {
+      zeilen.push('Nicht in dieser E-Mail — sie folgt getrennt.');
+    } else if (bank && (bank.inhaber.trim() || bank.iban.trim())) {
+      const fehler = ibanFehler(bank.iban);
+      zeilen.push(
+        `Kontoinhaber: ${bank.inhaber.trim() || 'noch offen'}`,
+        `IBAN: ${bank.iban.trim() ? ibanFormatiert(bank.iban) + (fehler ? ` (bitte prüfen: ${fehler})` : '') : 'noch offen'}`,
+      );
+    } else {
+      zeilen.push('noch offen');
+    }
+  }
+  zeilen.push('', 'Erstellt mit dem JS-Rentenplaner.');
+  return zeilen.join('\n');
+}
+
+/** Eine E-Mail-Adresse, die sich gefahrlos in ein `mailto:` setzen lässt — sonst bleibt der Empfänger leer. */
+const ADRESSE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+export const mailAdresseGueltig = (adresse: string) => ADRESSE.test(adresse.trim());
+
+/**
+ * Die E-Mail an den Berater als `mailto:` — sie öffnet sich im E-Mail-Programm
+ * des Geräts und geht von dort hinaus. Über unseren Server läuft nichts.
+ * Zeilenumbrüche als CRLF, wie RFC 6068 es verlangt.
+ */
+export function antragMail(an: string, d: AntragTextDaten): string {
+  const empfaenger = mailAdresseGueltig(an) ? an.trim() : '';
+  const betreff = `Angaben für den Antrag${d.kunde.trim() ? ` – ${d.kunde.trim()}` : ''}`;
+  const text = antragText(d).replace(/\n/g, '\r\n');
+  return `mailto:${empfaenger}?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent(text)}`;
+}
+
+/**
+ * Ab dieser Länge kürzen manche E-Mail-Programme (vor allem unter Windows)
+ * einen `mailto:`-Verweis. Die Oberfläche weist dann auf „Text kopieren“ hin.
+ */
+export const MAILTO_SICHER_BIS = 1900;
 
 /** Text sicher ins HTML: Jede Angabe kommt als Text, nie als Markup. */
 export const htmlText = (s: string) => s
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-const geld = (n: number) => `${n.toLocaleString('de-DE', { maximumFractionDigits: 2 })} €`;
-
-/** Als Bildquelle nur ein JPEG als data-URL, so wie `ausweisBild` es liefert. */
-const bildQuelle = (bild: string | null) => (bild && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(bild) ? bild : '');
-
-/** Was das Druckfenster zeigt, solange die Ausweiskopien laden. */
-export const ANTRAGSBOGEN_WARTEN = '<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Antragsbogen</title></head>'
-  + '<body style="font: 15px system-ui, sans-serif; color: #57534e; margin: 3em;">Der Antragsbogen wird vorbereitet …</body></html>';
-
 export interface AntragsbogenDaten {
   kunde: string;
-  loesungen: AntragLoesung[];
+  loesungen: readonly AntragLoesung[];
   angaben: AntragAngaben;
-  /** Die Kopien als data-URL; `null`, wenn eine sich nicht laden ließ */
-  ausweise: { bild: string | null; seite: AusweisSeite; vomKunden: boolean }[];
   /** Der Auftritt des Beraters, falls hinterlegt */
   berater?: string;
   stand: Date;
 }
 
 /**
- * Der Antragsbogen: eine Seite mit den Lösungen, den Bezugsrechten, der
- * Bankverbindung und den Ausweiskopien — zum Drucken oder als PDF für den
- * Versicherer. Eigenes Dokument mit eigenen Stilen: Es öffnet sich in einem
- * neuen Fenster, ohne die Oberfläche des Rechners.
+ * Der Antragsbogen: eine Seite mit den Lösungen, den Bezugsrechten im
+ * Wortlaut und der Bankverbindung — zum Drucken oder als PDF. Eigenes
+ * Dokument mit eigenen Stilen: Es öffnet sich in einem neuen Fenster, ohne
+ * die Oberfläche des Rechners.
  */
 export function antragsbogenHtml(d: AntragsbogenDaten): string {
   const t = htmlText;
-  const name = (l: AntragLoesung) => (l.anbieter ? `${l.anbieter} (${LOESUNG_KURZ[l.art]})` : LOESUNG_KURZ[l.art]);
-  const beitrag = (l: AntragLoesung) => (l.art === 'bav'
-    ? (l.beitragMonat > 0 ? `${geld(l.beitragMonat)} + Arbeitgeber ${geld(l.agZuschussMonat)}` : `Arbeitgeber ${geld(l.agZuschussMonat)}`)
-    : geld(l.beitragMonat));
-  const leistung = (l: AntragLoesung) => (l.renteMonat > 0 ? `${geld(l.renteMonat)} Rente im Monat` : `${geld(l.kapital)} Kapital`);
+  const name = loesungName;
+  const beitrag = beitragText;
+  const leistung = leistungText;
   const mitPerson = d.loesungen.some((l) => l.person);
 
   const zeilen = d.loesungen.map((l) => `<tr><td>${t(name(l))}</td>${mitPerson ? `<td>${t(l.person)}</td>` : ''}`
@@ -116,13 +176,6 @@ export function antragsbogenHtml(d: AntragsbogenDaten): string {
         + `<tr><th>IBAN</th><td class="wert">${ibanZelle(bank.iban)}</td></tr></tbody></table>`
       : '<p class="leer">noch offen</p>'}`;
 
-  // Eine Kopie, die sich nicht laden ließ, fehlt nicht still: Der Bogen sagt es.
-  const ausweisHtml = d.ausweise.length === 0 ? '<p class="leer">noch keine Kopie</p>'
-    : `<div class="bilder">${d.ausweise.map((a) => `<figure>${bildQuelle(a.bild)
-      ? `<img src="${t(bildQuelle(a.bild))}" alt="">`
-      : '<div class="fehlt">Diese Kopie ließ sich nicht laden — bitte den Antragsbogen noch einmal drucken.</div>'}`
-      + `<figcaption>${a.seite === 'hinten' ? 'Rückseite' : 'Vorderseite'}${a.vomKunden ? ' · vom Kunden' : ''}</figcaption></figure>`).join('')}</div>`;
-
   return `<!doctype html><html lang="de"><head><meta charset="utf-8">
 <title>Angaben für den Antrag${d.kunde ? ` – ${t(d.kunde)}` : ''}</title>
 <style>
@@ -139,11 +192,6 @@ tbody th { width: 30%; }
 .wert { font-variant-numeric: tabular-nums; }
 .block { break-inside: avoid; margin: 0 0 2.5mm; }
 .block p { margin: 0.5mm 0 0; }
-.bilder { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
-figure { margin: 0; break-inside: avoid; }
-img { width: 100%; border: 0.3pt solid #d6d3d1; }
-.fehlt { border: 0.6pt dashed #a8a29e; padding: 8mm 4mm; text-align: center; color: #57534e; font-size: 9pt; }
-figcaption { font-size: 8.5pt; color: #57534e; margin-top: 1mm; }
 .leer { color: #a8a29e; }
 .fuss { margin-top: 7mm; font-size: 8pt; color: #78716c; }
 </style></head><body>
@@ -155,26 +203,11 @@ figcaption { font-size: 8.5pt; color: #57534e; margin-top: 1mm; }
 <h2>Bezugsrecht im Todesfall</h2>
 ${bezug || '<p class="leer">keine Lösung</p>'}
 ${bankHtml}
-<h2>Kopie des Personalausweises</h2>
-${ausweisHtml}
-<p class="fuss">Erstellt mit dem JS-Rentenplaner. Die Ausweiskopie trägt das Wasserzeichen „KOPIE“
-(§ 20 Abs. 2 PAuswG) und wird spätestens 90 Tage nach dem Anlegen des Antrags gelöscht.</p>
+<p class="fuss">Erstellt mit dem JS-Rentenplaner. Diese Angaben sind dort nicht gespeichert.</p>
 </body></html>`;
 }
 
-/**
- * Dieselben Angaben? Die Reihenfolge der Schlüssel zählt nicht — die
- * Datenbank sortiert sie anders, als das Formular sie anlegt.
- */
-export function angabenGleich(a: AntragAngaben, b: AntragAngaben): boolean {
-  const ka = Object.keys(a.bezugsrecht);
-  if (ka.length !== Object.keys(b.bezugsrecht).length) return false;
-  if (ka.some((k) => a.bezugsrecht[k] !== b.bezugsrecht[k])) return false;
-  const bank = (x: AntragAngaben) => (x.bank && (x.bank.inhaber || x.bank.iban) ? `${x.bank.inhaber}|${x.bank.iban}` : '');
-  return bank(a) === bank(b);
-}
-
-/** Vor dem Speichern: IBAN ohne Leerzeichen, Inhaber ohne Rand, leere Bank weg. */
+/** Für Bogen und E-Mail: IBAN ohne Leerzeichen, Inhaber ohne Rand, leere Bank weg. */
 export function angabenBereinigt(a: AntragAngaben): AntragAngaben {
   const inhaber = a.bank?.inhaber.trim() ?? '';
   const iban = a.bank ? a.bank.iban.replace(/\s+/g, '').toUpperCase() : '';

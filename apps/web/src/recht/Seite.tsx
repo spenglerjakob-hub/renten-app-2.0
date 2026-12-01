@@ -152,9 +152,8 @@ function Datenschutz() {
       <P>
         Der JS-Rentenplaner rechnet Altersvorsorge durch — Renten, Steuern, Sozialabgaben und Verträge. Die
         Berechnung läuft vollständig in Ihrem Browser. Auf unseren Server gelangen Daten nur, wenn Sie ein
-        Konto nutzen, ein Szenario, eine Mitarbeiterberatung oder Angaben für einen Antrag in Ihrem Konto
-        speichern, einen Vorsorge-Check oder Angaben für einen Antrag an Ihren Berater senden, uns eine
-        Rückmeldung schicken oder ein Abo buchen.
+        Konto nutzen, ein Szenario oder eine Mitarbeiterberatung in Ihrem Konto speichern, einen Vorsorge-Check
+        an Ihren Berater senden, uns eine Rückmeldung schicken oder ein Abo buchen.
         Wir setzen keine Analyse-, Tracking- oder Werbedienste ein und laden keine Inhalte von Drittanbietern
         (etwa Schriftarten) nach.
       </P>
@@ -361,31 +360,26 @@ function Datenschutz() {
       <H2>9. Angaben für den Antrag</H2>
       <P>
         Nimmt ein Kunde im Rechner Lösungen an, kann der Berater die Angaben erfassen, die der Versicherer für den
-        Antrag braucht, und in seinem Konto speichern: den Namen des Kunden für seine Liste, die angenommenen
-        Lösungen (Art, Anbieter, Beiträge, Rente oder Kapital laut Angebot), je Lösung das Bezugsrecht im
-        Todesfall, die Bankverbindung (Kontoinhaber und IBAN) und eine Kopie des Personalausweises (Vorder- und
-        Rückseite). Diese Angaben stehen nur im Konto, nicht im gespeicherten Plan, und sind nur für das Konto
-        sichtbar, das den Antrag angelegt hat; das erzwingt die Datenbank selbst. Verantwortlich ist der
-        <strong> Berater</strong>; wir verarbeiten die Angaben in seinem Auftrag (Art. 28 DSGVO).
+        Antrag braucht: den Namen des Kunden, die angenommenen Lösungen (Art, Anbieter, Beiträge, Rente oder
+        Kapital laut Angebot), je Lösung das Bezugsrecht im Todesfall und die Bankverbindung (Kontoinhaber und
+        IBAN). <strong>Diese Angaben speichern wir nicht.</strong> Sie stehen nur im Arbeitsspeicher des
+        Browserfensters — nicht in unserem System, nicht im gespeicherten Plan und nicht im Speicher des
+        Browsers — und sind weg, sobald die Seite neu geladen oder geschlossen wird. Eine Kopie des
+        Personalausweises wird nicht mehr erfasst.
       </P>
       <P>
-        <strong>Ausweiskopie.</strong> Jedes Bild wird schon im Browser verkleinert, ohne eingebettete Metadaten
-        wie den Aufnahmeort neu gespeichert und mit dem Wasserzeichen „KOPIE“ versehen, damit es dauerhaft als
-        Kopie erkennbar ist (§ 20 Abs. 2 PAuswG). Die Bilder liegen in einem nicht öffentlichen Speicher bei
-        Supabase in der EU; abrufen kann sie nur der Berater, über kurz gültige, signierte Verweise.
+        <strong>Weitergabe an den Berater.</strong> Der Berater kann die Angaben als Antragsbogen drucken, als
+        Text kopieren oder an sein eigenes E-Mail-Programm übergeben. Die E-Mail verschickt dann sein Programm
+        über seinen eigenen E-Mail-Anbieter; wir versenden sie nicht und erhalten weder ihren Inhalt noch die
+        Adresse. Für diese E-Mail und sein Postfach ist der Berater verantwortlich. E-Mails sind meist nicht
+        durchgehend verschlüsselt — die Bankverbindung lässt sich deshalb aus dem Text herausnehmen.
       </P>
       <P>
-        <strong>Link an den Kunden.</strong> Was dem Berater fehlt, kann der Kunde über einen persönlichen Link
-        selbst ergänzen — ohne Konto, nach seiner ausdrücklichen Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Mit dem
-        Link sieht der Kunde nur, wonach gefragt ist, und die Lösungen mit Art und Anbieter, keine Angaben des
-        Beraters und keine Beträge. Ein Link gilt 30 Tage und lässt sich einmal absenden; hochgeladene Bilder kann
-        der Kunde bis zum Absenden wieder entfernen, abrufen kann er sie nicht. Eine E-Mail schicken wir dafür
-        weder dem Kunden noch dem Berater.
-      </P>
-      <P>
-        Gelöscht wird ein Antrag samt Ausweiskopien, sobald der Berater ihn löscht, <strong>spätestens 90 Tage
-        nach dem Anlegen</strong>, und mit dem Konto des Beraters. Seine Einwilligung kann der Kunde jederzeit mit
-        Wirkung für die Zukunft bei seinem Berater widerrufen.
+        <strong>Früher gespeicherte Anträge.</strong> Bis Dezember 2026 konnten Berater diese Angaben samt einer
+        Ausweiskopie in ihrem Konto speichern und fehlende Angaben über einen Link beim Kunden abfragen. Was davon
+        noch gespeichert ist, löschen wir <strong>spätestens 90 Tage nach dem Anlegen</strong> und mit dem Konto
+        des Beraters; bis dahin verarbeiten wir es in seinem Auftrag (Art. 28 DSGVO). Neue Angaben nehmen wir
+        nicht mehr entgegen.
       </P>
 
       <H2>10. E-Mail-Benachrichtigung an Berater</H2>
@@ -520,8 +514,8 @@ function Datenschutz() {
           Nachweis einer Unterschrift so lange wie die Unterschrift selbst.
         </li>
         <li>
-          Angaben für den Antrag samt Ausweiskopien: bis der Berater sie löscht, höchstens 90 Tage nach dem
-          Anlegen; Links an den Kunden höchstens 30 Tage.
+          Angaben für den Antrag: werden nicht gespeichert. Bis Dezember 2026 gespeicherte Anträge samt
+          Ausweiskopien: höchstens 90 Tage nach dem Anlegen.
         </li>
         <li>Server-Logdateien: [Frist laut Hostinger].</li>
         <li>Browser-Speicher: bis Sie ihn löschen.</li>
@@ -544,9 +538,8 @@ function Datenschutz() {
         Alle Verbindungen sind verschlüsselt (TLS). Gespeicherte Daten sind je Konto durch Zugriffsregeln der
         Datenbank getrennt; Kunden, die einen Vorsorge-Check senden, können nichts lesen — auch ihre eigenen
         Angaben nicht mehr, sobald sie abgeschickt sind. Ein Link zur Unterschrift öffnet nur mit dem getrennt
-        genannten Code und nur die Unterlagen dieser einen Beratung; nach fünf falschen Codes ist er gesperrt. Ein
-        Link für die Angaben zum Antrag zeigt nur die offenen Fragen, keine Angaben. Hochgeladene Unterlagen und
-        Ausweiskopien liegen in einem nicht
+        genannten Code und nur die Unterlagen dieser einen Beratung; nach fünf falschen Codes ist er gesperrt.
+        Hochgeladene Unterlagen liegen in einem nicht
         öffentlichen Speicher; abrufen kann sie nur der Berater, dem der Link gehört, und nur über kurz
         gültige, signierte Verweise. Ebenso liegen das Logo für Ihr Gutachten und die Firmenlogos der
         Mitarbeiterberatung in nicht öffentlichen Speichern, die nur Ihr Konto lesen kann — ein Firmenlogo auch die
@@ -570,7 +563,7 @@ function Nutzungsbedingungen() {
   return (
     <>
       <H1>Nutzungsbedingungen</H1>
-      <p className="mt-1 text-xs text-ui-schiefer">Fassung vom 25. November 2026</p>
+      <p className="mt-1 text-xs text-ui-schiefer">Fassung vom 1. Dezember 2026</p>
 
       <H2>1. Geltungsbereich</H2>
       <P>
@@ -698,8 +691,8 @@ function Nutzungsbedingungen() {
       <H2>5. Daten Ihrer Kunden</H2>
       <P>
         Geben Sie Daten Ihrer Kunden, von deren Angehörigen oder von Mitarbeitern Ihrer Firmenkunden in den
-        JS-Rentenplaner ein oder erhalten Sie sie über Ihre Links (Vorsorge-Check, Unterschrift, Angaben für den
-        Antrag), sind Sie für diese Daten verantwortlich. Der Anbieter verarbeitet sie in Ihrem Auftrag
+        JS-Rentenplaner ein oder erhalten Sie sie über Ihre Links (Vorsorge-Check, Unterschrift), sind Sie für
+        diese Daten verantwortlich. Der Anbieter verarbeitet sie in Ihrem Auftrag
         (Art. 28 DSGVO). Dafür gilt die Vereinbarung zur Auftragsverarbeitung in der Anlage; sie ist Bestandteil
         dieser Bedingungen und kommt mit Ihrer Zustimmung zustande.
       </P>
@@ -783,14 +776,14 @@ function Nutzungsbedingungen() {
         <li>
           <strong>1. Gegenstand und Dauer.</strong> Der Anbieter speichert die Daten, die Sie in Ihrem Konto
           ablegen oder über Ihre Links erhalten, stellt sie Ihnen bereit und löscht sie — damit Sie
-          Modellrechnungen, Gutachten, Mitarbeiterberatungen und Anträge erstellen können. Gerechnet wird in
+          Modellrechnungen, Gutachten und Mitarbeiterberatungen erstellen können. Gerechnet wird in
           Ihrem Browser. Die Vereinbarung gilt, solange Ihr Konto besteht.
         </li>
         <li>
           <strong>2. Art der Daten.</strong> Namen, Kontaktdaten, Geburtsdaten, Einkommen, Steuermerkmale, Kinder,
           Krankenversicherung, Rentenansprüche und Verträge; in der Mitarbeiterberatung außerdem Entscheidung,
-          unterschriebene Unterlagen, Unterschriften und deren Nachweise; für Anträge Bezugsrecht, Bankverbindung
-          und Ausweiskopie; im Vorsorge-Check hochgeladene Unterlagen. Darunter können Angaben besonderer
+          unterschriebene Unterlagen, Unterschriften und deren Nachweise; im Vorsorge-Check hochgeladene
+          Unterlagen. Darunter können Angaben besonderer
           Kategorien sein (Art. 9 DSGVO): die Kirchensteuerpflicht, ein Risikozuschlag der privaten
           Krankenversicherung und die Antworten zur Gesundheit im AXA-Antrag.
         </li>
