@@ -14,10 +14,9 @@ import { fehlendeFelderZeigen } from './lib/aufleuchten';
 import { useProjektion } from './worker/useProjektion';
 import { Basisdaten } from './features/Basisdaten';
 import {
-  Assistent, assistentSchrittFuer, assistentSchrittFuerPfade, ladeAssistentSchritt, merkeAssistentSchritt,
+  Assistent, assistentSchrittFuerPfade, ladeAssistentSchritt, merkeAssistentSchritt,
 } from './features/Assistent';
-import { datenErledigt, fallFortschritt, type FallSchrittId } from './features/fortschritt';
-import { FallFortschritt } from './components/FallFortschritt';
+import { datenErledigt, fallFortschritt } from './features/fortschritt';
 import { Vertraege } from './features/Vertraege';
 import { Sparrechner } from './features/Sparrechner';
 import { PkvRechner } from './features/PkvRechner';
@@ -622,24 +621,6 @@ export default function App() {
       : szenario.loesungen.angebote.length > 0 ? etappeNr('loesungen')
         : etappeErledigt('ergebnis') ? etappeNr('ergebnis') : 0,
   );
-  /** Ein offener Schritt der Leiste fuehrt an die Stelle, an der etwas fehlt. */
-  const springeZu = (id: FallSchrittId) => {
-    if (id === 'auswertung') { geheZu('ergebnis'); return; }
-    if (id === 'konto') { setKontoOffen(true); return; }
-    setBasisOffen(true);
-    geheZu('daten');
-    // Wo dort noch eine Angabe fehlt, leuchtet ihr Feld auf — wie bei „Zu den Angaben“.
-    if (id !== 'vertraege') setZeigeFehlend((n) => n + 1);
-    if (eingabeArt === 'assistent') {
-      const n = assistentSchrittFuer(id, offenePfade(szenario));
-      if (n !== null && n >= 0) assistentZu(n);
-    } else {
-      // Nach dem Zeichnen: `geheZu` springt erst nach oben.
-      window.setTimeout(() => document.getElementById(id === 'vertraege' ? 'vertraege' : 'eingaben')
-        ?.scrollIntoView({ block: 'start' }), 0);
-    }
-  };
-
   const exportieren = () => {
     const blob = new Blob([alsJsonExportieren()], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -1505,11 +1486,6 @@ export default function App() {
             )}
           </Band>
         )}
-        {/* Was dem Fall noch fehlt — in der Spalte des Ablaufs, ueber seinen Etappen. */}
-        <div className={SPALTE}>
-          <FallFortschritt schritte={fallSchritte} onSprung={springeZu} />
-        </div>
-
         {fehler && (
           <div role="alert" className={`${SPALTE} px-4 py-3 ${FEHLER}`}>
             Die Berechnung ist fehlgeschlagen: {fehler}

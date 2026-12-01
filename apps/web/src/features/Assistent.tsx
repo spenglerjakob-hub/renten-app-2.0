@@ -3,9 +3,8 @@ import { Check, FileStack, HeartPulse, Target, UserRound, Wallet, type LucideIco
 import type { ProjektionsErgebnis } from '@renten/engine';
 import { Basisdaten, type BasisTeil } from './Basisdaten';
 import { useSzenario } from '../store/szenario';
-import { eintragVon, fehlendeAngaben, fehltSatz, offenePfade, relevant } from './vorbelegung';
+import { fehlendeAngaben, fehltSatz, offenePfade, relevant } from './vorbelegung';
 import { personNameAus } from './personen';
-import type { FallSchrittId } from './fortschritt';
 import { KNOPF_ZWEIT } from '../components/stil';
 import { Stuecke, type Stueck } from '../components/Ablauf';
 import { FrageKopf, Hilfe, Hilfen } from '../components/Frage';
@@ -144,24 +143,6 @@ export function merkeAssistentSchritt(n: number): number {
   const z = Math.max(0, Math.min(SCHRITTE.length - 1, n));
   try { localStorage.setItem(SPEICHER, String(z)); } catch { /* Speicher gesperrt */ }
   return z;
-}
-
-/**
- * Wohin ein offener Schritt des Fortschritts fuehrt. Die Einkuenfte stehen
- * in zwei Schritten: die gesetzliche Rente bei der Person, das Gehalt
- * darunter — gesprungen wird dorthin, wo noch eine Angabe fehlt.
- */
-export function assistentSchrittFuer(id: FallSchrittId, offen: readonly string[]): number | null {
-  switch (id) {
-    case 'mandant': return SCHRITTE.findIndex((x) => x.teil === 'personen');
-    // Nur Angaben des Mandanten zaehlen — Standardwerte wie „12 Gehaelter“ fehlen nicht.
-    case 'einkuenfte': return offen.some((p) => p.startsWith('einkommen') && eintragVon(p)?.art === 'angabe')
-      ? SCHRITTE.findIndex((x) => x.teil === 'einkommen')
-      : SCHRITTE.findIndex((x) => x.teil === 'personen');
-    case 'vertraege': return SCHRITTE.findIndex((x) => x.teil === 'vertraege');
-    case 'ziel': return SCHRITTE.findIndex((x) => x.teil === 'ziel');
-    default: return null;
-  }
 }
 
 /**
