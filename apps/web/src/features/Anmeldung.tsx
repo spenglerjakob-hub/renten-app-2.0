@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { LogIn, UserPlus, KeyRound, ArrowLeft, ShieldCheck, MailCheck, Send, Sparkles, Users, Calculator, Save } from 'lucide-react';
-import { FRUEHSTART_MONATE } from '@renten/schema/preise';
+import { LogIn, UserPlus, KeyRound, ArrowLeft, ShieldCheck, MailCheck, Send, Sparkles, Tag, Users, Calculator, Save } from 'lucide-react';
+import { FRUEHSTART_MONATE, TESTTAGE } from '@renten/schema/preise';
 import { SeitenKopf } from '../components/SeitenKopf';
 import { RechtsLinks } from '../components/RechtsLinks';
 import { EINLEITUNG, FELD, FELD_LABEL, Hinweis, KNOPF, LINK, Titel } from '../components/stil';
@@ -22,6 +22,15 @@ type Maske = 'anmelden' | 'registrieren' | 'vergessen';
  * `einladung` / `fruehstart`: Der Nutzer kam ueber den Einladungslink eines
  * Bueros bzw. einen Early-Adopter-Link. Dann steht das oben, und die Maske
  * beginnt mit der Registrierung — die meisten haben noch kein Konto.
+ *
+ * DER WEG ZUM NEUEN KONTO FUEHRT UEBER DIE PREISSEITE: „Noch kein Konto?“
+ * verweist auf /preise, und erst deren Knoepfe oeffnen die Registrierung
+ * (`/?registrieren`) — dort steht noch einmal, was gilt: die Testphase
+ * kostenlos, danach ein Paket. Nur wer eingeladen ist, wechselt hier direkt
+ * zur Registrierung; fuer ihn gilt die Einladung, nicht die Preisliste.
+ * Verhindern laesst sich der direkte Aufruf nicht, und das muss er auch
+ * nicht: Was ein Konto darf, entscheidet der Server (`mein_zugang`), nicht
+ * der Weg, auf dem es entstand.
  */
 export function Anmeldung({ einladung = false, fruehstart = false, agentur = false }: {
   einladung?: boolean; fruehstart?: boolean;
@@ -34,9 +43,10 @@ export function Anmeldung({ einladung = false, fruehstart = false, agentur = fal
     linkBestaetigen, bestaetigungErneutSenden,
   } = useAuth();
 
+  const eingeladen = einladung || fruehstart || agentur;
   // `/?registrieren` (Knopf "Kostenlos testen" der Preisseite) oeffnet gleich die Registrierung.
   const [maske, setMaske] = useState<Maske>(() =>
-    (einladung || fruehstart || agentur || new URLSearchParams(window.location.search).has('registrieren') ? 'registrieren' : 'anmelden'));
+    (eingeladen || new URLSearchParams(window.location.search).has('registrieren') ? 'registrieren' : 'anmelden'));
   const [email, setEmail] = useState('');
   const [passwort, setPasswort] = useState('');
   const [passwort2, setPasswort2] = useState('');
@@ -105,6 +115,16 @@ export function Anmeldung({ einladung = false, fruehstart = false, agentur = fal
               ? 'Mit E-Mail-Adresse und Passwort — mehr brauchen wir nicht.'
               : 'Wir schicken Ihnen einen Link, mit dem Sie ein neues Passwort vergeben können.'}
       </p>
+
+      {maske === 'registrieren' && !eingeladen && !passwortNeu && (
+        <Hinweis symbol={Tag} klasse="mt-5">
+          <span>
+            <strong className="font-medium">{TESTTAGE} Tage kostenlos testen</strong> — mit allen Funktionen, ohne
+            Zahlungsdaten. Danach wählen Sie ein Paket:{' '}
+            <a href="/preise" className="font-medium underline underline-offset-2">Pakete und Preise</a>.
+          </span>
+        </Hinweis>
+      )}
 
       {fruehstart && !passwortNeu && (
         <Hinweis symbol={Sparkles} klasse="mt-5">
@@ -273,9 +293,15 @@ export function Anmeldung({ einladung = false, fruehstart = false, agentur = fal
           <div className="mt-6 border-t border-ui-linie pt-5 text-sm">
             {maske === 'anmelden' ? (
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <button type="button" onClick={() => setMaske('registrieren')} className={LINK}>
-                  Noch kein Konto? Jetzt anlegen
-                </button>
+                {eingeladen ? (
+                  <button type="button" onClick={() => setMaske('registrieren')} className={LINK}>
+                    Noch kein Konto? Jetzt anlegen
+                  </button>
+                ) : (
+                  <a href="/preise" className={LINK}>
+                    Noch kein Konto? {TESTTAGE} Tage kostenlos testen
+                  </a>
+                )}
                 <button type="button" onClick={() => setMaske('vergessen')}
                   className="text-ui-schiefer underline-offset-4 hover:text-ui-tinte hover:underline">
                   Passwort vergessen

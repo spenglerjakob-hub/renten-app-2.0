@@ -254,6 +254,30 @@ selbst nach** — Anfang Januar 2028:
 Die Testphase dauert 30 Tage: `TESTTAGE` in preise.ts und
 `privat.einstellungen.testtage` muessen zusammenpassen.
 
+**Der Weg zum neuen Konto fuehrt ueber die Preisseite:** "Noch kein Konto?" in
+der Anmeldemaske und "Fall speichern" in der Schnellrechnung verweisen auf
+`/preise`, deren Knoepfe auf `/?registrieren`. Direkt registriert sich nur, wer
+eingeladen ist (Buero, Agentur, Early Adopter). Das ist Wegfuehrung, keine
+Sperre: Was ein Konto darf, entscheidet `mein_zugang()`. Die Preisseite bleibt
+vorerst `noindex` (preise.html, .htaccess, Pruefung im Deploy-Lauf).
+
+**Stand seit dem 1.12.2026: Die Abo-Pflicht laeuft — fuer neue Konten.**
+`privat.einstellungen.abo_pflicht_ab` ist gesetzt (Migration
+`20261201150000_abo_start_bestandsschutz.sql`):
+
+- Wer sich ab da registriert, hat 30 Tage alles (`quelle: 'test'`) und sieht
+  danach die Sperrseite. Die erste Testphase kann am 31.12.2026 enden.
+- Jedes Konto von vorher hat den Freizugang `bestand` — dauerhaft alles.
+  Ausnahme sind Zugaenge einer Agentur: Ihr Umfang haengt an der Agentur und
+  ist ohnehin unbefristet.
+- **Buchen kann noch niemand ausser dem Betreiber** (`zahlung_nur_betreiber`),
+  und `live` haelt die Nutzungsbedingungen vom 1. Oktober 2026 — beides wartet
+  auf die rechtliche Klaerung. Wessen Testphase vorher endet, steht vor "Die
+  Buchung wird gerade eingerichtet": bis dahin Schritt 8 unten, ein
+  Freizugang fuer das Konto (`insert into privat.freizugaenge`) oder zurueck
+  mit `update privat.einstellungen set abo_pflicht_ab = null where id;`
+  (dann sind wieder alle unbefristet frei).
+
 Early Adopter ist nur noch ein stilles Werkzeug des Betreibers (persoenliche
 Links unter "Abo & Team"); auf der Preisseite steht das Angebot nicht mehr.
 
@@ -307,10 +331,11 @@ In dieser Reihenfolge — jeder Schritt laesst sich einzeln pruefen:
    `live` mergen und beide Dateien vom Arbeitszweig nehmen
    (`git checkout <Arbeitszweig> -- <beide Dateien>`); danach sind die Zweige
    gleich. Ein `git revert` von `8b7e9b8` passt nicht mehr: Der Text hat sich
-   seither geaendert (Fassung vom 25. November 2026).
+   seither geaendert (Fassung vom 1. Dezember 2026).
 8. **Buchung fuer alle oeffnen:**
    `update privat.einstellungen set zahlung_nur_betreiber = false where id;`
-   Ab wann ein Paket Pflicht ist, steuert getrennt davon `abo_pflicht_ab`.
+   Ab wann ein Paket Pflicht ist, steuert getrennt davon `abo_pflicht_ab`
+   (gesetzt seit dem 1.12.2026, siehe oben).
 
 Zurueck in den Testmodus: Schritte 4 und 8 umkehren.
 

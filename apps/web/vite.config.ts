@@ -72,7 +72,7 @@ export default defineConfig({
         impressum: resolve(hier, 'impressum.html'),
         datenschutz: resolve(hier, 'datenschutz.html'),
         nutzungsbedingungen: resolve(hier, 'nutzungsbedingungen.html'),
-        // Die Preisseite des Abos — oeffentlich, vorerst unverlinkt und noindex.
+        // Die Preisseite des Abos — oeffentlich, auf dem Weg zum neuen Konto; vorerst noindex.
         preise: resolve(hier, 'preise.html'),
         // Die Schnellrechnung ohne Anmeldung — oeffentlich, vorerst noindex.
         schnellrechnung: resolve(hier, 'schnellrechnung.html'),
@@ -82,8 +82,6 @@ export default defineConfig({
         mitarbeiterberatung: resolve(hier, 'mitarbeiterberatung.html'),
         // Unterschrift per Link — fuer den Mitarbeiter, ohne Konto, nur mit Link und Code.
         unterschrift: resolve(hier, 'unterschrift.html'),
-        // Angaben fuer den Antrag — fuer den Kunden, ohne Konto, nur mit Link.
-        antrag: resolve(hier, 'antrag.html'),
       },
       output: {
         manualChunks: { engine: ['@renten/engine'] },

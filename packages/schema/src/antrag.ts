@@ -2,13 +2,14 @@ import { z } from 'zod';
 
 /**
  * Die Angaben für den Antrag nach „Lösungen annehmen“: Bezugsrecht im
- * Todesfall je Lösung und die Bankverbindung. Die Ausweiskopie ist eine
- * Datei und steht nicht hier.
+ * Todesfall je Lösung und die Bankverbindung.
  *
- * Diese Angaben liegen NICHT im Szenario — das liegt im Browser und geht in
- * jeden Export. Sie stehen in der Tabelle `antraege` (Migration
- * 20261104120000_antraege), wo die Datenbank sie beim Einreichen des Kunden
- * noch einmal prüft: dieselben vier Werte, dieselbe IBAN-Prüfziffer.
+ * Diese Angaben werden NIRGENDS GESPEICHERT — nicht im Szenario (das liegt im
+ * Browser und geht in jeden Export), nicht im Konto. Der Berater erfasst sie
+ * im Gespräch, druckt sie als Antragsbogen oder übergibt sie als Text an
+ * sein eigenes E-Mail-Programm (`features/Antragsangaben.tsx`). Bis Dezember
+ * 2026 standen sie samt Ausweiskopie in der Tabelle `antraege`; was dort noch
+ * liegt, löscht die Datenbank nach 90 Tagen.
  */
 
 /**
@@ -48,16 +49,12 @@ export const BEZUGSRECHT_VORGABE: BezugsrechtWert = 1;
 
 export const bezugsrechtText = (wert: number) => BEZUGSRECHTE.find((b) => b.wert === wert)?.text ?? '';
 
-/** Die Felder, nach denen ein Kundenlink fragen kann — wie `offen` in der Datenbank. */
-export const ANTRAG_FELDER = ['bezugsrecht', 'bank', 'ausweis'] as const;
-export type AntragFeld = (typeof ANTRAG_FELDER)[number];
-
-/** Leerzeichen raus, Großbuchstaben — so speichert die Datenbank sie auch. */
+/** Leerzeichen raus, Großbuchstaben. */
 export const ibanBereinigt = (iban: string) => iban.replace(/\s+/g, '').toUpperCase();
 
 /**
  * Prüfziffer nach ISO 13616 (Modulo 97), dazu Form und — für Deutschland —
- * die Länge von 22 Stellen. Dieselbe Regel wie `privat.iban_gueltig`.
+ * die Länge von 22 Stellen.
  */
 export function ibanGueltig(iban: string): boolean {
   const v = ibanBereinigt(iban);
@@ -82,8 +79,7 @@ export function ibanGueltig(iban: string): boolean {
  *
  * Ein einzelnes „D“ zählt schon als deutsch: Beim Tippen zählt die Meldung
  * so von Anfang an bis 22. Geschützte Leerzeichen halten die Zahl bei ihrem
- * Wort — am Telefon stand sonst „18.“ allein in der nächsten Zeile. Die Sätze
- * passen auf die Kundenseite („Sie“) wie zum Berater.
+ * Wort — am Telefon stand sonst „18.“ allein in der nächsten Zeile.
  *
  * Der Prüfziffer-Satz sagt, was die Prüfziffer ist: Eine ausgedachte IBAN mit
  * richtiger Länge fällt hier fast immer durch (sie passt nur etwa 1 zu 97), und
@@ -131,13 +127,6 @@ export const antragAngabenSchema = z.object({
 });
 export type AntragAngaben = z.infer<typeof antragAngabenSchema>;
 
-/** Was der Kunde einreicht — dieselbe Form, nur die Felder, nach denen gefragt war. */
-export const antragEingangSchema = z.object({
-  bezugsrecht: bezugsrechtSchema.optional(),
-  bank: bankSchema.optional(),
-});
-export type AntragEingang = z.infer<typeof antragEingangSchema>;
-
 /** Das Abbild einer angenommenen Lösung im Antrag. */
 export const antragLoesungSchema = z.object({
   id: z.string().min(1).max(64),
@@ -159,31 +148,3 @@ export type AntragLoesung = z.infer<typeof antragLoesungSchema>;
  */
 export const braucheBank = (loesungen: readonly Pick<AntragLoesung, 'art'>[]) =>
   loesungen.some((l) => l.art !== 'bav');
-
-/**
- * Welche Angaben noch fehlen — die Vorschlagsliste für den Kundenlink.
- * Die Ausweiskopie fehlt, solange keine Datei hochgeladen ist.
- */
-export function offeneAngaben(
-  angaben: AntragAngaben, loesungen: readonly Pick<AntragLoesung, 'id' | 'art'>[], ausweisDa: boolean,
-): AntragFeld[] {
-  const offen: AntragFeld[] = [];
-  if (loesungen.some((l) => !angaben.bezugsrecht[l.id])) offen.push('bezugsrecht');
-  if (braucheBank(loesungen) && !(angaben.bank && angaben.bank.inhaber.trim() && ibanGueltig(angaben.bank.iban))) {
-    offen.push('bank');
-  }
-  if (!ausweisDa) offen.push('ausweis');
-  return offen;
-}
-
-/**
- * Den Eingang des Kunden übernehmen: Er ERGÄNZT die Angaben des Beraters.
- * Was der Kunde nicht gefragt wurde, bleibt, wie es ist; wo beide etwas
- * angegeben haben, gilt die Angabe des Kunden — nach ihr war gefragt.
- */
-export function eingangUebernehmen(angaben: AntragAngaben, eingang: AntragEingang): AntragAngaben {
-  return {
-    bezugsrecht: { ...angaben.bezugsrecht, ...(eingang.bezugsrecht ?? {}) },
-    bank: eingang.bank ? { inhaber: eingang.bank.inhaber, iban: ibanBereinigt(eingang.bank.iban) } : angaben.bank,
-  };
-}
