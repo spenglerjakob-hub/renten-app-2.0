@@ -94,7 +94,7 @@ export function EinkommenFelder({
             label="Gewinn monatlich"
             wert={wert.betrag}
             onChange={(n) => onChange({ betrag: n })}
-            einheit="€"
+            einheit="€" tausenderpunkte
             info="Der Gewinn vor Steuern und Sozialabgaben — die Betriebsausgaben sind bereits abgezogen."
             {...betrag}
           />
@@ -107,7 +107,7 @@ export function EinkommenFelder({
               liegt der Monatsabzug neben der Jahressteuer.
             */}
             <ZahlFeld label="Betrag monatlich" wert={wert.betrag}
-              onChange={(n) => onChange({ betrag: n })} einheit="€"
+              onChange={(n) => onChange({ betrag: n })} einheit="€" tausenderpunkte
               {...betrag}
               // Ein Warnhinweis, keine Erklaerung: Er bleibt sichtbar, in einer Zeile. Die Begruendung steht im Info-Kaestchen.
               hilfe={wert.modus === 'netto' ? 'Bei Steuerklasse III/V besser das Brutto eintragen.' : undefined}
@@ -170,7 +170,7 @@ export function EinkommenFelder({
                 label="Eigener Beitrag monatlich"
                 wert={wert.grvBeitragMonat}
                 onChange={(n) => onChange({ grvBeitragMonat: n })}
-                einheit="€"
+                einheit="€" tausenderpunkte
                 info={`${t.w('Du trägst', undefined, 'Sie tragen')} ihn allein — es gibt keinen Arbeitgeberanteil. Voller Satz auf ${t.dein('en')} Gewinn wären ${euro(vorschlagBeitragMonat(wert.betrag))}.`}
               />
             </div>

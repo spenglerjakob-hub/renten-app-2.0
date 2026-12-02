@@ -243,14 +243,14 @@ function AngebotKarte({ position: p, nummer, szenario, nettoHeute, angenommen: a
               label={a.loesung === 'bav' ? 'Umwandlung brutto' : a.loesung === 'avd' ? 'Eigenbeitrag' : 'Beitrag'}
               wert={a.beitragMonat}
               onChange={(n) => angebotAendern(a.id, { beitragMonat: n })}
-              einheit="€"
+              einheit="€" tausenderpunkte
             />
             {a.loesung === 'bav' ? (
               <ZahlFeld
                 label="Arbeitgeber"
                 wert={a.agZuschussMonat}
                 onChange={(n) => angebotAendern(a.id, { agZuschussMonat: n })}
-                einheit="€"
+                einheit="€" tausenderpunkte
               />
             ) : (
               <ProzentFeld
@@ -278,7 +278,7 @@ function AngebotKarte({ position: p, nummer, szenario, nettoHeute, angenommen: a
             label="Rente laut Angebot (brutto, Monat)"
             wert={a.renteMonat}
             onChange={(n) => angebotAendern(a.id, { renteMonat: n })}
-            einheit="€"
+            einheit="€" tausenderpunkte
             hilfe={kapitalMoeglich
               ? 'Garantiert oder prognostiziert, zum Rentenbeginn. Nennt das Angebot nur ein Kapital, genügt das Feld darunter.'
               : 'Garantiert oder prognostiziert — so, wie der Anbieter sie zum Rentenbeginn nennt.'}
@@ -288,7 +288,7 @@ function AngebotKarte({ position: p, nummer, szenario, nettoHeute, angenommen: a
               label="Kapital laut Angebot (einmalig, brutto)"
               wert={a.kapital}
               onChange={(n) => angebotAendern(a.id, { kapital: n })}
-              einheit="€"
+              einheit="€" tausenderpunkte
               schritt={1000}
               hilfe="Statt der Rente — die Abfindung zum Rentenbeginn."
             />

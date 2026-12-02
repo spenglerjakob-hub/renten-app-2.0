@@ -353,7 +353,7 @@ export function Sparrechner({ zeile, onStartbeitrag, nettoHeute = 0, kaufkraftHe
               label={`${t.Dein()} Beitrag im Monat`}
               wert={wunsch}
               onChange={setzeWunsch}
-              einheit="€"
+              einheit="€" tausenderpunkte
               schritt={25}
               max={10_000}
             />
