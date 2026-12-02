@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { Trash2, Plus, ChevronDown } from 'lucide-react';
 import {
   parameterFuer, parseDatum, kinderRentenbeginn, istKinderpolice,
+  MIETSTEIGERUNG_VORGABE, BEWIRTSCHAFTUNG_VORGABE_PROZENT, VERTRAGSBEGINN_VORGABE,
   type Vertrag, type VertragsTyp, type AvdLauf, type KapitalVerrentung, type PlanerErgebnis,
 } from '@renten/engine';
 import { useSzenario } from '../store/szenario';
@@ -153,7 +154,7 @@ export function VertragsKarte({ v, depot, auszahlung, avd, verrentung }: {
         {v.typ !== 'etf' && v.typ !== 'avd' && (
           <ZahlFeld
             label={v.typ === 'immobilie' ? 'Kaltmiete monatlich' : 'Rente monatlich (brutto)'}
-            wert={v.brutto} onChange={(n) => vertragAendern(v.id, { brutto: n })} einheit="€" />
+            wert={v.brutto} onChange={(n) => vertragAendern(v.id, { brutto: n })} einheit="€" tausenderpunkte />
         )}
 
         {/*
@@ -167,7 +168,7 @@ export function VertragsKarte({ v, depot, auszahlung, avd, verrentung }: {
             label="Alternativ: Kapitalauszahlung (brutto)"
             wert={v.kapitalAlternative ?? 0}
             onChange={(n) => vertragAendern(v.id, { kapitalAlternative: n })}
-            einheit="€"
+            einheit="€" tausenderpunkte
             info="Was der Anbieter stattdessen einmalig zahlen würde." />
         )}
 
@@ -208,9 +209,10 @@ export function VertragsKarte({ v, depot, auszahlung, avd, verrentung }: {
 
         {v.typ === 'immobilie' && (
           <>
-            <ZahlFeld label="Bewirtschaftungskosten" wert={v.bewirtschaftungskostenProzent ?? 20}
+            {/* Die Vorgaben kommen aus dem Rechenkern: Was hier steht, bevor jemand tippt, ist das, womit gerechnet wird. */}
+            <ZahlFeld label="Bewirtschaftungskosten" wert={v.bewirtschaftungskostenProzent ?? BEWIRTSCHAFTUNG_VORGABE_PROZENT}
               onChange={(n) => vertragAendern(v.id, { bewirtschaftungskostenProzent: n })} max={100} einheit="%" />
-            <ProzentFeld label="Mietsteigerung p. a." wert={v.dynamik ?? 0.015}
+            <ProzentFeld label="Mietsteigerung p. a." wert={v.dynamik ?? MIETSTEIGERUNG_VORGABE}
               onChange={(n) => vertragAendern(v.id, { dynamik: n })} />
           </>
         )}
@@ -218,9 +220,9 @@ export function VertragsKarte({ v, depot, auszahlung, avd, verrentung }: {
         {v.typ === 'etf' && (
           <>
             <ZahlFeld label="Depotwert heute" wert={v.kapitalHeute ?? 0}
-              onChange={(n) => vertragAendern(v.id, { kapitalHeute: n })} einheit="€" />
+              onChange={(n) => vertragAendern(v.id, { kapitalHeute: n })} einheit="€" tausenderpunkte />
             <ZahlFeld label="Sparrate monatlich" wert={v.sparrate ?? 0}
-              onChange={(n) => vertragAendern(v.id, { sparrate: n })} einheit="€" />
+              onChange={(n) => vertragAendern(v.id, { sparrate: n })} einheit="€" tausenderpunkte />
             <ProzentFeld label="Rendite Ansparphase" wert={v.renditeAnsparphase ?? 0.06}
               onChange={(n) => vertragAendern(v.id, { renditeAnsparphase: n })} />
             <ProzentFeld label="Rendite Entnahmephase" wert={v.renditeEntnahme ?? 0.02}
@@ -241,12 +243,12 @@ export function VertragsKarte({ v, depot, auszahlung, avd, verrentung }: {
         {v.typ === 'avd' && (
           <>
             <ZahlFeld label="Beitrag monatlich" wert={v.monatsbeitrag ?? 0}
-              onChange={(n) => vertragAendern(v.id, { monatsbeitrag: n })} einheit="€"
+              onChange={(n) => vertragAendern(v.id, { monatsbeitrag: n })} einheit="€" tausenderpunkte
               info="Ab 120 € im Jahr (10 € im Monat) gibt es Zulagen, ab 150 € im Monat die volle Grundzulage." />
             <ProzentFeld label="Beitragsdynamik p. a." wert={v.dynamik ?? 0}
               onChange={(n) => vertragAendern(v.id, { dynamik: n })} />
             <ZahlFeld label="Bereits vorhandenes Kapital" wert={v.kapitalHeute ?? 0}
-              onChange={(n) => vertragAendern(v.id, { kapitalHeute: n })} einheit="€" />
+              onChange={(n) => vertragAendern(v.id, { kapitalHeute: n })} einheit="€" tausenderpunkte />
             <ProzentFeld label="Rendite Ansparphase" wert={v.renditeAnsparphase ?? 0.06}
               onChange={(n) => vertragAendern(v.id, { renditeAnsparphase: n })} />
             <ProzentFeld label="Rendite Auszahlphase" wert={v.renditeEntnahme ?? 0.02}
@@ -295,10 +297,10 @@ export function VertragsKarte({ v, depot, auszahlung, avd, verrentung }: {
 
         {v.typ === 'prvRente' && !vp && (v.kapitalAlternative ?? 0) > 0 && (
           <>
-            <ZahlFeld label="Vertragsbeginn (Jahr)" wert={v.beginnJahr ?? 2010}
+            <ZahlFeld label="Vertragsbeginn (Jahr)" wert={v.beginnJahr ?? VERTRAGSBEGINN_VORGABE}
               onChange={(n) => vertragAendern(v.id, { beginnJahr: n })} min={1900} max={2200} />
             <ZahlFeld label="Beitrag monatlich" wert={v.monatsbeitrag ?? 0}
-              onChange={(n) => vertragAendern(v.id, { monatsbeitrag: n })} einheit="€"
+              onChange={(n) => vertragAendern(v.id, { monatsbeitrag: n })} einheit="€" tausenderpunkte
               info="Für die Ermittlung des steuerpflichtigen Ertrags." />
             {/*
               VERTRAGSENDE. Laeuft der Vertrag vor dem Ruhestand ab, fliesst

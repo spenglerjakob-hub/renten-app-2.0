@@ -129,7 +129,7 @@ export function Vorschlag({ zeile, szenario, sparrate, nettoHeute = 0, onUeberno
                 label={`${t.Dein()} Beitrag im Monat (netto)`}
                 wert={l.nettoMonat}
                 onChange={(n) => setzeLoesungen({ nettoMonat: n })}
-                einheit="€"
+                einheit="€" tausenderpunkte
                 schritt={25}
                 max={10_000}
                 hilfe={`Was ${t.du} im Monat aus der eigenen Tasche ${t.w('aufwendest', 'aufwendet', 'aufwenden')} — nach Steuer- und Abgabenersparnis.`}
@@ -610,7 +610,7 @@ function VerteilungZeile({ id, zeile, stand, l, setze }: {
                   label="Netto-Aufwand"
                   wert={netto}
                   onChange={(n) => setze({ betragMonat: n, vorgabe: 'netto' })}
-                  einheit="€"
+                  einheit="€" tausenderpunkte
                   max={100_000}
                   leerBeiNull
                 />
@@ -620,7 +620,7 @@ function VerteilungZeile({ id, zeile, stand, l, setze }: {
                 wert={id === 'privat' ? eingetragen : beitrag}
                 // Privat sind Netto-Aufwand und Beitrag dasselbe.
                 onChange={(n) => setze({ betragMonat: n, vorgabe: id === 'privat' ? 'netto' : 'brutto' })}
-                einheit="€"
+                einheit="€" tausenderpunkte
                 max={100_000}
                 leerBeiNull
               />

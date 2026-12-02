@@ -102,13 +102,13 @@ function FruehereBeitraege({ t, aendern }: {
                 label="Arbeitnehmer"
                 wert={an}
                 onChange={(n) => setzeStufe(i, { beitragMonat: auf2(n + st.agZuschussMonat) })}
-                einheit="€"
+                einheit="€" tausenderpunkte
               />
               <ZahlFeld
                 label="Arbeitgeber"
                 wert={st.agZuschussMonat}
                 onChange={(n) => setzeStufe(i, { agZuschussMonat: n, beitragMonat: auf2(an + n) })}
-                einheit="€"
+                einheit="€" tausenderpunkte
               />
             </div>
             <DatumFeld
@@ -393,6 +393,8 @@ export function VertragsTuev({
             const pos = positionen.find((x) => x.vertrag.id === v.id);
             if (!pos) return null;
             const { ergebnis: r, vergleich, istKapital, wege, kind } = pos;
+            // Die Kapitalauszahlung steht schon am Vertrag — dann fragt der TUEV sie nicht noch einmal ab.
+            const kapitalAmVertrag = kenntKapitalwahl(v.typ) && (v.kapitalAlternative ?? 0) > 0;
 
             const gut = r.nettoHebel >= 1;
             // Rein arbeitgeberfinanziert: Hebel, Rendite und Amortisation messen am eigenen Aufwand.
@@ -444,7 +446,7 @@ export function VertragsTuev({
                       label="Beitrag monatlich"
                       wert={t.beitragMonat}
                       onChange={(n) => tuevAendern(t.id, { beitragMonat: n })}
-                      einheit="€"
+                      einheit="€" tausenderpunkte
                       hilfe={v.typ.startsWith('bav')
                         ? `Gesamtbeitrag: ${e.dein()} Anteil und der des Arbeitgebers zusammen.`
                         : undefined}
@@ -461,7 +463,7 @@ export function VertragsTuev({
                           label="AG-Zuschuss monatlich"
                           wert={t.agZuschussMonat}
                           onChange={(n) => tuevAendern(t.id, { agZuschussMonat: n })}
-                          einheit="€"
+                          einheit="€" tausenderpunkte
                           hilfe={`Mindert ${e.dein('en')} eigenen Aufwand. ${e.Dein()} Anteil: ${
                             euroGenau(Math.max(0, t.beitragMonat - t.agZuschussMonat))}.`}
                         />
@@ -614,19 +616,35 @@ export function VertragsTuev({
                       </div>
                     )}
 
-                    {!kind && (
+                    {/*
+                      RENTE GEGEN KAPITAL. Steht die Kapitalauszahlung schon
+                      AM VERTRAG, wird sie von dort genommen — der Schalter und
+                      sein Feld fragten sie sonst ein zweites Mal ab (und netto
+                      statt brutto), obwohl der TUEV laengst beide Wege
+                      rechnet. Der Schalter bleibt fuer Vertraege, die keine
+                      Kapitalauszahlung tragen: dort ist die von Hand
+                      eingetragene Alternative der einzige Weg zum Vergleich.
+                    */}
+                    {!kind && kapitalAmVertrag && wege && (
+                      <p className="ui-innen px-3 py-2 text-xs leading-relaxed text-ui-tinte/80 [&_strong]:font-medium [&_strong]:text-ui-tinte">
+                        <strong>Rente gegen Kapital:</strong> gerechnet mit den Beträgen des Vertrags —{' '}
+                        {euro(v.brutto)} Rente im Monat gegen {euro(v.kapitalAlternative ?? 0)} Kapital. Der Vergleich
+                        steht bei den Kennzahlen.
+                      </p>
+                    )}
+                    {!kind && !kapitalAmVertrag && (
                       <Schalter
                         label="Rente gegen Kapital vergleichen"
                         wert={t.vergleichen}
                         onChange={(b) => tuevAendern(t.id, { vergleichen: b })}
                       />
                     )}
-                    {!kind && t.vergleichen && r.nettoKapital === 0 && (
+                    {!kind && !kapitalAmVertrag && t.vergleichen && r.nettoKapital === 0 && (
                       <ZahlFeld
                         label="Alternative Kapitalauszahlung (netto)"
                         wert={t.vergleichKapitalNetto}
                         onChange={(n) => tuevAendern(t.id, { vergleichKapitalNetto: n })}
-                        einheit="€"
+                        einheit="€" tausenderpunkte
                         hilfe="Der Einmalbetrag, den der Anbieter statt der Rente zahlen würde."
                       />
                     )}

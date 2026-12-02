@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import type { Bereich } from '@renten/schema/preise';
 import { useAuth } from './store/auth';
-import { aboAktiv, deckt, useZugang, wirksam } from './store/zugang';
+import { aboAktiv, deckt, useZugang, wirksam, type Zugang } from './store/zugang';
 import { supabase, supabaseKonfiguriert } from './lib/supabase';
 import { hatZugestimmt } from './lib/nutzungsbedingungen';
 import {
@@ -42,8 +42,17 @@ const Rueckmeldung = lazy(() => import('./features/Rueckmeldung').then((m) => ({
  * Seite nicht ab (Testphase vorbei, Abo beendet, nur das andere Paket),
  * erscheint statt der Seite die Sperrseite. Was gilt, entscheidet der
  * Server (`store/zugang.ts`).
+ *
+ * `bereich="start"` ist die Startseite: Sie steht jedem offen, der IRGENDEIN
+ * Paket hat, und zeigt selbst verriegelt, was es nicht enthaelt. Ganz ohne
+ * Paket kommt auch dort die Sperrseite.
  */
-export function Zugangsschranke({ children, bereich }: { children: ReactNode; bereich: Bereich }) {
+export type Schranke = Bereich | 'start';
+
+const passt = (z: Zugang, schranke: Schranke) =>
+  (schranke === 'start' ? deckt(z, 'rente') || deckt(z, 'ag') : deckt(z, schranke));
+
+export function Zugangsschranke({ children, bereich }: { children: ReactNode; bereich: Schranke }) {
   const status = useAuth((s) => s.status);
   const initialisieren = useAuth((s) => s.initialisieren);
   const zuruecksetzen = useZugang((s) => s.zuruecksetzen);
@@ -130,7 +139,7 @@ function Moment() {
  * Zwischenspeicher darf nur durchlassen. Kommt keine brauchbare Antwort,
  * bleibt die Seite offen (siehe `store/zugang.ts`).
  */
-function PaketPruefung({ bereich, children }: { bereich: Bereich; children: ReactNode }) {
+function PaketPruefung({ bereich, children }: { bereich: Schranke; children: ReactNode }) {
   const konto = useAuth((s) => s.email) ?? '';
   const laden = useZugang((s) => s.laden);
   const linksEinloesen = useZugang((s) => s.linksEinloesen);
@@ -171,9 +180,9 @@ function PaketPruefung({ bereich, children }: { bereich: Bereich; children: Reac
     return () => window.clearInterval(takt);
   }, [oeffneFenster]);
 
-  if (loestEin || (!frisch && (!z || !deckt(z, bereich)))) return <Moment />;
+  if (loestEin || (!frisch && (!z || !passt(z, bereich)))) return <Moment />;
 
-  const offen = !z || deckt(z, bereich);
+  const offen = !z || passt(z, bereich);
   return (
     <>
       <VorschauBand />
@@ -187,7 +196,8 @@ function PaketPruefung({ bereich, children }: { bereich: Bereich; children: Reac
         </>
       ) : (
         <Suspense fallback={<Moment />}>
-          <Sperrseite bereich={bereich} zugang={z} />
+          {/* Von der Startseite aus fehlt jedes Paket — der Bereich spielt dann keine Rolle. */}
+          <Sperrseite bereich={bereich === 'start' ? 'rente' : bereich} zugang={z} />
         </Suspense>
       )}
       <AboFenster />

@@ -117,7 +117,7 @@ export function Rentenschaetzer({ personId }: { personId: 'A' | 'B' }) {
             wert={gehalt}
             onChange={setEigenesGehalt}
             leerBeiNull
-            einheit="€"
+            einheit="€" tausenderpunkte
             hilfe={selbststaendig
               ? `Aus ${t.dein('em')} Beitrag zurückgerechnet (${euro(einkommen.grvBeitragMonat)} im Monat geteilt durch den Beitragssatz).`
               : undefined}

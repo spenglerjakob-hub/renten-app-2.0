@@ -31,7 +31,7 @@ export function Planer({ ergebnis }: { ergebnis: PlanerErgebnis | null }) {
             label="Weiteres Kapital"
             wert={planer.startkapital}
             onChange={(n) => setzePlaner({ startkapital: n })}
-            einheit="€"
+            einheit="€" tausenderpunkte
           />
           <ZahlFeld
             label="Entnahmedauer"

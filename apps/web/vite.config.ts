@@ -78,6 +78,8 @@ export default defineConfig({
         schnellrechnung: resolve(hier, 'schnellrechnung.html'),
         // Die Vertragspruefung — mit Anmeldung, Paket Rente: Vertraege und Kinderpolicen ohne Gutachten.
         vertragspruefung: resolve(hier, 'vertragspruefung.html'),
+        // Die Startseite — ENTWURF, nur auf der Testseite wirksam (src/start/main.tsx).
+        start: resolve(hier, 'start.html'),
         // Die bAV-Mitarbeiterberatung — mit Anmeldung, Paket Arbeitgeber-Vorsorgemodelle.
         mitarbeiterberatung: resolve(hier, 'mitarbeiterberatung.html'),
         // Unterschrift per Link — fuer den Mitarbeiter, ohne Konto, nur mit Link und Code.

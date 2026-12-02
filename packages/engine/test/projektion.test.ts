@@ -1,6 +1,8 @@
 import { PKV_VORGABE } from '../src/social/pkv.js';
 import { describe, it, expect } from 'vitest';
-import { projiziere, type Jahreszeile } from '../src/projection/timeline.js';
+import {
+  projiziere, MIETSTEIGERUNG_VORGABE, BEWIRTSCHAFTUNG_VORGABE_PROZENT, VERTRAGSBEGINN_VORGABE, type Jahreszeile,
+} from '../src/projection/timeline.js';
 import { einkommensteuer } from '../src/tax/estg.js';
 import { parameterFuer } from '../src/params/registry.js';
 import { ruhestandsfenster } from '../src/analyse/ruhestandsfenster.js';
@@ -379,5 +381,54 @@ describe('Gemischte Phase: EINE Veranlagung', () => {
     // also deutlich weniger als zwei Praemien.
     expect(mehr).toBeLessThan(praemie * 12 * 1.05);
     expect(mehr).toBeGreaterThan(0);
+  });
+});
+
+describe('vermietete Immobilie: die Vorgaben des Formulars sind die der Rechnung', () => {
+  const immobilie = (over: Partial<Szenario['vertraege'][number]> = {}): Szenario['vertraege'][number] => ({
+    id: 'i1', inhaber: 'A', schicht: 3, typ: 'immobilie', name: 'Wohnung', brutto: 1000,
+    strategie: 'rente', altvertrag: false, ...over,
+  });
+  const miete = (v: Szenario['vertraege'][number], jahr: number) =>
+    projiziere(szenario({ vertraege: [v] })).zeilen.find((z) => z.jahr === jahr)!.posten.find((p) => p.id === 'i1')!.bruttoJahr;
+  const heuer = new Date().getFullYear();
+
+  it('ohne Eingabe steigt die Kaltmiete um 1,5 % im Jahr — nicht um 0', () => {
+    expect(MIETSTEIGERUNG_VORGABE).toBe(0.015);
+    // 1.000 € Kaltmiete, 20 % Bewirtschaftung, 1,5 % Steigerung seit heute
+    expect(miete(immobilie(), 2042)).toBeCloseTo(12_000 * 0.8 * Math.pow(1.015, 2042 - heuer), 4);
+    expect(miete(immobilie(), 2052) / miete(immobilie(), 2042)).toBeCloseTo(Math.pow(1.015, 10), 8);
+  });
+
+  it('ohne Eingabe rechnet es genau wie mit der eingetragenen Vorgabe', () => {
+    const eingetragen = immobilie({ dynamik: MIETSTEIGERUNG_VORGABE, bewirtschaftungskostenProzent: BEWIRTSCHAFTUNG_VORGABE_PROZENT });
+    for (const jahr of [2042, 2050, 2065]) expect(miete(immobilie(), jahr)).toBe(miete(eingetragen, jahr));
+  });
+
+  it('eine eingetragene Null bleibt eine Null, ein anderer Satz gilt', () => {
+    expect(miete(immobilie({ dynamik: 0 }), 2052)).toBeCloseTo(12_000 * 0.8, 6);
+    expect(miete(immobilie({ dynamik: 0.01 }), 2052)).toBeCloseTo(12_000 * 0.8 * Math.pow(1.01, 2052 - heuer), 4);
+  });
+});
+
+describe('private Rentenversicherung mit Kapitalwahl: der Vertragsbeginn des Formulars ist der der Rechnung', () => {
+  const police = (over: Partial<Szenario['vertraege'][number]> = {}): Szenario['vertraege'][number] => ({
+    id: 'p1', inhaber: 'A', schicht: 3, typ: 'prvRente', name: 'Police', brutto: 0,
+    strategie: 'kapital', altvertrag: false, kapitalAlternative: 100_000, monatsbeitrag: 150, ...over,
+  });
+  const auszahlung = (v: Szenario['vertraege'][number]) => projiziere(szenario({ vertraege: [v] })).kapitalauszahlungen[0]!;
+
+  it('ohne Eingabe gilt 2010 — wie im Feld angezeigt', () => {
+    expect(VERTRAGSBEGINN_VORGABE).toBe(2010);
+    const ohne = auszahlung(police());
+    const mit = auszahlung(police({ beginnJahr: VERTRAGSBEGINN_VORGABE }));
+    expect(ohne.steuer).toBe(mit.steuer);
+    expect(ohne.nettoKapital).toBe(mit.nettoKapital);
+  });
+
+  it('und nicht mehr „Auszahlungsjahr minus 12“: Die Beiträge seit 2010 mindern den steuerpflichtigen Ertrag', () => {
+    // Rentenbeginn 2042: 32 Jahre × 1.800 € statt 12 Jahre — der Ertrag ist kleiner, die Steuer auch.
+    const frueher = auszahlung(police({ beginnJahr: 2042 - 12 }));
+    expect(auszahlung(police()).steuer).toBeLessThan(frueher.steuer);
   });
 });

@@ -344,8 +344,7 @@ export function Pillen<T extends string>({ reiter, aktiv, onWechsel, beschriftun
  * steht statt der Namen „Schritt 2 von 7: …“.
  *
  * `offen` markiert Schritte, in denen noch etwas fehlt, mit einem leeren
- * Kreis hinter dem Namen — derselbe wie bei offenen Schritten des Falls
- * (FallFortschritt). Ohne die Angabe bleibt die Leiste, wie sie in der
+ * Kreis hinter dem Namen. Ohne die Angabe bleibt die Leiste, wie sie in der
  * Beratung steht.
  */
 export function Etappen({ schritte, aktiv, onWechsel, beschriftung, erledigt, offen, offenText = 'noch offen' }: {

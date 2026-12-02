@@ -224,6 +224,23 @@ ist bei jedem Deployment dabei. Sie leitet unbekannte Adressen auf
 setzt die Zwischenspeicherung passend zu Vites gehashten Dateinamen und
 ergaenzt einige Sicherheitskopfzeilen.
 
+## Startseite (Entwurf, nur Testseite)
+
+`/start` (`apps/web/src/start/`) zeigt alle Seiten der Seitenleiste auf einen
+Blick, in zwei Spalten wie die Pakete: Rentenplanung fuer Privatkunden,
+Vorsorgemodelle fuer Arbeitgeber. Deckt das Paket einen Bereich nicht, steht er
+verriegelt da (`bereiche.tsx`) — das ist Anzeige; gesperrt wird weiter auf den
+Seiten selbst (Zugangsschranke) und in der Datenbank. Die Seite steht jedem
+offen, der irgendein Paket hat (`<Zugangsschranke bereich="start">`).
+
+**Noch ein Entwurf:** Der Live-Bau leitet `/start` zum Rechner weiter
+(`VITE_UMGEBUNG === 'live'` in `start/main.tsx`), der Rechner bleibt unter `/`,
+und die Seiten fuehren noch nicht zur Startseite zurueck. Der Schalter "Ansicht
+fuer ein Paket" unten auf der Seite (auch `/start?paket=ag`) gehoert nur zum
+Entwurf. Zur Freigabe: die Weiche und den Schalter entfernen, den Rechner auf
+eine eigene Adresse legen und `/` zur Startseite machen — samt aller Verweise
+auf `/` (Anmeldung, Mails, Musterfall, Preisseite, Seitenkoepfe).
+
 ## Abo und Zahlung (Stripe)
 
 Gebucht und verwaltet wird bei Stripe; die App spricht nur ueber vier Edge

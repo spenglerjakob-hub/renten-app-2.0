@@ -76,7 +76,7 @@ export function PkvFelder({ wert, onChange, titel, einfach = false, beitrag }: {
           label="Gesamtbeitrag monatlich"
           wert={pkv.praemieMonat}
           onChange={(n) => setze({ praemieMonat: n })}
-          einheit="€"
+          einheit="€" tausenderpunkte
           {...beitrag}
           info={pkv.bet.aktiv
             ? `Alles zusammen, wie auf ${t.dein('er')} Rechnung — Kranken-, Pflege- und Entlastungstarif.`
@@ -142,14 +142,14 @@ export function PkvFelder({ wert, onChange, titel, einfach = false, beitrag }: {
                 label="Davon Entlastungstarif"
                 wert={pkv.bet.beitragMonat}
                 onChange={(n) => setzeBet({ beitragMonat: n })}
-                einheit="€"
+                einheit="€" tausenderpunkte
                 info="Welcher Teil des Gesamtbeitrags oben auf den Entlastungstarif entfällt."
               />
               <ZahlFeld
                 label="Entlastung monatlich"
                 wert={pkv.bet.entlastungMonat}
                 onChange={(n) => setzeBet({ entlastungMonat: n })}
-                einheit="€"
+                einheit="€" tausenderpunkte
                 info="Um diesen festen Betrag sinkt der Beitrag ab dem genannten Alter. Er wächst nicht mit."
               />
               <ZahlFeld

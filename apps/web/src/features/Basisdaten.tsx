@@ -160,7 +160,7 @@ export function Basisdaten({ ergebnis, onEhepartnerDialog, teil, ohneNamen = fal
             {p.art === 'grv' ? (
               <>
                 <ZahlFeld label="Heutiger Rentenanspruch monatlich" wert={p.grvBruttoHeute}
-                  onChange={(n) => setzePerson(p.id, { grvBruttoHeute: n })} einheit="€"
+                  onChange={(n) => setzePerson(p.id, { grvBruttoHeute: n })} einheit="€" tausenderpunkte
                   info={<>Der Betrag aus der Renteninformation der Deutschen Rentenversicherung, dort unter <em>„Höhe Ihrer künftigen Regelaltersrente“</em>.</>}
                   {...angabe(`personen.${p.id}.grvBruttoHeute`)} />
                 <Rentenschaetzer personId={p.id} />
@@ -518,7 +518,7 @@ export function Basisdaten({ ergebnis, onEhepartnerDialog, teil, ohneNamen = fal
                   label={`Zielnetto ${personName(p)}`}
                   wert={Math.round(p.zielAnteilHeute ?? s.haushalt.zielNettoHeute / 2)}
                   onChange={(n) => setzeZielAnteil(p.id, n)}
-                  einheit="€"
+                  einheit="€" tausenderpunkte
                   info={<>
                     An dieser Zahl misst sich alles Weitere: Bedarf, Versorgungslücke und die Sparrate, die nötig wäre,
                     um sie zu schließen. Die beiden Beträge sind <strong>Anteile am gemeinsamen Budget</strong>; in der
@@ -539,7 +539,7 @@ export function Basisdaten({ ergebnis, onEhepartnerDialog, teil, ohneNamen = fal
             label="Zielnetto im Alter (Kaufkraft heute)"
             wert={s.haushalt.zielNettoHeute}
             onChange={(n) => setzeHaushalt({ zielNettoHeute: n })}
-            einheit="€"
+            einheit="€" tausenderpunkte
             gross
             info="Im Monat, in heutiger Kaufkraft — die Preissteigerung bis zum Ruhestand rechnet der Planer selbst hinzu. An dieser Zahl misst sich alles Weitere: Bedarf, Versorgungslücke und die Sparrate, die nötig wäre, um sie zu schließen."
             {...angabe('haushalt.zielNettoHeute')}

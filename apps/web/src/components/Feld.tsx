@@ -6,6 +6,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import { parseDatum, toDe } from '@renten/engine';
 import { FELD_LABEL } from './stil';
 import { useW } from '../lib/sprache';
+import { betragText, mitTausenderpunkten, zahlAusText } from '../lib/tausender';
 
 /**
  * BEISPIELWERT — der Wert im Feld ist ein Beispiel oder eine Schaetzung, keine
@@ -178,9 +179,10 @@ export function ZahlFeld(props: {
    */
   leerSpaeter?: boolean;
   /**
-   * Ganze Euro mit Tausenderpunkt schon beim Tippen: aus „45000“ wird
-   * „45.000“, der Cursor bleibt hinter derselben Ziffer. Fuer grosse
-   * Betraege, bei denen man sonst Nullen zaehlt (das Jahresgehalt).
+   * Tausenderpunkte schon beim Tippen: aus „45000“ wird „45.000“, aus
+   * „1234,5“ wird „1.234,5“ — der Cursor bleibt hinter demselben Zeichen.
+   * Fuer Betraege, bei denen man sonst Nullen zaehlt (Gehalt, Rente,
+   * Kapitalauszahlung). Nachkommastellen bleiben moeglich, hoechstens zwei.
    */
   tausenderpunkte?: boolean;
   /** Das Feld wird verlassen oder mit Enter bestaetigt. */
@@ -203,7 +205,7 @@ export function ZahlFeld(props: {
   const eigen = useId();
   const id = props.id ?? `f${eigen}`;
   const anzeige = (n: number) => (leer || (leerBeiNull && n === 0) ? ''
-    : tausenderpunkte ? Math.round(n).toLocaleString('de-DE')
+    : tausenderpunkte ? betragText(n)
       : String(n).replace('.', ','));
   const [text, setText] = useState(() => anzeige(wert));
   const [fehler, setFehler] = useState<string | null>(null);
@@ -211,8 +213,10 @@ export function ZahlFeld(props: {
   /*
     TAUSENDERPUNKTE BEIM TIPPEN. Der Punkt wird neu gesetzt, sobald sich die
     Ziffern aendern — dabei springt der Cursor sonst ans Ende. Gemerkt wird
-    deshalb, hinter der wievielten Ziffer er stand, und nach dem Zeichnen
-    wieder dorthin gesetzt.
+    deshalb, hinter dem wievielten ZAEHLENDEN Zeichen er stand (Ziffern und
+    das Komma), und nach dem Zeichnen wieder dorthin gesetzt.
+
+    Die Regeln stehen in `lib/tausender.ts`.
   */
   const feld = useRef<HTMLInputElement>(null);
   const cursor = useRef<number | null>(null);
@@ -224,15 +228,9 @@ export function ZahlFeld(props: {
     }
   });
   const mitPunkten = (roh: string, stelle: number) => {
-    const ziffernDavor = roh.slice(0, stelle).replace(/\D/g, '').length;
-    const ziffern = roh.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
-    const neu = ziffern === '' ? '' : Number(ziffern).toLocaleString('de-DE');
-    let pos = 0;
-    for (let gezaehlt = 0; pos < neu.length && gezaehlt < ziffernDavor; pos++) {
-      if (/\d/.test(neu[pos]!)) gezaehlt++;
-    }
-    cursor.current = pos;
-    return neu;
+    const neu = mitTausenderpunkten(roh, stelle, min < 0);
+    cursor.current = neu.cursor;
+    return neu.text;
   };
 
   /** Wofuer ein leeres Feld steht: 0, oder die Untergrenze. */
@@ -258,7 +256,7 @@ export function ZahlFeld(props: {
       if (onLeeren) { if (!leer) onLeeren(); } else if (!leerSpaeter) onChange(leerWert);
       return;
     }
-    const n = Number(roh.replace(/\./g, '').replace(',', '.'));
+    const n = zahlAusText(roh);
     if (!Number.isFinite(n)) { setFehler(w('Bitte eine Zahl eingeben', 'Please enter a number')); return; }
     if (n < min) { setFehler(w(`Mindestens ${min}`, `At least ${min}`)); return; }
     if (n > max) { setFehler(w(`Höchstens ${max}`, `At most ${max}`)); return; }
@@ -278,7 +276,7 @@ export function ZahlFeld(props: {
     const roh = Math.min(max, Math.max(min, wert + richtung * schritt));
     const n = Number(roh.toFixed(stelle));
     setFehler(null);
-    setText(String(n).replace('.', ','));
+    setText(anzeige(n));
     onChange(n);
   };
 
@@ -290,7 +288,7 @@ export function ZahlFeld(props: {
           ref={feld}
           id={id}
           type="text"
-          inputMode={tausenderpunkte ? 'numeric' : 'decimal'}
+          inputMode="decimal"
           value={text}
           placeholder={platzhalter}
           onChange={(e) => uebernehmen(tausenderpunkte

@@ -5,7 +5,7 @@ import {
   PanelLeft, Target, BarChart3, SearchCheck, CreditCard, MessageSquare, Check, Palette, ClipboardCheck,
 } from 'lucide-react';
 import {
-  versorgungsluecke, parseDatum, nurPerson, foerdercheck,
+  versorgungsluecke, nurPerson, foerdercheck,
   type Jahreszeile, type PersonId,
 } from '@renten/engine';
 import { useSzenario, type SzenarioParsed } from './store/szenario';
@@ -14,10 +14,9 @@ import { fehlendeFelderZeigen } from './lib/aufleuchten';
 import { useProjektion } from './worker/useProjektion';
 import { Basisdaten } from './features/Basisdaten';
 import {
-  Assistent, assistentSchrittFuer, assistentSchrittFuerPfade, ladeAssistentSchritt, merkeAssistentSchritt,
+  Assistent, assistentSchrittFuerPfade, ladeAssistentSchritt, merkeAssistentSchritt,
 } from './features/Assistent';
-import { datenErledigt, fallFortschritt, type FallSchrittId } from './features/fortschritt';
-import { FallFortschritt } from './components/FallFortschritt';
+import { datenErledigt, fallFortschritt } from './features/fortschritt';
 import { Vertraege } from './features/Vertraege';
 import { Sparrechner } from './features/Sparrechner';
 import { PkvRechner } from './features/PkvRechner';
@@ -25,6 +24,7 @@ import { Kassenbon } from './features/Kassenbon';
 import { KaufkraftKarte } from './features/KaufkraftKarte';
 import { ErgebnisKopf, ErgebnisRing } from './features/ErgebnisKern';
 import { nettoHeuteMonat } from './features/bezug';
+import { gezeigtesJahrAus, ruhestandsjahre } from './features/uebersichtsjahr';
 import { HERKUNFT_TEXT, musterfallVerwerfen, offenerMusterfall, type Musterfall } from './lib/musterfall';
 import { auftrittLokalVerwerfen, offenerAuftrittLokal, type AuftrittEntwurf } from './lib/auftritt-lokal';
 import { dataUrlZuBlob } from './lib/bild';
@@ -621,24 +621,6 @@ export default function App() {
       : szenario.loesungen.angebote.length > 0 ? etappeNr('loesungen')
         : etappeErledigt('ergebnis') ? etappeNr('ergebnis') : 0,
   );
-  /** Ein offener Schritt der Leiste fuehrt an die Stelle, an der etwas fehlt. */
-  const springeZu = (id: FallSchrittId) => {
-    if (id === 'auswertung') { geheZu('ergebnis'); return; }
-    if (id === 'konto') { setKontoOffen(true); return; }
-    setBasisOffen(true);
-    geheZu('daten');
-    // Wo dort noch eine Angabe fehlt, leuchtet ihr Feld auf — wie bei „Zu den Angaben“.
-    if (id !== 'vertraege') setZeigeFehlend((n) => n + 1);
-    if (eingabeArt === 'assistent') {
-      const n = assistentSchrittFuer(id, offenePfade(szenario));
-      if (n !== null && n >= 0) assistentZu(n);
-    } else {
-      // Nach dem Zeichnen: `geheZu` springt erst nach oben.
-      window.setTimeout(() => document.getElementById(id === 'vertraege' ? 'vertraege' : 'eingaben')
-        ?.scrollIntoView({ block: 'start' }), 0);
-    }
-  };
-
   const exportieren = () => {
     const blob = new Blob([alsJsonExportieren()], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -659,20 +641,20 @@ export default function App() {
   /*
     DAS JAHR DER UEBERSICHT.
 
-    Vorbelegt auf den Rentenbeginn des Partners, der ZUERST geht — bei Paaren
-    mit unterschiedlichem Rentenbeginn war genau die Phase unsichtbar, in der
-    einer noch arbeitet und einer schon Rente bezieht. `ruhestandsjahr` ist
-    das Jahr, in dem BEIDE im Ruhestand sind.
+    Vorbelegt auf das Jahr, in dem BEIDE im Ruhestand sind — das Ergebnis des
+    Paares ist die gemeinsame Rente, nicht die Zwischenzeit, in der noch ein
+    Gehalt laeuft. Der Regler reicht weiter zurueck bis zum Rentenbeginn des
+    Partners, der ZUERST geht: Die gemischte Phase bleibt waehlbar, steht aber
+    nicht mehr vorn (bis Dezember 2026 war sie die Vorbelegung, und das hohe
+    Netto mit Gehalt sah aus wie das Ergebnis).
   */
-  const ersterRuhestand = useMemo(() => {
+  const { erster: ersterRuhestand, beide: beideImRuhestand } = useMemo(
     // Aus dem ANSICHTSszenario: In der Einzelbetrachtung zaehlt allein der
     // Rentenbeginn der gewaehlten Person. Naehme man hier weiter beide, boete
     // der Regler Jahre an, in denen die Zeitachse noch gar nichts zeigt.
-    const jahre = ansichtSzenario.personen
-      .map((x) => parseDatum(x.rentenbeginn)?.jahr)
-      .filter((j): j is number => j !== undefined);
-    return jahre.length > 0 ? Math.min(...jahre) : null;
-  }, [ansichtSzenario.personen]);
+    () => ruhestandsjahre(ansichtSzenario.personen.map((x) => x.rentenbeginn)),
+    [ansichtSzenario.personen],
+  );
 
   const [jahrWahl, setJahrWahl] = useState<number | null>(null);
   /*
@@ -683,9 +665,7 @@ export default function App() {
   const zeilenAbRuhestand = ergebnis?.zeilen.filter(
     (z) => ersterRuhestand !== null && z.jahr >= ersterRuhestand,
   ) ?? [];
-  const gezeigtesJahr = jahrWahl !== null && zeilenAbRuhestand.some((z) => z.jahr === jahrWahl)
-    ? jahrWahl
-    : ersterRuhestand;
+  const gezeigtesJahr = gezeigtesJahrAus(jahrWahl, zeilenAbRuhestand.map((z) => z.jahr), beideImRuhestand);
 
   const echteZeile =
     ergebnis?.zeilen.find((z) => z.jahr === gezeigtesJahr) ??
@@ -1506,11 +1486,6 @@ export default function App() {
             )}
           </Band>
         )}
-        {/* Was dem Fall noch fehlt — in der Spalte des Ablaufs, ueber seinen Etappen. */}
-        <div className={SPALTE}>
-          <FallFortschritt schritte={fallSchritte} onSprung={springeZu} />
-        </div>
-
         {fehler && (
           <div role="alert" className={`${SPALTE} px-4 py-3 ${FEHLER}`}>
             Die Berechnung ist fehlgeschlagen: {fehler}
