@@ -248,6 +248,25 @@ selbst ein. Den eigenen Link gibt es in der Seitenleiste des Rechners unter
 oder Adresse aendern — gedruckte QR-Codes gelten weiter. Bis Dezember 2026
 ging jede Anfrage an eine fest eingetragene Adresse.
 
+## Feedback mit Anhang
+
+„Feedback geben" (`features/Rueckmeldung.tsx`) schickt Bewertung und Text an
+den Betreiber. Zwei Anhaenge sind moeglich, beide freiwillig:
+
+- **Die Angaben des Falls**, per Haken — OHNE NAMEN (`features/fall-ohne-namen.ts`).
+  Den Haken gibt es nur auf Seiten mit einem Fall (Rechner, Vertragspruefung);
+  sie melden sich in `lib/falldaten.ts` an, gelesen wird erst beim Senden.
+- **Ein Bild**, ausgewaehlt oder mit Strg+V eingefuegt, im Browser verkleinert
+  (`lib/rueckmeldung-bild.ts`).
+
+Beides liegt in der Zeile der Rueckmeldung (`privat.rueckmeldungen.daten` und
+`.bild`, Migration `20261204150000`), nicht in einem Speicher-Bucket: Es geht
+mit der Rueckmeldung und dem Konto. Sehen kann es nur der Betreiber, in der
+Liste unter „Abo & Team" (Falldaten als Datei fuer „Laden" im Rechner,
+Bild ansehen, Anhang loeschen); die Mail sagt nur, DASS etwas anhaengt. Nach
+90 Tagen entfernt die Datenbank die Anhaenge (Cron
+`rueckmeldung-anhaenge-aufraeumen`).
+
 ## Startseite (Entwurf, nur Testseite)
 
 `/start` (`apps/web/src/start/`) zeigt alle Seiten der Seitenleiste auf einen

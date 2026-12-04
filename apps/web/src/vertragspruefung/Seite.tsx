@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Printer, RotateCcw, Save } from 'lucide-react';
 import { istKinderpolice } from '@renten/engine';
 import { useSzenario } from '../store/szenario';
+import { fallOhneNamen } from '../features/fall-ohne-namen';
+import { falldatenAnmelden } from '../lib/falldaten';
 import { useAuth } from '../store/auth';
 import { useAuftritt } from '../store/auftritt';
 import { supabaseKonfiguriert } from '../lib/supabase';
@@ -46,6 +48,8 @@ export function Seite() {
   const setzePerson = useSzenario((x) => x.setzePerson);
   const tuevHinzufuegen = useSzenario((x) => x.tuevHinzufuegen);
   const zuruecksetzen = useSzenario((x) => x.zuruecksetzen);
+  // „Feedback geben“ kann die Angaben dieses Falls mitsenden — ohne Namen, und erst auf den Haken hin.
+  useEffect(() => falldatenAnmelden(() => fallOhneNamen(useSzenario.getState().szenario)), []);
 
   // Jeder Vertrag steht in der Pruefung — ohne Auswahl. Auch geladene Faelle.
   useEffect(() => {

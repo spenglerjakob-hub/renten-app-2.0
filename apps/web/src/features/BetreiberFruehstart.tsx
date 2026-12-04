@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Check, ChevronDown, Link2, Mail } from 'lucide-react';
+import { Check, ChevronDown, Download, Image as ImageIcon, Link2, Mail } from 'lucide-react';
 import { FRUEHSTART_MONATE } from '@renten/schema/preise';
 import { LinkFeld } from '../components/LinkFeld';
 import { Sicher } from '../components/Sicher';
@@ -8,8 +8,11 @@ import { fruehstartLink } from '../lib/einladung';
 import {
   fruehstartAnfrageAbsagen, fruehstartAnfrageZusagen, fruehstartAnfragenLaden,
   fruehstartLinkErstellen, fruehstartLinkZurueckziehen, fruehstartLinksLaden, fruehstartTeilnehmerLaden,
+  rueckmeldungAnhangLaden, rueckmeldungAnhangLoeschen,
   rueckmeldungenLaden, type FruehstartAnfrage, type FruehstartLink, type FruehstartTeilnehmer, type Rueckmeldung,
+  type RueckmeldungAnhang,
 } from '../lib/fruehstart';
+import { bildBlob } from '../lib/rueckmeldung-bild';
 import { absageMail, anfrageLink, zusageMail } from './fruehstart-mail';
 import { BetreiberVerwaltung } from './BetreiberVerwaltung';
 import { datum } from '../store/zugang';
@@ -49,6 +52,106 @@ function Klappe({ titel, children }: { titel: string; children: ReactNode }) {
 }
 
 const TAG = 86_400_000;
+/**
+ * Der Anhang einer Rueckmeldung: die Angaben des Falls (ohne Namen) und/oder
+ * ein Bild. Geladen wird er erst auf einen Klick — die Liste traegt ihn nicht
+ * mit. Die Falldaten gibt es als Datei, wie der Rechner sie exportiert: im
+ * Rechner ueber „Laden“ oeffnen, dann steht derselbe Fall da.
+ * „Anhang löschen“ entfernt beides sofort; sonst raeumt die Datenbank nach
+ * 90 Tagen auf.
+ */
+function Anhang({ r, onGeloescht }: { r: Rueckmeldung; onGeloescht: () => void }) {
+  const [anhang, setAnhang] = useState<RueckmeldungAnhang | null>(null);
+  const [bildOffen, setBildOffen] = useState(false);
+  const [bildTab, setBildTab] = useState<string | null>(null);
+  const [laedt, setLaedt] = useState(false);
+  const [meldung, setMeldung] = useState<string | null>(null);
+
+  // Fuer „in voller Größe“: eine blob:-Adresse, solange das Bild offen ist —
+  // auf eine data:-Adresse lassen die Browser keinen eigenen Tab zeigen.
+  const bild = bildOffen ? anhang?.bild ?? null : null;
+  useEffect(() => {
+    const blob = bild ? bildBlob(bild) : null;
+    if (!blob) return undefined;
+    const url = URL.createObjectURL(blob);
+    setBildTab(url);
+    return () => { URL.revokeObjectURL(url); setBildTab(null); };
+  }, [bild]);
+
+  const holen = async (): Promise<RueckmeldungAnhang | null> => {
+    if (anhang) return anhang;
+    setLaedt(true);
+    setMeldung(null);
+    const a = await rueckmeldungAnhangLaden(r.id);
+    setLaedt(false);
+    if (!a) { setMeldung('Der Anhang konnte nicht geladen werden.'); return null; }
+    setAnhang(a);
+    return a;
+  };
+
+  const datenHolen = async () => {
+    const a = await holen();
+    if (!a?.daten) { if (a) setMeldung('Die Falldaten sind nicht mehr da.'); return; }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(a.daten, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `rueckmeldung-fall-${r.erstelltAm.slice(0, 10)}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const bildZeigen = async () => {
+    if (bildOffen) { setBildOffen(false); return; }
+    const a = await holen();
+    if (!a?.bild) { if (a) setMeldung('Das Bild ist nicht mehr da.'); return; }
+    setBildOffen(true);
+  };
+
+  const loeschen = async () => {
+    setMeldung(null);
+    const ok = await rueckmeldungAnhangLoeschen(r.id);
+    if (!ok) { setMeldung('Der Anhang konnte nicht gelöscht werden.'); return; }
+    onGeloescht();
+  };
+
+  return (
+    <div className="ui-innen mt-2 p-2.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-medium text-ui-tinte">Anhang:</span>
+        {r.hatDaten && (
+          <button type="button" onClick={() => void datenHolen()} disabled={laedt} className={KNOPF_KLEIN}>
+            <Download className="h-3.5 w-3.5" aria-hidden /> Falldaten herunterladen
+          </button>
+        )}
+        {r.hatBild && (
+          <button type="button" onClick={() => void bildZeigen()} disabled={laedt} aria-expanded={bildOffen} className={KNOPF_KLEIN}>
+            <ImageIcon className="h-3.5 w-3.5" aria-hidden /> {bildOffen ? 'Bild ausblenden' : 'Bild ansehen'}
+          </button>
+        )}
+        <span className="ml-auto">
+          <Sicher text="Anhang löschen" frage="Anhang löschen?" ja="Ja" onJa={loeschen} deaktiviert={laedt} />
+        </span>
+      </div>
+      {r.hatDaten && (
+        <p className="mt-1.5 text-xs leading-relaxed text-ui-schiefer">
+          Die Falldaten sind ohne Namen. Im Rechner über „Laden“ öffnen — der eigene Fall wird dabei ersetzt.
+        </p>
+      )}
+      {bild && (
+        <div className="mt-2">
+          <img src={bild} alt={`Bild zur Rückmeldung von ${r.email}`} className="block max-h-[70vh] max-w-full rounded-[6px] border border-ui-linie" />
+          {bildTab && (
+            <a href={bildTab} target="_blank" rel="noopener" className={`mt-1.5 ${LINK_KLEIN}`}>
+              In voller Größe öffnen
+            </a>
+          )}
+        </div>
+      )}
+      {meldung && <p role="alert" className={`mt-2 ${FEHLER}`}>{meldung}</p>}
+    </div>
+  );
+}
+
 /** Wie die Erinnerung in der Oberflaeche (`rueckmeldungFaellig`): alle vier Wochen. */
 const UEBERFAELLIG_NACH = 28 * TAG;
 const fehlgeschlagen = 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.';
@@ -412,6 +515,9 @@ function Rueckmeldungen() {
                 </a>
               )}
             </div>
+            {(r.hatDaten || r.hatBild) && (
+              <Anhang r={r} onGeloescht={() => setListe((l) => l && l.map((x) => (x.id === r.id ? { ...x, hatDaten: false, hatBild: false } : x)))} />
+            )}
           </li>
         ))}
       </ul>

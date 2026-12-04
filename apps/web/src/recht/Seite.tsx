@@ -399,8 +399,17 @@ function Datenschutz() {
         E-Mail-Adresse als Antwortadresse darin. Wir nutzen Rückmeldungen nur, um den JS-Rentenplaner zu
         verbessern. Rechtsgrundlage ist unser berechtigtes Interesse an der Weiterentwicklung (Art. 6 Abs. 1
         lit. f DSGVO); für Early Adopter gehören Rückmeldungen zur Vereinbarung über die kostenlosen Monate
-        (Art. 6 Abs. 1 lit. b DSGVO). Gelöscht werden sie mit Ihrem Konto. Bitte schreiben Sie keine Angaben
-        über Ihre Kunden hinein.
+        (Art. 6 Abs. 1 lit. b DSGVO). Gelöscht werden sie mit Ihrem Konto. Bitte schreiben Sie keine Namen
+        Ihrer Kunden in den Text.
+      </P>
+      <P>
+        <strong>Anhänge, nur wenn Sie es wählen:</strong> Setzen Sie den Haken „Die Angaben dieses Falls
+        mitsenden“, speichern wir zur Rückmeldung die Eingaben des Falls, an dem Sie gerade arbeiten —
+        Geburtsdaten, Einkommen, Verträge und die übrigen Angaben. Die Namen der Personen nimmt die Anwendung
+        vorher heraus. Wir nutzen die Angaben nur, um Ihre Frage am konkreten Fall zu beantworten. Außerdem
+        können Sie ein Bild anhängen, etwa ein Bildschirmfoto; achten Sie bitte darauf, dass darauf kein Name
+        eines Kunden zu sehen ist. Beide Anhänge liegen bei Supabase in der EU, gehen nicht in die E-Mail an uns
+        und werden nach 90 Tagen automatisch gelöscht; auf Ihren Wunsch löschen wir sie sofort.
       </P>
       <P>
         Bis November 2026 konnten Sie auf der Preisseite eine Teilnahme als <strong>Early Adopter</strong>{' '}
@@ -503,6 +512,7 @@ function Datenschutz() {
           Unterlagen, Ihr Auftritt im Gutachten und Rückmeldungen: bis zur Löschung des Kontos, sofern Sie sie nicht
           vorher löschen.
         </li>
+        <li>Anhänge einer Rückmeldung (Angaben eines Falls ohne Namen, Bild): 90 Tage.</li>
         <li>
           Beratungen in einer Firma, die ein Kollege für Ihr Büro freigegeben hat: bis er sie oder die Firma löscht,
           auch über Ihr Ausscheiden aus dem Büro hinaus.
