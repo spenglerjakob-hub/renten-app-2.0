@@ -4,6 +4,8 @@ import {
   Users, X,
 } from 'lucide-react';
 import { RechtsLinks } from './RechtsLinks';
+import { beraterLink } from '../lib/berater-link';
+import { meinBeraterLink, type MeinBeraterLink } from '../lib/berater-link-konto';
 
 /**
  * Seitenleiste des Rechners: Konto und Vorsorge-Check (als Fenster), die
@@ -51,6 +53,12 @@ export interface Seite {
   symbol: ReactNode;
   /** Ohne Konto erreichbar — nur dann lohnt das Weiterschicken des Links */
   oeffentlich?: boolean;
+  /**
+   * Die Seite nimmt Beratungsanfragen entgegen: Der Link, den der Berater
+   * hier oeffnet oder kopiert, traegt seinen Code (`lib/berater-link.ts`) —
+   * Anfragen von dort gehen dann an ihn und an niemanden sonst.
+   */
+  persoenlich?: boolean;
 }
 
 export const KUNDEN: Seite[] = [
@@ -63,7 +71,7 @@ export const KUNDEN: Seite[] = [
     symbol: <FileSearch className="h-4 w-4" aria-hidden />,
   },
   {
-    href: '/altersvorsorgedepot', titel: 'Altersvorsorgedepot', text: 'Zulagen und Kapital ab 2027', oeffentlich: true,
+    href: '/altersvorsorgedepot', titel: 'Altersvorsorgedepot', text: 'Zulagen und Kapital ab 2027', oeffentlich: true, persoenlich: true,
     symbol: <LineChart className="h-4 w-4" aria-hidden />,
   },
 ];
@@ -255,41 +263,69 @@ function Gruppe({ titel, children }: { titel: string; children: ReactNode }) {
 }
 
 function SeitenLink({ seite, fokussierbar }: { seite: Seite; fokussierbar: boolean }) {
-  const [kopiert, setKopiert] = useState(false);
+  /** null: nichts kopiert. `an`: wohin Anfragen ueber den kopierten Link gehen — null beim allgemeinen Link. */
+  const [kopiert, setKopiert] = useState<{ an: string | null } | null>(null);
+  /*
+    DER EIGENE LINK wird geholt, sobald die Leiste aufgeht — nicht erst beim
+    Klick: Safari erlaubt das Schreiben in die Zwischenablage nur unmittelbar
+    im Klick, ein Abruf dazwischen liesse das Kopieren scheitern. Kommt keiner
+    (kein Konto, nicht erreichbar), bleibt es beim allgemeinen Link.
+  */
+  const [eigen, setEigen] = useState<MeinBeraterLink | null>(null);
+  useEffect(() => {
+    if (!seite.persoenlich || !fokussierbar || eigen) return;
+    let aktiv = true;
+    void meinBeraterLink().then((l) => { if (aktiv && l) setEigen(l); });
+    return () => { aktiv = false; };
+  }, [seite.persoenlich, fokussierbar, eigen]);
+
+  const link = eigen
+    ? beraterLink(seite.href, eigen.code, window.location.origin)
+    : new URL(seite.href, window.location.origin).toString();
   const kopieren = async () => {
     try {
-      await navigator.clipboard.writeText(new URL(seite.href, window.location.origin).toString());
-      setKopiert(true);
-      setTimeout(() => setKopiert(false), 2000);
+      await navigator.clipboard.writeText(link);
+      setKopiert({ an: eigen?.email ?? null });
+      setTimeout(() => setKopiert(null), seite.persoenlich ? 8000 : 2000);
     } catch { /* Zwischenablage gesperrt — der Link steht ja da */ }
   };
   return (
-    <li className="flex items-stretch gap-1">
-      <a
-        href={seite.href}
-        target="_blank"
-        rel="noopener"
-        tabIndex={fokussierbar ? 0 : -1}
-        className="flex min-w-0 flex-1 items-start gap-2.5 rounded-lg px-3 py-2 hover:bg-ui-innen"
-      >
-        <span className="mt-0.5 text-ui-schiefer">{seite.symbol}</span>
-        <span className="min-w-0">
-          <span className="flex items-center gap-1 text-sm font-medium text-ui-tinte">
-            {seite.titel} <ExternalLink className="h-3 w-3 text-ui-schiefer" aria-hidden />
+    <li>
+      <div className="flex items-stretch gap-1">
+        <a
+          href={eigen ? link : seite.href}
+          target="_blank"
+          rel="noopener"
+          tabIndex={fokussierbar ? 0 : -1}
+          className="flex min-w-0 flex-1 items-start gap-2.5 rounded-lg px-3 py-2 hover:bg-ui-innen"
+        >
+          <span className="mt-0.5 text-ui-schiefer">{seite.symbol}</span>
+          <span className="min-w-0">
+            <span className="flex items-center gap-1 text-sm font-medium text-ui-tinte">
+              {seite.titel} <ExternalLink className="h-3 w-3 text-ui-schiefer" aria-hidden />
+            </span>
+            <span className="block text-xs leading-snug text-ui-schiefer">{seite.text}</span>
           </span>
-          <span className="block text-xs leading-snug text-ui-schiefer">{seite.text}</span>
-        </span>
-      </a>
-      {seite.oeffentlich && <button
-        type="button"
-        onClick={() => void kopieren()}
-        tabIndex={fokussierbar ? 0 : -1}
-        aria-label={`Link zu ${seite.titel} kopieren`}
-        title={kopiert ? 'Kopiert' : 'Link kopieren'}
-        className="shrink-0 rounded-lg px-2 text-ui-schiefer hover:bg-ui-innen hover:text-ui-tinte"
-      >
-        {kopiert ? <Check className="h-4 w-4 text-ui-tinte" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
-      </button>}
+        </a>
+        {seite.oeffentlich && <button
+          type="button"
+          onClick={() => void kopieren()}
+          tabIndex={fokussierbar ? 0 : -1}
+          aria-label={`Link zu ${seite.titel} kopieren`}
+          title={kopiert ? 'Kopiert' : seite.persoenlich && eigen ? 'Ihren persönlichen Link kopieren' : 'Link kopieren'}
+          className="shrink-0 rounded-lg px-2 text-ui-schiefer hover:bg-ui-innen hover:text-ui-tinte"
+        >
+          {kopiert ? <Check className="h-4 w-4 text-ui-tinte" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
+        </button>}
+      </div>
+      {/* Wohin Anfragen ueber den kopierten Link gehen — der Berater soll es wissen, bevor er ihn verschickt. */}
+      {seite.persoenlich && kopiert && (
+        <p role="status" className="px-3 pb-1.5 pl-[2.375rem] text-xs leading-snug text-ui-tinte">
+          {kopiert.an
+            ? <>Ihr persönlicher Link ist kopiert. Beratungsanfragen von dort gehen an <span className="break-all font-medium">{kopiert.an}</span>.</>
+            : 'Allgemeiner Link kopiert — ohne Ihre Adresse. Ihr persönlicher Link ließ sich gerade nicht laden.'}
+        </p>
+      )}
     </li>
   );
 }

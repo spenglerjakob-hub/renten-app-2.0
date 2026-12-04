@@ -5,6 +5,8 @@ import type { AvdKind } from '@renten/engine';
 import { NamenFelder, TextFeld } from '../components/Feld';
 import { Hinweis, KNOPF, KNOPF_ZWEIT } from '../components/stil';
 import { vollerName, type NamensTeile } from '../lib/namen';
+import { mailEmpfaenger } from '../lib/email';
+import type { BeraterKontakt } from '../lib/berater-link';
 
 /** Die Eckdaten der Rechnung, die mit in die Anfrage gehen. */
 export interface Eckdaten {
@@ -116,13 +118,20 @@ export function anfrageText(name: string, telefon: string, zeit: string, d: Eckd
  *
  * Das Fenster duzt wie die Seite. Die E-Mail selbst bleibt beim Sie: Darin
  * schreibt der Besucher an den Berater.
+ *
+ * AN WEN: an den Berater, ueber dessen persoenlichen Link die Seite geoeffnet
+ * wurde (`berater`, siehe `lib/berater-link.ts`). Ohne einen solchen Link
+ * nennt das Fenster KEINE Adresse — die Seite gehoert keinem Vermittler. Die
+ * E-Mail steht dann trotzdem bereit; den Empfaenger traegt der Besucher im
+ * Mailprogramm selbst ein.
  */
 export function BeratungDialog({
-  offen, onSchliessen, empfaenger, eckdaten, name: teile, onName,
+  offen, onSchliessen, berater, eckdaten, name: teile, onName,
 }: {
   offen: boolean;
   onSchliessen: () => void;
-  empfaenger: string;
+  /** Der Berater hinter dem Link — null: allgemeiner Link, kein Empfaenger */
+  berater: BeraterKontakt | null;
   eckdaten: Eckdaten;
   /** Derselbe Name wie auf der Seite — wer ihn dort schon eingetragen hat, tippt ihn hier nicht noch einmal. */
   name: NamensTeile;
@@ -138,11 +147,11 @@ export function BeratungDialog({
   const betreff = betreffText(name);
   const text = anfrageText(name, telefon.trim(), zeit.trim(), eckdaten);
   const mailto =
-    `mailto:${empfaenger}?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent(text)}`;
+    `mailto:${berater ? mailEmpfaenger(berater.email) : ''}?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent(text)}`;
 
   const kopieren = async () => {
     try {
-      await navigator.clipboard.writeText(`${empfaenger}\n\n${betreff}\n\n${text}`);
+      await navigator.clipboard.writeText(`${berater ? `${berater.email}\n\n` : ''}${betreff}\n\n${text}`);
       setKopiert(true);
       setTimeout(() => setKopiert(false), 2500);
     } catch {
@@ -154,10 +163,17 @@ export function BeratungDialog({
     <Dialog
       offen={offen}
       titel="Beratung zum Altersvorsorgedepot"
-      beschreibung="Trag deinen Namen ein — wir bereiten daraus eine E-Mail mit deinen Eckdaten vor."
+      beschreibung={berater
+        ? 'Trag deinen Namen ein — wir bereiten daraus eine E-Mail mit deinen Eckdaten vor.'
+        : 'Trag deinen Namen ein — wir bereiten daraus eine E-Mail an deinen Berater vor.'}
       onSchliessen={onSchliessen}
     >
       <div className="space-y-4">
+        {berater && (
+          <p className="text-sm leading-relaxed text-ui-tinte">
+            Deine Anfrage geht an <strong className="font-medium">{berater.name || berater.email}</strong>.
+          </p>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <NamenFelder vorname={teile.vorname} nachname={teile.nachname} onChange={onName}
             platzhalter={['Max', 'Mustermann']} eigener />
@@ -169,13 +185,19 @@ export function BeratungDialog({
 
         <div className="ui-innen px-3 py-2">
           <p className="text-xs font-medium text-ui-tinte">Das steht in der Mail:</p>
-          <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words font-sans text-xs leading-relaxed text-ui-schiefer">
+          {/* Scrollbar — also auch mit der Tastatur erreichbar, sonst bleibt der untere Teil des Texts dort verborgen. */}
+          <pre tabIndex={0} role="group" aria-label="Text der E-Mail"
+            className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words font-sans text-xs leading-relaxed text-ui-schiefer">
             {text}
           </pre>
         </div>
 
         <Hinweis>
           Beim Klick öffnet sich <span className="font-medium">dein Mailprogramm</span> mit diesem Text.
+          {!berater && (
+            <> Die <span className="font-medium">Adresse deines Beraters</span> trägst du dort selbst ein — sie
+            steht zum Beispiel in seinem Anschreiben.</>
+          )}{' '}
           Abgeschickt wird die Nachricht erst, wenn du dort auf Senden drückst. Diese Seite
           verschickt und speichert nichts.
         </Hinweis>
@@ -208,10 +230,18 @@ export function BeratungDialog({
           mitkopiert wird.
         */}
         <div className="ui-innen px-4 py-3">
-          <p className="text-base leading-relaxed text-ui-tinte">
-            Kein Mailprogramm eingerichtet? Kopier den Text und schreib an:
-          </p>
-          <p className="mt-1 select-all break-all text-xl font-medium text-ui-tinte">{empfaenger}</p>
+          {berater ? (
+            <>
+              <p className="text-base leading-relaxed text-ui-tinte">
+                Kein Mailprogramm eingerichtet? Kopier den Text und schreib an:
+              </p>
+              <p className="mt-1 select-all break-all text-xl font-medium text-ui-tinte">{berater.email}</p>
+            </>
+          ) : (
+            <p className="text-base leading-relaxed text-ui-tinte">
+              Kein Mailprogramm eingerichtet? Kopier den Text und schick ihn an deinen Berater.
+            </p>
+          )}
         </div>
       </div>
     </Dialog>

@@ -224,6 +224,28 @@ ist bei jedem Deployment dabei. Sie leitet unbekannte Adressen auf
 setzt die Zwischenspeicherung passend zu Vites gehashten Dateinamen und
 ergaenzt einige Sicherheitskopfzeilen.
 
+## Anbieterneutral
+
+Ausserhalb der bAV-Mitarbeiterberatung (die ihre Antraege bewusst fuer einen
+Versicherer fuehrt) nennt die Anwendung keinen Versicherer: Vertraege tragen
+ihre Art, Angebote die Zahlen, die der Berater eintraegt, Beispielwerte heissen
+Beispiel (bKV-Seite), und Vorgaben, die vom Tarif abhaengen, sagen das am Feld
+(PKV: Beitrag im Ruhestand). `apps/web/src/lib/anbieterneutral.test.ts` prueft
+die Texte der Anwendung darauf.
+
+**Seite „Altersvorsorgedepot": Anfragen gehen an den Berater des Links.** Die
+Seite ist oeffentlich und nimmt Beratungsanfragen entgegen (per `mailto`, im
+Mailprogramm des Besuchers). An wen, bestimmt der Link:
+`/altersvorsorgedepot?b=<Code>` traegt den Code des Beraters; die Seite fragt
+damit Name und E-Mail-Adresse ab (`berater_kontakt`, Migration
+`20261204120000_berater_link.sql`; aus „Ihr Auftritt im Gutachten", sonst die
+Adresse des Kontos) — uebertragen wird nur der Code. Ohne Code nennt sie keine
+Adresse; die E-Mail steht trotzdem bereit, den Empfaenger traegt der Besucher
+selbst ein. Den eigenen Link gibt es in der Seitenleiste des Rechners unter
+„Fuer Kunden" (oeffnen oder kopieren); der Code bleibt, auch wenn sich Name
+oder Adresse aendern — gedruckte QR-Codes gelten weiter. Bis Dezember 2026
+ging jede Anfrage an eine fest eingetragene Adresse.
+
 ## Startseite (Entwurf, nur Testseite)
 
 `/start` (`apps/web/src/start/`) zeigt alle Seiten der Seitenleiste auf einen

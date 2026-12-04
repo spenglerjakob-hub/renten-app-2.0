@@ -458,6 +458,15 @@ function Datenschutz() {
         „Beratung anfragen“ öffnet Ihr eigenes E-Mail-Programm; was Sie dort absenden, entscheiden Sie selbst.
       </P>
       <P>
+        <strong>Persönlicher Link zur Seite „Altersvorsorgedepot“.</strong> Berater können die Seite über einen
+        persönlichen Link weitergeben. Öffnen Sie sie über einen solchen Link, fragt die Seite mit dem Code aus dem
+        Link bei unserem Server ab, wer dahintersteht, und nennt Ihnen dessen Namen und E-Mail-Adresse als Empfänger
+        der Beratungsanfrage. Übertragen wird dabei nur der Code — keine Ihrer Eingaben. Ohne persönlichen Link nennt
+        die Seite keinen Empfänger. Als Berater gilt für Sie: Zu Ihrem Konto speichern wir für den Link einen
+        zufälligen Code. Wer den Link kennt, kann darüber Ihren Namen und Ihre E-Mail-Adresse aus „Ihr Auftritt im
+        Gutachten“ abrufen — fehlt dort die Adresse, die Ihres Kontos. Der Code wird mit dem Konto gelöscht.
+      </P>
+      <P>
         Der Betriebs-Check rechnet mit der Belegschaft eines Betriebs als Gehaltsgruppen: Bezeichnung, Anzahl und
         Jahresgehalt. Diese Angaben bleiben im Speicher Ihres Browsers auf Ihrem Gerät, getrennt je Firma, bis Sie
         sie dort mit „Hier löschen“ entfernen oder die Daten Ihres Browsers löschen; in Ihr Konto und an uns werden

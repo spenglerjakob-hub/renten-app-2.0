@@ -39,9 +39,11 @@ import { EINLEITUNG, Hervor, KNOPF, LINK, Titel } from '../components/stil';
 const p = parameterFuer(new Date().getFullYear(), { indexRate: 0 });
 
 /**
- * Beispiel: AXA-Budgettarif, Beitrag je Mitarbeiter und Monat (Stand 10/2026).
- * Kein Angebot — Beitraege aendern sich, das echte Angebot wird eingetragen.
- * Das kleinste Budget nimmt der Versicherer erst ab 10 Mitarbeitern an.
+ * Beispielbeitraege eines marktueblichen Budgettarifs, je Mitarbeiter und
+ * Monat (Stand 10/2026). Kein Angebot — Beitraege und Annahmeregeln haengen
+ * vom Versicherer ab, das echte Angebot wird eingetragen. Die Seite nennt
+ * keinen Anbieter: Sie soll fuer jeden Berater gleich brauchbar sein. Das
+ * kleinste Budget gibt es in diesem Beispiel erst ab 10 Mitarbeitern.
  */
 const BEISPIELE: { budget: number; beitrag: number; abMitarbeitern?: number }[] = [
   { budget: 300, beitrag: 11.92, abMitarbeitern: 10 },
@@ -216,7 +218,8 @@ export function Seite() {
               />
               <div>
                 <p className="text-xs text-ui-schiefer print:text-[11px]">
-                  Beispiel: AXA-Budgettarif, Jahresbudget je Mitarbeiter (Beiträge Stand 10/2026, kein Angebot):
+                  Beispielbeiträge eines Budgettarifs, Jahresbudget je Mitarbeiter (Stand 10/2026, kein Angebot —
+                  Beiträge und Bedingungen hängen vom Versicherer ab):
                 </p>
                 {/* Gewaehlt wie ein Reiter: gefuellt in Soot; nicht abschliessbare Budgets leise auf der Innenflaeche. */}
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -226,7 +229,7 @@ export function Seite() {
                     return (
                       <button key={b.budget} type="button" onClick={() => setBeitrag(b.beitrag)} disabled={gesperrt}
                         aria-pressed={gewaehlt}
-                        title={gesperrt ? `Erst ab ${b.abMitarbeitern} Mitarbeitern abschließbar` : undefined}
+                        title={gesperrt ? `Im Beispieltarif erst ab ${b.abMitarbeitern} Mitarbeitern abschließbar` : undefined}
                         className={`rounded-[8px] border px-2.5 py-1.5 text-left text-xs leading-tight transition-colors print:text-[11px] ${
                           gesperrt ? 'cursor-not-allowed border-ui-linie bg-ui-innen text-ui-schiefer'
                           : gewaehlt ? 'border-ui-dunkel bg-ui-dunkel text-white'
@@ -240,11 +243,11 @@ export function Seite() {
                 </div>
                 {zuKlein ? (
                   <p className="mt-2 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs leading-snug text-rose-900 print:text-[11px]">
-                    Das Budget {euro(zuKlein.budget)} gibt es erst ab {zuKlein.abMitarbeitern} Mitarbeitern — bei {n} bitte
-                    ein größeres Budget wählen.
+                    Im Beispieltarif gibt es das Budget {euro(zuKlein.budget)} erst ab {zuKlein.abMitarbeitern} Mitarbeitern — bei {n} bitte
+                    ein größeres Budget wählen oder den Beitrag laut Angebot eintragen.
                   </p>
                 ) : (
-                  <p className="mt-1.5 text-xs text-ui-schiefer print:text-[11px]">Budget 300 € erst ab 10 Mitarbeitern abschließbar.</p>
+                  <p className="mt-1.5 text-xs text-ui-schiefer print:text-[11px]">Im Beispieltarif ist das Budget 300 € erst ab 10 Mitarbeitern abschließbar.</p>
                 )}
               </div>
               <ZahlFeld

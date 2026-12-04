@@ -22,6 +22,7 @@ import { vollerName, type NamensTeile } from '../lib/namen';
 import { Schublade } from '../components/Schublade';
 import { KapitalaufbauDiagramm } from './Diagramme';
 import { BeratungDialog, type Eckdaten } from './Beratung';
+import { beraterCodeAus, beraterKontaktLaden, type BeraterKontakt } from '../lib/berater-link';
 import { RechnungKnopf, SteuerrechnungInhalt } from './Steuerrechnung';
 import { Schritt, ruhig } from './Schritt';
 import { KinderGeburtsdaten, kinderFuerRechnung, type KindEingabe } from './KinderGeburtsdaten';
@@ -29,9 +30,6 @@ import { depotZeitraum, zulagenBisRente } from './zulagen-bis-rente';
 
 /** Feste Effektivkosten. Bewusst nicht einstellbar — siehe Hinweis auf der Seite. */
 const KOSTEN = 0.01;
-
-/** Wohin die Beratungsanfrage geht. */
-const BERATER_MAIL = 'karkossa@axa.de';
 
 /**
  * DIE ANNAHMEN, mit denen die Seite rechnet, bis der Besucher sie aendert:
@@ -120,6 +118,20 @@ export function Seite() {
   const ganzerName = vollerName(name);
   const [wissenOffen, setWissenOffen] = useState(false);
   const [beratungOffen, setBeratungOffen] = useState(false);
+  /*
+    AN WEN DIE BERATUNGSANFRAGE GEHT: an den Berater, ueber dessen
+    persoenlichen Link (?b=<Code>) die Seite geoeffnet wurde. Ohne Link — oder
+    wenn es den Code nicht mehr gibt — bleibt es bei null, und die Seite nennt
+    keine Adresse. Uebertragen wird dafuer nur der Code, keine Eingabe.
+  */
+  const [berater, setBerater] = useState<BeraterKontakt | null>(null);
+  useEffect(() => {
+    const code = beraterCodeAus(window.location.search);
+    if (!code) return;
+    let aktiv = true;
+    void beraterKontaktLaden(code).then((k) => { if (aktiv) setBerater(k); });
+    return () => { aktiv = false; };
+  }, []);
 
   const zeitraum = useMemo(() => depotZeitraum(geburtsdatum, p, jetzt), [geburtsdatum, p, jetzt]);
   const kinderListe = useMemo(
@@ -956,6 +968,11 @@ export function Seite() {
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden /> Neu beginnen
                 </button>
               </div>
+              {berater && (
+                <p className="mt-3 text-xs leading-relaxed text-ui-schiefer">
+                  Deine Anfrage geht an {berater.name || berater.email}.
+                </p>
+              )}
             </section>
 
             {/* --- Einordnung --- erklaerender Text, kein Ergebnis. */}
@@ -1038,7 +1055,7 @@ export function Seite() {
       <BeratungDialog
         offen={beratungOffen}
         onSchliessen={() => setBeratungOffen(false)}
-        empfaenger={BERATER_MAIL}
+        berater={berater}
         eckdaten={eckdaten}
         name={name}
         onName={setName}
