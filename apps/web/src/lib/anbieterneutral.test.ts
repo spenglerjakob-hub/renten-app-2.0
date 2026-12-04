@@ -11,9 +11,10 @@ import { describe, expect, it } from 'vitest';
  * bewusst fuer einen Versicherer fuehrt) ist die Anwendung anbieterneutral:
  * Vertraege tragen nur ihre Art, Angebote die Zahlen, die der Berater
  * eintraegt, und Beispielwerte heissen Beispiel. Im Dezember 2026 standen
- * trotzdem drei Spuren im Code — die Beratungsanfrage der Depot-Seite ging
- * an eine feste Adresse eines Vermittlers, die bKV-Seite nannte den Tarif
- * eines Versicherers. Beides ist bereinigt; dieser Test haelt es so.
+ * trotzdem Spuren im Code — die Beratungsanfrage der Depot-Seite ging an
+ * eine feste Adresse eines Vermittlers. Das ist bereinigt; dieser Test haelt
+ * es so. Die bKV-Seite nennt weiterhin den Tarif eines Versicherers als
+ * Beispiel — eine bewusste Entscheidung, deshalb unten ausgenommen.
  *
  * Geprueft werden die TEXTE (Zeichenketten, Vorlagen, JSX-Text) — also alles,
  * was ein Nutzer sehen oder was in einen Link geraten kann. Kommentare duerfen
@@ -31,6 +32,8 @@ const AUSGENOMMEN = [
   /^packages\/schema\/src\/bav-[\w-]+\.ts$/,
   // Die Rechtstexte beschreiben, was in der Mitarbeiterberatung verarbeitet wird — samt dem Antrag des Versicherers.
   /^apps\/web\/src\/recht\/Seite\.tsx$/,
+  // Die bKV-Seite zeigt auf Wunsch des Betreibers die Beispielbeitraege EINES Tarifs — mit Namen und als Beispiel ausgewiesen.
+  /^apps\/web\/src\/bkv\/Seite\.tsx$/,
   // Die Liste der gesetzlichen Krankenkassen: Namen von Kassen, keine Produktempfehlung.
   /^apps\/web\/src\/features\/krankenkassen\.ts$/,
 ];

@@ -228,10 +228,12 @@ ergaenzt einige Sicherheitskopfzeilen.
 
 Ausserhalb der bAV-Mitarbeiterberatung (die ihre Antraege bewusst fuer einen
 Versicherer fuehrt) nennt die Anwendung keinen Versicherer: Vertraege tragen
-ihre Art, Angebote die Zahlen, die der Berater eintraegt, Beispielwerte heissen
-Beispiel (bKV-Seite), und Vorgaben, die vom Tarif abhaengen, sagen das am Feld
-(PKV: Beitrag im Ruhestand). `apps/web/src/lib/anbieterneutral.test.ts` prueft
-die Texte der Anwendung darauf.
+ihre Art, Angebote die Zahlen, die der Berater eintraegt, und Vorgaben, die vom
+Tarif abhaengen, sagen das am Feld (PKV: Beitrag im Ruhestand).
+`apps/web/src/lib/anbieterneutral.test.ts` prueft die Texte der Anwendung
+darauf. **Ausnahme, bewusst:** Die bKV-Seite zeigt als Beispiel die Beitraege
+des AXA-Budgettarifs FlexMed easy Premium (`BEISPIELE` in `bkv/Seite.tsx`,
+Stand 12/2026) — bei einer Beitragsanpassung dort nachziehen.
 
 **Seite „Altersvorsorgedepot": Anfragen gehen an den Berater des Links.** Die
 Seite ist oeffentlich und nimmt Beratungsanfragen entgegen (per `mailto`, im
