@@ -386,8 +386,9 @@ In dieser Reihenfolge — jeder Schritt laesst sich einzeln pruefen:
    und `/datenschutz`), Zahlarten Karte und SEPA-Lastschrift, unter Billing →
    Kunden-E-Mails "Rechnungen per E-Mail senden" und unter Billing →
    Zahlungsausfaelle, was nach dem letzten Einzugsversuch passiert (Abo kuendigen).
-2. **Rechtstexte** anwaltlich pruefen, `[eckige Klammern]` fuellen, in
-   `apps/web/src/recht/Seite.tsx` `ENTWURF = false` und `STAND` setzen.
+2. **Rechtstexte** anwaltlich pruefen (die Pruefhinweise stehen auf der
+   Testseite in eckigen Klammern) und den Abschnitt zum Abo freigeben — siehe
+   „Rechtstexte" unten.
 3. **Live-Webhook** in Stripe (Live-Modus) anlegen: Adresse
    `https://ardzirxpurlkaishhuqv.supabase.co/functions/v1/abo-webhook`,
    API-Version `2025-03-31.basil`, die sechs Ereignisse oben.
@@ -397,27 +398,54 @@ In dieser Reihenfolge — jeder Schritt laesst sich einzeln pruefen:
 5. **Preise abgleichen** in "Abo & Team" — der Bericht muss "Live-Modus" melden.
 6. **Probekauf** mit dem Betreiberkonto (1 Platz, monatlich), danach im
    Kundenportal kuendigen und die Zahlung in Stripe erstatten.
-7. **Freigeben:** Branch `live` auf den geprueften Stand vorziehen. Die neue
-   Fassung der Nutzungsbedingungen wird dann jedem Konto einmal vorgelegt,
-   das ihr nicht schon auf der Testseite zugestimmt hat (die Zugangsschranke
-   laesst durch, wer der Fassung der Seite oder einer neueren zugestimmt hat
-   — Test und Live teilen die Konten). Bis dahin haelt `live` die alte
-   Fassung (seit Commit `8b7e9b8`, "Live: Nutzungsbedingungen bis zur Prüfung
-   in der Fassung vom 1. Oktober 2026"): In `apps/web/src/recht/Seite.tsx`
-   steht dort die Funktion `Nutzungsbedingungen()` als Ganzes im alten Text,
-   in `apps/web/src/lib/nutzungsbedingungen.ts` das alte Datum. Bei jedem
-   Merge nach `live` bleiben genau diese beiden Stellen, wie sie dort sind —
-   alles andere kommt vom Arbeitszweig. Zur Freigabe den Arbeitszweig in
-   `live` mergen und beide Dateien vom Arbeitszweig nehmen
-   (`git checkout <Arbeitszweig> -- <beide Dateien>`); danach sind die Zweige
-   gleich. Ein `git revert` von `8b7e9b8` passt nicht mehr: Der Text hat sich
-   seither geaendert (Fassung vom 1. Dezember 2026).
+7. **Freigeben:** in `apps/web/src/lib/abrechnung.ts` `ABRECHNUNG_GESTARTET`
+   auf `true` setzen und die Fassung der Nutzungsbedingungen hochsetzen
+   (Datum unter der Ueberschrift und `NUTZUNGSBEDINGUNGEN_FASSUNG`), dann
+   `live` vorziehen. Ab da steht der Abschnitt „Abo, Preise und Zahlung" auch
+   live, und jedes Konto stimmt der neuen Fassung einmal zu.
 8. **Buchung fuer alle oeffnen:**
    `update privat.einstellungen set zahlung_nur_betreiber = false where id;`
    Ab wann ein Paket Pflicht ist, steuert getrennt davon `abo_pflicht_ab`
    (gesetzt seit dem 1.12.2026, siehe oben).
 
 Zurueck in den Testmodus: Schritte 4 und 8 umkehren.
+
+## Rechtstexte
+
+Impressum, Datenschutzerklaerung und Nutzungsbedingungen stehen in
+`apps/web/src/recht/Seite.tsx`; wer den JS-Rentenplaner betreibt, in
+`recht/betreiber.ts` (eine Stelle fuer alle drei Seiten). Anwaltlich geprueft
+sind die Texte nicht.
+
+**Zwei Ansichten, ein Text.** Die Live-Seite zeigt den Text, wie Nutzer ihn
+lesen: ohne Platzhalter, ohne Pruefhinweise, ohne „Entwurf". Die Testseite
+zeigt denselben Text mit den Pruefhinweisen in eckigen Klammern (`<Pruefen>`)
+— die Liste dessen, was ein Anwalt oder der Betreiber noch ansehen soll.
+`/nutzungsbedingungen?ansicht=live` (ebenso `/impressum`, `/datenschutz`)
+zeigt auf der Testseite die Live-Ansicht. Ein leeres Feld in `betreiber.ts`
+(USt-IdNr., Angaben als Versicherungsvermittler) laesst seinen Abschnitt im
+Impressum weg. `recht/ansichten.test.tsx` rendert beide Ansichten und prueft,
+dass live nie eine eckige Klammer steht.
+
+**Abo getrennt vom Rest.** Der Abschnitt „Abo, Preise und Zahlung" der
+Nutzungsbedingungen steht live erst, wenn abgerechnet wird
+(`lib/abrechnung.ts`). Alles andere gilt dort schon — vor allem „Daten Ihrer
+Kunden" und die Anlage „Vereinbarung zur Auftragsverarbeitung" (Art. 28 DSGVO):
+Die braucht es, sobald Berater Kundendaten speichern, nicht erst mit der
+Rechnung. Die Abschnitte sind gezaehlt, nicht nummeriert hingeschrieben — fehlt
+der zum Abo, ruecken die folgenden auf, und die Verweise stimmen mit.
+
+**Nur fuer Unternehmer.** Bei der Registrierung, bei jeder erneuten Zustimmung
+und vor der Buchung bestaetigt das Konto, beruflich zu handeln (§ 14 BGB);
+gespeichert wird das mit der Zustimmung zu den Bedingungen
+(`lib/nutzungsbedingungen.ts`, `unternehmer` und `unternehmer_am` in den
+Metadaten des Kontos).
+
+Bis Dezember 2026 hielt der Zweig `live` stattdessen die ganze Funktion
+`Nutzungsbedingungen()` in der Fassung vom 1. Oktober 2026 zurueck (Commit
+`8b7e9b8`). Das entfaellt mit dem ersten Merge, der die neue Fassung
+mitnimmt: beide Dateien (`recht/Seite.tsx`, `lib/nutzungsbedingungen.ts`) vom
+Arbeitszweig nehmen; danach sind die Zweige gleich.
 
 ## Rechtlicher Hinweis
 

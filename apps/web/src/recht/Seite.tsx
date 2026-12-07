@@ -3,29 +3,49 @@ import { AlertTriangle } from 'lucide-react';
 import { SeitenKopf } from '../components/SeitenKopf';
 import { RechtsLinks } from '../components/RechtsLinks';
 import { Hinweis } from '../components/stil';
+import { ABRECHNUNG_GESTARTET } from '../lib/abrechnung';
+import { BETREIBER } from './betreiber';
 
 /**
  * Impressum, Datenschutzerklaerung und Nutzungsbedingungen.
  *
- * ENTWURF. Die Texte bilden ab, was die Anwendung TATSAECHLICH tut — welche
- * Daten wohin gehen, wer sie sieht, wie lange sie bleiben. Rechtlich
- * geprueft sind sie nicht: Alles in [eckigen Klammern] muss der Betreiber
- * ausfuellen, und vor der Veroeffentlichung gehoert beides in die Hand eines
- * Anwalts oder eines Generators mit Abmahnschutz. Der Vermerk oben bleibt,
- * bis `ENTWURF` auf false steht.
+ * Die Texte bilden ab, was die Anwendung TATSAECHLICH tut — welche Daten
+ * wohin gehen, wer sie sieht, wie lange sie bleiben. ANWALTLICH GEPRUEFT
+ * SIND SIE NICHT. Wer den JS-Rentenplaner betreibt, steht in `betreiber.ts`.
+ *
+ * ZWEI ANSICHTEN, EIN TEXT:
+ *  - LIVE: der Text, wie ihn Nutzer lesen — ohne Pruefhinweise und, solange
+ *    nicht abgerechnet wird (`lib/abrechnung.ts`), ohne den Abschnitt „Abo,
+ *    Preise und Zahlung“ der Nutzungsbedingungen. Auf einer veroeffentlichten
+ *    Seite steht nie ein Platzhalter und nie „Entwurf“.
+ *  - TESTSEITE: derselbe Text mit dem Abo-Abschnitt und mit Pruefhinweisen
+ *    in [eckigen Klammern] (`<Pruefen>`) — die Liste dessen, was ein Anwalt
+ *    oder der Betreiber noch ansehen soll. `?ansicht=live` zeigt dort die
+ *    Live-Ansicht.
  *
  * Zahlen des Abos (Testtage, Ende des Einsteigerpreises) stehen hier als
- * Text, nicht als Import aus preise.ts: Auf `live` fehlt der Abschnitt 4
- * noch (siehe unten), ein Import bliebe dort ungenutzt. Dass Text und
- * preise.ts zusammenpassen, prueft `preise-im-text.test.ts`.
+ * Text, nicht als Import aus preise.ts. Dass Text und preise.ts
+ * zusammenpassen, prueft `preise-im-text.test.ts`.
  *
  * Aendert sich die Verarbeitung (neuer Dienst, neue Daten), muss die
  * Datenschutzerklaerung mitgezogen werden. Aendern sich die
  * Nutzungsbedingungen, auch NUTZUNGSBEDINGUNGEN_FASSUNG in
  * lib/nutzungsbedingungen.ts hochsetzen, damit jedes Konto neu zustimmt.
  */
-const ENTWURF = true;
-const STAND = '[Datum eintragen]';
+/** Stand der Datenschutzerklaerung — mit jeder inhaltlichen Aenderung hochsetzen. */
+const STAND = '7. Dezember 2026';
+
+const WIE_LIVE = import.meta.env.VITE_UMGEBUNG === 'live'
+  || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('ansicht') === 'live');
+/** Steht der Abschnitt „Abo, Preise und Zahlung“ in den Nutzungsbedingungen? */
+const MIT_ABO = !WIE_LIVE || ABRECHNUNG_GESTARTET;
+/** Pruefhinweise und der Vermerk darueber: nur in der Ansicht der Testseite. */
+const MIT_HINWEISEN = !WIE_LIVE;
+
+/** Ein Pruefhinweis fuer die Durchsicht — auf der Live-Seite steht er nicht. */
+function Pruefen({ children }: { children: ReactNode }) {
+  return MIT_HINWEISEN ? <span className="text-ui-schiefer"> [{children}]</span> : null;
+}
 
 export type RechtsSeite = 'impressum' | 'datenschutz' | 'nutzungsbedingungen';
 
@@ -35,10 +55,7 @@ export type RechtsSeite = 'impressum' | 'datenschutz' | 'nutzungsbedingungen';
  * Lesebreite, Listen mit Gedankenstrich wie die Hinweise der Beratung.
  *
  * Gestaltet wird nur hier, in Rahmen und Helfern (H1, H2, P, Liste) — nicht
- * in den Texten selbst: Auf `live` steht `Nutzungsbedingungen()` als Ganzes
- * in einer aelteren Fassung, bis die Abrechnung startet (README „Livegang“).
- * Beim Zusammenfuehren bleibt die Funktion dort, wie sie ist; was hier an
- * ihrem Text geaendert wird, kommt erst mit der Freigabe auf live.
+ * in den Texten selbst.
  */
 export function Seite({ seite }: { seite: RechtsSeite }) {
   return (
@@ -46,11 +63,13 @@ export function Seite({ seite }: { seite: RechtsSeite }) {
       <SeitenKopf breite="max-w-3xl" verlinkt />
 
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
-        {ENTWURF && (
+        {MIT_HINWEISEN && (
           <Hinweis symbol={AlertTriangle}>
             <p>
-              <strong className="font-medium">Entwurf.</strong> Angaben in [eckigen Klammern] sind noch auszufüllen. Vor der
-              Veröffentlichung rechtlich prüfen lassen.
+              <strong className="font-medium">Ansicht der Testseite.</strong> Prüfhinweise in [eckigen Klammern] stehen
+              nur hier, nicht auf der Live-Seite — ebenso der Abschnitt zum Abo in den Nutzungsbedingungen, solange
+              nicht abgerechnet wird. Die Texte sind nicht anwaltlich geprüft.{' '}
+              <a href="?ansicht=live" className="font-medium text-ui-tinte underline underline-offset-2">So steht die Seite live →</a>
             </p>
           </Hinweis>
         )}
@@ -97,35 +116,58 @@ function Impressum() {
 
       <H2>Angaben gemäß § 5 DDG</H2>
       <P>
-        [Vor- und Nachname bzw. Firma]<br />
-        [Straße und Hausnummer]<br />
-        [PLZ Ort]
+        {BETREIBER.marke}<br />
+        {BETREIBER.name}<br />
+        {BETREIBER.strasse}<br />
+        {BETREIBER.ort}
       </P>
 
       <H2>Kontakt</H2>
       <P>
-        E-Mail: info@js-rentenplaner.de<br />
-        Telefon: [Telefonnummer]
+        E-Mail: {BETREIBER.email}<br />
+        Telefon: {BETREIBER.telefon}
       </P>
 
-      <H2>Umsatzsteuer</H2>
-      <P>
-        Umsatzsteuer-Identifikationsnummer gemäß § 27a UStG: [USt-IdNr., falls vorhanden — sonst Abschnitt
-        streichen]
-      </P>
+      {BETREIBER.ustIdNr && (
+        <>
+          <H2>Umsatzsteuer</H2>
+          <P>Umsatzsteuer-Identifikationsnummer gemäß § 27a UStG: {BETREIBER.ustIdNr}</P>
+        </>
+      )}
 
-      <H2>Angaben als Versicherungsvermittler</H2>
-      <P>
-        [Nur falls zutreffend, sonst Abschnitt streichen: Status nach § 34d GewO (z. B. gebundener
-        Versicherungsvertreter), Registrierungsnummer im Vermittlerregister, Registerstelle (DIHK,
-        www.vermittlerregister.info), zuständige IHK, Berufsrechtliche Regelungen.]
-      </P>
+      {BETREIBER.vermittler && (
+        <>
+          <H2>Angaben als Versicherungsvermittler</H2>
+          <P>
+            {BETREIBER.vermittler.status}<br />
+            Registrierungsnummer im Vermittlerregister: {BETREIBER.vermittler.registernummer}<br />
+            Registerstelle: Deutsche Industrie- und Handelskammer (DIHK), www.vermittlerregister.info<br />
+            Zuständige Aufsichtsbehörde: {BETREIBER.vermittler.ihk}
+          </P>
+        </>
+      )}
+
+      <H2>Verantwortlich für den Inhalt</H2>
+      <P>{BETREIBER.name}, Anschrift wie oben (§ 18 Abs. 2 MStV).</P>
 
       <H2>Verbraucherstreitbeilegung</H2>
       <P>
-        [Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer
-        Verbraucherschlichtungsstelle teilzunehmen. — Formulierung prüfen lassen.]
+        Der JS-Rentenplaner ist ein Angebot für Unternehmer. Wir sind nicht bereit und nicht verpflichtet, an
+        Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.
+        <Pruefen>Formulierung prüfen lassen; für die Tätigkeit als Versicherungsvermittler gelten eigene
+        Schlichtungsstellen — mit den Vermittlerangaben ergänzen.</Pruefen>
       </P>
+
+      {MIT_HINWEISEN && (!BETREIBER.ustIdNr || !BETREIBER.vermittler) && (
+        <P>
+          <Pruefen>
+            Noch offen in betreiber.ts:
+            {!BETREIBER.ustIdNr && ' die Umsatzsteuer-Identifikationsnummer, falls es eine gibt;'}
+            {!BETREIBER.vermittler && ' die Angaben als Versicherungsvermittler (Status nach § 34d GewO, Registrierungsnummer, zuständige IHK), falls zutreffend.'}
+            {' '}Ohne sie stehen die Abschnitte nicht im Impressum.
+          </Pruefen>
+        </P>
+      )}
 
       <H2>Hinweis zu den Berechnungen</H2>
       <P>
@@ -144,7 +186,8 @@ function Datenschutz() {
 
       <H2>1. Verantwortlicher</H2>
       <P>
-        [Vor- und Nachname bzw. Firma], [Anschrift], E-Mail: info@js-rentenplaner.de. Die vollständigen Angaben
+        {BETREIBER.marke}, {BETREIBER.name}, {BETREIBER.strasse}, {BETREIBER.ort}, E-Mail: {BETREIBER.email},
+        Telefon: {BETREIBER.telefon}. Die vollständigen Angaben
         stehen im <a href="/impressum" className="text-ui-tinte underline underline-offset-2">Impressum</a>.
       </P>
 
@@ -163,8 +206,8 @@ function Datenschutz() {
         Die Website liegt bei der Hostinger International Ltd. (Zypern). Beim Aufruf
         verarbeitet der Server technisch notwendige Daten: IP-Adresse, Zeitpunkt, aufgerufene Adresse,
         übertragene Datenmenge, Browser und Betriebssystem. Rechtsgrundlage ist unser berechtigtes Interesse
-        an einem sicheren und stabilen Betrieb (Art. 6 Abs. 1 lit. f DSGVO). Die Logdateien werden nach
-        [Frist laut Hostinger] gelöscht.
+        an einem sicheren und stabilen Betrieb (Art. 6 Abs. 1 lit. f DSGVO). Hostinger bewahrt die Logdateien
+        nur für begrenzte Zeit auf und löscht sie danach.<Pruefen>Frist laut Hostinger eintragen.</Pruefen>
       </P>
 
       <H2>4. Speicher in Ihrem Browser</H2>
@@ -311,12 +354,14 @@ function Datenschutz() {
         über. Verschiebt die bAV-Verwaltung eine Firma in eine andere Agentur, sehen die Zugänge der bisherigen sie
         nicht mehr.
       </P>
-      <P>
-        [Für die bAV-Verwaltung der Firmenkunden einer Agentur braucht es eine Vereinbarung mit der Agentur — je
-        nach Ausgestaltung einen Auftragsverarbeitungsvertrag (Art. 28 DSGVO) oder eine Vereinbarung über
-        gemeinsame Verantwortlichkeit (Art. 26 DSGVO) — und einen Hinweis an die betroffenen Mitarbeiter. Vor dem
-        ersten Einsatz mit echten Daten rechtlich prüfen lassen.]
-      </P>
+      {MIT_HINWEISEN && (
+        <P>
+          <Pruefen>Für die bAV-Verwaltung der Firmenkunden einer Agentur braucht es eine Vereinbarung mit der Agentur — je
+          nach Ausgestaltung einen Auftragsverarbeitungsvertrag (Art. 28 DSGVO) oder eine Vereinbarung über
+          gemeinsame Verantwortlichkeit (Art. 26 DSGVO) — und einen Hinweis an die betroffenen Mitarbeiter. Vor dem
+          ersten Einsatz mit echten Daten rechtlich prüfen lassen.</Pruefen>
+        </P>
+      )}
       <P>
         Für die Daten der Mitarbeiter ist der <strong>Berater</strong> verantwortlich, wir verarbeiten sie in seinem
         Auftrag (Art. 28 DSGVO) — wie bei den Szenarien (Abschnitt 6), auch für die Kirchensteuerpflicht und die
@@ -448,13 +493,13 @@ function Datenschutz() {
         EU-US Data Privacy Framework, ergänzend gelten EU-Standardvertragsklauseln. Mehr dazu in der
         Datenschutzerklärung von Stripe:{' '}
         <a href="https://stripe.com/de/privacy" className="text-ui-tinte underline underline-offset-2" target="_blank" rel="noopener">stripe.com/de/privacy</a>.
-        [Rolle von Stripe — Auftragsverarbeiter bzw. eigener Verantwortlicher — und Angaben zur Übermittlung
-        anhand des aktuellen Stripe-DPA prüfen.]
+        <Pruefen>Rolle von Stripe — Auftragsverarbeiter bzw. eigener Verantwortlicher — und Angaben zur Übermittlung
+        anhand des aktuellen Stripe-DPA prüfen.</Pruefen>
       </P>
       <P>
         Löschen Sie Ihr Konto, bleiben Kundendatensatz und Rechnungen bei Stripe sowie unsere
         Buchhaltungsunterlagen erhalten, solange wir sie aufbewahren müssen. Bei Rechnungen sind das in der Regel
-        acht Jahre (§ 147 AO, § 257 HGB) [Fristen prüfen lassen].
+        acht Jahre (§ 147 AO, § 257 HGB).<Pruefen>Fristen prüfen lassen.</Pruefen>
       </P>
 
       <H2>13. Weitere Seiten</H2>
@@ -482,8 +527,8 @@ function Datenschutz() {
         sie nicht übertragen. Eine eingefügte Lohnliste wird nur im Browser gelesen: Namen und Personalnummern
         werden nicht übernommen, einzelne Gehälter auf volle 1.000 € gerundet und zu Gruppen zusammengefasst. Bei
         kleinen Gruppen kann ein Gehalt trotzdem einer Person zuzuordnen sein — ob Sie die Angaben verwenden dürfen,
-        klären Sie mit dem Arbeitgeber. [Einordnung der Gehaltsgruppen als personenbezogene Daten und Hinweis
-        rechtlich prüfen lassen.]
+        klären Sie mit dem Arbeitgeber.<Pruefen>Einordnung der Gehaltsgruppen als personenbezogene Daten und Hinweis
+        rechtlich prüfen lassen.</Pruefen>
       </P>
 
       <H2>14. Empfänger und Auftragsverarbeiter</H2>
@@ -492,11 +537,11 @@ function Datenschutz() {
           <strong>Supabase Inc.</strong> (San Francisco, USA) — Datenbank, Anmeldung und Serverfunktionen.
           Die Daten liegen in einem Rechenzentrum in der EU (Paris). Wegen des Sitzes in den USA ist ein
           Zugriff aus einem Drittland nicht ausgeschlossen; abgesichert durch Auftragsverarbeitungsvertrag und
-          EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO). [Aktuellen Stand im DPA von Supabase
-          prüfen.]
+          EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO).<Pruefen>Aktuellen Stand im DPA von Supabase
+          prüfen.</Pruefen>
         </li>
         <li>
-          <strong>Hostinger International Ltd.</strong> (Zypern) [Anschrift laut Vertrag eintragen] — Webhosting und
+          <strong>Hostinger International Ltd.</strong> (61 Lordou Vironos Street, 6023 Larnaca, Zypern) — Webhosting und
           E-Mail-Versand, auf Grundlage eines Auftragsverarbeitungsvertrags.
         </li>
         <li>
@@ -536,7 +581,7 @@ function Datenschutz() {
           Angaben für den Antrag: werden nicht gespeichert. Bis Dezember 2026 gespeicherte Anträge samt
           Ausweiskopien: höchstens 90 Tage nach dem Anlegen.
         </li>
-        <li>Server-Logdateien: [Frist laut Hostinger].</li>
+        <li>Server-Logdateien: für die begrenzte Zeit, die Hostinger sie aufbewahrt.<Pruefen>Frist eintragen.</Pruefen></li>
         <li>Browser-Speicher: bis Sie ihn löschen.</li>
       </Liste>
 
@@ -548,8 +593,8 @@ function Datenschutz() {
         können Sie im Rechner jederzeit als Datei speichern. Wenden Sie sich an info@js-rentenplaner.de.
       </P>
       <P>
-        Sie können sich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO), etwa bei
-        [zuständige Behörde am Sitz des Verantwortlichen].
+        Sie können sich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO), etwa beim
+        {' '}{BETREIBER.aufsicht} ({BETREIBER.aufsichtAdresse}), der für uns zuständig ist.
       </P>
 
       <H2>17. Datensicherheit</H2>
@@ -578,22 +623,56 @@ function Datenschutz() {
  * (§§ 69d, 69e UrhG), kann ein Vertrag nicht verbieten (§ 69g Abs. 2 UrhG);
  * die Formulierung nimmt es deshalb ausdruecklich aus.
  */
+/*
+ * DIE ABSCHNITTE DER NUTZUNGSBEDINGUNGEN, in ihrer Reihenfolge. Die Nummern
+ * werden gezaehlt, nicht hingeschrieben: Steht der Abschnitt zum Abo nicht
+ * da (Live-Seite vor dem Start der Abrechnung), ruecken die folgenden auf —
+ * und jeder Verweis („Abschnitt …“) nennt die Nummer, die der Leser sieht.
+ */
+const NB_ABSCHNITTE = [
+  ['geltung', 'Geltungsbereich'],
+  ['leistungen', 'Leistungen'],
+  ['konto', 'Konto'],
+  ['abo', 'Abo, Preise und Zahlung'],
+  ['kundendaten', 'Daten Ihrer Kunden'],
+  ['rechte', 'Rechte am JS-Rentenplaner'],
+  ['verboten', 'Nicht erlaubt'],
+  ['verfuegbarkeit', 'Verfügbarkeit und Änderungen'],
+  ['haftung', 'Haftung'],
+  ['kuendigung', 'Sperrung und Kündigung'],
+  ['aenderungen', 'Änderungen dieser Bedingungen'],
+  ['schluss', 'Schlussbestimmungen'],
+] as const;
+type NbAbschnitt = typeof NB_ABSCHNITTE[number][0];
+const nbNr = (a: NbAbschnitt) => NB_ABSCHNITTE.filter(([k]) => k !== 'abo' || MIT_ABO).findIndex(([k]) => k === a) + 1;
+function NbTitel({ a }: { a: NbAbschnitt }) {
+  return <H2>{nbNr(a)}. {NB_ABSCHNITTE.find(([k]) => k === a)![1]}</H2>;
+}
+
 function Nutzungsbedingungen() {
   return (
     <>
       <H1>Nutzungsbedingungen</H1>
       <p className="mt-1 text-xs text-ui-schiefer">Fassung vom 7. Dezember 2026</p>
 
-      <H2>1. Geltungsbereich</H2>
+      <NbTitel a="geltung" />
       <P>
         Diese Bedingungen gelten für die Nutzung des JS-Rentenplaners unter js-rentenplaner.de — des Rechners,
         der Arbeitgeber-Seiten, der Mitarbeiterberatung, des Vorsorge-Checks und aller weiteren Inhalte.
-        Anbieter ist [Vor- und Nachname bzw. Firma, Anschrift] (im Folgenden „Anbieter“), siehe{' '}
+        Anbieter ist {BETREIBER.name}, {BETREIBER.strasse}, {BETREIBER.ort} (im Folgenden „Anbieter“), siehe{' '}
         <a href="/impressum" className="text-ui-tinte underline underline-offset-2">Impressum</a>. Mit der Registrierung bzw. der
         Zustimmung im Konto akzeptieren Sie diese Bedingungen.
       </P>
+      <P>
+        <strong>Nur für Unternehmer.</strong> Der JS-Rentenplaner richtet sich ausschließlich an Unternehmer im
+        Sinne des § 14 BGB — etwa Versicherungsmakler und -vertreter, Finanzanlagenvermittler und
+        Honorarberater — und an Personen, die für ein solches Unternehmen tätig sind. Verbraucher (§ 13 BGB)
+        können kein Konto anlegen. Mit der Registrierung bzw. der Zustimmung im Konto bestätigen Sie, den
+        JS-Rentenplaner beruflich zu nutzen: als Unternehmer oder für ein Unternehmen, nicht als Verbraucher.
+        <Pruefen>Beschränkung auf Unternehmer und ihre Bestätigung prüfen lassen.</Pruefen>
+      </P>
 
-      <H2>2. Leistungen</H2>
+      <NbTitel a="leistungen" />
       <P>
         Der JS-Rentenplaner erstellt Modellrechnungen zur Altersvorsorge auf Grundlage Ihrer Eingaben und des
         jeweils hinterlegten Rechtsstands. Die Ergebnisse sind keine Steuer-, Rechts- oder Anlageberatung und
@@ -614,23 +693,27 @@ function Nutzungsbedingungen() {
         eIDAS-Verordnung, keine qualifizierte. Sie ersetzt die gesetzliche Schriftform (§ 126 BGB) nicht. Ob sie
         für Ihren Zweck genügt — etwa gegenüber dem Versicherer oder dem Arbeitgeber —, klären Sie selbst.
         Vorlagen Dritter, etwa der AXA, gibt der JS-Rentenplaner ohne Gewähr dafür wieder, dass sie dem
-        aktuellen Stand entsprechen; maßgeblich sind die Vorgaben des jeweiligen Anbieters. [Prüfen lassen.]
+        aktuellen Stand entsprechen; maßgeblich sind die Vorgaben des jeweiligen Anbieters.<Pruefen>Prüfen lassen.</Pruefen>
       </P>
 
-      <H2>3. Konto</H2>
+      <NbTitel a="konto" />
       <Liste>
         <li>Ein Konto ist persönlich. Zugangsdaten dürfen nicht an Dritte weitergegeben werden; jede Person
           braucht ein eigenes Konto.</li>
         <li>Sie halten Ihr Passwort geheim und informieren den Anbieter, wenn Sie einen Missbrauch vermuten.</li>
-        <li>Sie können Ihr Konto jederzeit selbst löschen (im Rechner unter „Konto“). Läuft für Ihr Büro ein Abo,
-          kündigen Sie es zuerst (Abschnitt 4).</li>
+        <li>Sie können Ihr Konto jederzeit selbst löschen (im Rechner unter „Konto“).
+          {MIT_ABO && <> Läuft für Ihr Büro ein Abo, kündigen Sie es zuerst (Abschnitt {nbNr('abo')}).</>}</li>
       </Liste>
 
-      <H2>4. Abo, Preise und Zahlung</H2>
+      {/* Der Abschnitt zum Abo: auf der Live-Seite erst mit dem Start der Abrechnung (lib/abrechnung.ts). */}
+      {MIT_ABO && (
+      <>
+      <NbTitel a="abo" />
       <P>
-        <strong>Nur für Unternehmer.</strong> Das kostenpflichtige Angebot richtet sich ausschließlich an
-        Unternehmer im Sinne des § 14 BGB, etwa Versicherungs- und Finanzberater. Mit der Buchung bestätigen Sie,
-        als Unternehmer zu handeln. [Prüfen lassen, insbesondere Widerrufsrecht und Angaben im Bestellablauf.]
+        <strong>Nur für Unternehmer.</strong> Wie der JS-Rentenplaner insgesamt (Abschnitt {nbNr('geltung')})
+        richtet sich das kostenpflichtige Angebot ausschließlich an Unternehmer im Sinne des § 14 BGB. Mit der
+        Buchung bestätigen Sie erneut, als Unternehmer oder für ein Unternehmen zu handeln.
+        <Pruefen>Prüfen lassen, insbesondere Widerrufsrecht und Angaben im Bestellablauf.</Pruefen>
       </P>
       <Liste>
         <li>
@@ -649,7 +732,7 @@ function Nutzungsbedingungen() {
           auf der Preisseite genannte Einsteigerpreis. Für Zeiträume, die danach beginnen, gilt der reguläre
           Preis, der bei der Buchung daneben genannt ist — bei monatlicher Zahlung ab dem nächsten Monat, bei
           jährlicher ab der nächsten Verlängerung. Einer gesonderten Ankündigung bedarf es dafür nicht; Ihr
-          Recht, zum Ende des laufenden Zeitraums zu kündigen, bleibt unberührt. [Prüfen lassen.]
+          Recht, zum Ende des laufenden Zeitraums zu kündigen, bleibt unberührt.<Pruefen>Prüfen lassen.</Pruefen>
         </li>
         <li>
           <strong>Büro und Plätze.</strong> Gebucht wird für ein Büro. Wer bucht, verwaltet das Abo und kann
@@ -685,7 +768,7 @@ function Nutzungsbedingungen() {
         <li>
           <strong>Preisänderungen.</strong> Für laufende Abos kann der Anbieter die Preise mit Wirkung zum
           nächsten Zeitraum ändern. Er kündigt dies mindestens sechs Wochen vorher in Textform an. Sie können
-          dann bis zum Wirksamwerden zum Ende des laufenden Zeitraums kündigen. [Prüfen lassen.]
+          dann bis zum Wirksamwerden zum Ende des laufenden Zeitraums kündigen.<Pruefen>Prüfen lassen.</Pruefen>
         </li>
         <li>
           <strong>Early Adopter.</strong> Wer über einen persönlichen Early-Adopter-Link teilnimmt, nutzt alle
@@ -703,11 +786,13 @@ function Nutzungsbedingungen() {
           benannten Konten der bAV-Verwaltung. Für die Rentenplanung brauchen sie ein Abo wie alle anderen.
           Grundlage ist die Vereinbarung zwischen dem Anbieter und der Agentur: Endet sie oder wird ein Zugang
           entfernt, endet auch dessen kostenlose Nutzung. Firmen und Beratungen, die ein Zugang in der Agentur
-          angelegt hat, bleiben in der Agentur. [Prüfen lassen.]
+          angelegt hat, bleiben in der Agentur.<Pruefen>Prüfen lassen.</Pruefen>
         </li>
       </Liste>
+      </>
+      )}
 
-      <H2>5. Daten Ihrer Kunden</H2>
+      <NbTitel a="kundendaten" />
       <P>
         Geben Sie Daten Ihrer Kunden, von deren Angehörigen oder von Mitarbeitern Ihrer Firmenkunden in den
         JS-Rentenplaner ein oder erhalten Sie sie über Ihre Links (Vorsorge-Check, Unterschrift), sind Sie für
@@ -721,7 +806,7 @@ function Nutzungsbedingungen() {
         und informieren die Betroffenen. Geben Sie nur ein, was Sie für die Beratung brauchen.
       </P>
 
-      <H2>6. Rechte am JS-Rentenplaner</H2>
+      <NbTitel a="rechte" />
       <P>
         Software, Rechenlogik, Texte, Gestaltung und Grafiken des JS-Rentenplaners sind urheberrechtlich
         geschützt (insbesondere §§ 2, 69a ff. UrhG). Alle Rechte liegen beim Anbieter, soweit nicht anders
@@ -733,7 +818,7 @@ function Nutzungsbedingungen() {
         Ergebnisse dürfen Sie an Ihre Kunden und deren Arbeitgeber weitergeben.
       </P>
 
-      <H2>7. Nicht erlaubt</H2>
+      <NbTitel a="verboten" />
       <P>Ohne vorherige schriftliche Zustimmung des Anbieters ist es nicht erlaubt,</P>
       <Liste>
         <li>den Programmcode oder die Rechenlogik ganz oder teilweise zu kopieren, zu speichern, zu verbreiten
@@ -748,55 +833,58 @@ function Nutzungsbedingungen() {
           Personen zu teilen.</li>
       </Liste>
 
-      <H2>8. Verfügbarkeit und Änderungen</H2>
+      <NbTitel a="verfuegbarkeit" />
       <P>
         Der Anbieter bemüht sich um einen störungsfreien Betrieb, schuldet aber keine bestimmte Verfügbarkeit.
         Funktionen und Rechenregeln können angepasst werden, etwa an einen neuen Rechtsstand.
       </P>
 
-      <H2>9. Haftung</H2>
+      <NbTitel a="haftung" />
       <P>
         Der Anbieter haftet unbeschränkt bei Vorsatz und grober Fahrlässigkeit sowie für Schäden aus der
         Verletzung von Leben, Körper oder Gesundheit. Bei leichter Fahrlässigkeit haftet er nur für die
         Verletzung wesentlicher Pflichten und begrenzt auf den vorhersehbaren, typischen Schaden. Für
         Entscheidungen, die auf Grundlage der Modellrechnungen getroffen werden, übernimmt der Anbieter keine
-        Haftung. [Haftungsregelung anwaltlich prüfen lassen, insbesondere für das kostenpflichtige Abo.]
+        Haftung.<Pruefen>Haftungsregelung anwaltlich prüfen lassen, insbesondere für das kostenpflichtige Abo.</Pruefen>
       </P>
 
-      <H2>10. Sperrung und Kündigung</H2>
+      <NbTitel a="kuendigung" />
       <P>
-        Sie können die Nutzung jederzeit beenden, indem Sie Ihr Konto löschen; ein laufendes Abo kündigen Sie
-        vorher wie in Abschnitt 4 beschrieben. Bei Verstößen gegen diese Bedingungen kann der Anbieter das Konto
+        Sie können die Nutzung jederzeit beenden, indem Sie Ihr Konto löschen
+        {MIT_ABO && <>; ein laufendes Abo kündigen Sie vorher wie in Abschnitt {nbNr('abo')} beschrieben</>}. Bei Verstößen gegen diese Bedingungen kann der Anbieter das Konto
         sperren oder löschen und ein Abo aus wichtigem Grund kündigen; weitergehende Ansprüche, insbesondere auf
         Unterlassung und Schadensersatz, bleiben vorbehalten.
       </P>
 
-      <H2>11. Änderungen dieser Bedingungen</H2>
+      <NbTitel a="aenderungen" />
       <P>
         Der Anbieter kann diese Bedingungen mit Wirkung für die Zukunft ändern. Eine neue Fassung wird Ihnen
         beim nächsten Besuch angezeigt; die weitere Nutzung setzt Ihre Zustimmung voraus.
       </P>
 
-      <H2>12. Schlussbestimmungen</H2>
+      <NbTitel a="schluss" />
       <P>
         Es gilt das Recht der Bundesrepublik Deutschland unter Ausschluss des UN-Kaufrechts. Ist eine
-        Bestimmung unwirksam, bleiben die übrigen wirksam. [Gerichtsstand für Kaufleute: Sitz des Anbieters —
-        prüfen lassen.]
+        Bestimmung unwirksam, bleiben die übrigen wirksam.<Pruefen>Gerichtsstand für Kaufleute: Sitz des Anbieters —
+        prüfen lassen.</Pruefen>
       </P>
 
       <H2>Anlage: Vereinbarung zur Auftragsverarbeitung</H2>
       <P>
         Diese Vereinbarung nach Art. 28 Abs. 3 DSGVO gilt zwischen Ihnen als Verantwortlichem und dem Anbieter
-        als Auftragsverarbeiter für die Daten nach Abschnitt 5. [Entwurf: Die Anlage bildet ab, was der
-        JS-Rentenplaner tatsächlich tut. Vor dem Start der Abrechnung anwaltlich prüfen oder durch einen
-        geprüften Mustervertrag ersetzen lassen.]
+        als Auftragsverarbeiter für die Daten nach Abschnitt {nbNr('kundendaten')}. Sie ist Bestandteil der
+        Nutzungsbedingungen und kommt mit Ihrer Zustimmung zustande.<Pruefen>Die Anlage bildet ab, was der
+        JS-Rentenplaner tatsächlich tut, und folgt den Pflichtinhalten des Art. 28 Abs. 3 DSGVO. Anwaltlich
+        prüfen oder durch einen geprüften Mustervertrag ersetzen lassen.</Pruefen>
       </P>
       <Liste>
         <li>
-          <strong>1. Gegenstand und Dauer.</strong> Der Anbieter speichert die Daten, die Sie in Ihrem Konto
-          ablegen oder über Ihre Links erhalten, stellt sie Ihnen bereit und löscht sie — damit Sie
+          <strong>1. Gegenstand, Zweck und Dauer.</strong> Der Anbieter speichert die Daten, die Sie in Ihrem
+          Konto ablegen oder über Ihre Links erhalten, stellt sie Ihnen bereit und löscht sie — damit Sie
           Modellrechnungen, Gutachten und Mitarbeiterberatungen erstellen können. Gerechnet wird in
-          Ihrem Browser. Die Vereinbarung gilt, solange Ihr Konto besteht.
+          Ihrem Browser. Senden Sie mit einer Rückmeldung die Angaben eines Falls (ohne Namen) oder ein Bild
+          mit, verarbeitet der Anbieter sie, um Ihre Frage zu beantworten. Die Vereinbarung gilt, solange Ihr
+          Konto besteht.
         </li>
         <li>
           <strong>2. Art der Daten.</strong> Namen, Kontaktdaten, Geburtsdaten, Einkommen, Steuermerkmale, Kinder,
@@ -812,15 +900,17 @@ function Nutzungsbedingungen() {
         </li>
         <li>
           <strong>4. Weisungen.</strong> Der Anbieter verarbeitet die Daten nur nach Ihrer Weisung und nicht für
-          eigene Zwecke. Ihre Weisungen erteilen Sie, indem Sie die Funktionen nutzen — speichern, freigeben,
+          eigene Zwecke — es sei denn, das Recht der Union oder eines Mitgliedstaats verpflichtet ihn zu einer
+          anderen Verarbeitung; dann teilt er Ihnen das vorher mit, soweit das Gesetz es nicht verbietet. Ihre
+          Weisungen erteilen Sie, indem Sie die Funktionen nutzen — speichern, freigeben,
           löschen; weitere Weisungen in Textform an info@js-rentenplaner.de. Hält der Anbieter eine Weisung für
           rechtswidrig, weist er Sie darauf hin.
         </li>
         <li>
           <strong>5. Vertraulichkeit.</strong> Wer beim Anbieter Zugang zu den Daten haben kann, ist zur
           Vertraulichkeit verpflichtet. Auf Ihre Daten greift der Anbieter nur zu, soweit es für Betrieb,
-          Fehlerbehebung oder eine Anfrage von Ihnen nötig ist. [Zugriffe des Anbieters auf die Datenbank und
-          ihre Protokollierung beschreiben.]
+          Fehlerbehebung oder eine Anfrage von Ihnen nötig ist.<Pruefen>Zugriffe des Anbieters auf die Datenbank —
+          auch durch eingesetzte Werkzeuge und Dienstleister — und ihre Protokollierung beschreiben.</Pruefen>
         </li>
         <li>
           <strong>6. Sicherheit.</strong> Der Anbieter trifft technische und organisatorische Maßnahmen nach
@@ -828,15 +918,17 @@ function Nutzungsbedingungen() {
           Datenbank, nicht öffentliche Speicher für Dateien mit kurz gültigen, signierten Verweisen, Passwörter
           nur als Prüfwert, Speicherung in der EU. Näheres steht in der{' '}
           <a href="/datenschutz" className="text-ui-tinte underline underline-offset-2">Datenschutzerklärung</a>{' '}
-          (Abschnitt 17). [Um Sicherungen, Wiederherstellung und organisatorische Maßnahmen ergänzen.]
+          (Abschnitt 17).<Pruefen>Um Sicherungen, Wiederherstellung und organisatorische Maßnahmen ergänzen.</Pruefen>
         </li>
         <li>
           <strong>7. Weitere Auftragsverarbeiter.</strong> Sie stimmen zu, dass der Anbieter die Supabase Inc.
           (Datenbank, Anmeldung und Serverfunktionen; Rechenzentrum in der EU) und die Hostinger International
-          Ltd. (Webhosting und E-Mail-Versand) einsetzt. Mit beiden bestehen Verträge nach Art. 28 Abs. 4 DSGVO.
+          Ltd. (Webhosting und E-Mail-Versand) einsetzt. Mit beiden bestehen Verträge, die ihnen dieselben
+          Datenschutzpflichten auferlegen (Art. 28 Abs. 4 DSGVO). Die Supabase Inc. hat ihren Sitz in den USA;
+          ein Zugriff von dort ist durch EU-Standardvertragsklauseln abgesichert (Art. 46 DSGVO).
           Über einen neuen oder geänderten Auftragsverarbeiter informiert der Anbieter Sie mindestens 30 Tage
-          vorher; Sie können widersprechen und, bleibt es dabei, zum Wirksamwerden kündigen. [Frist und Folge
-          des Widerspruchs prüfen lassen.]
+          vorher; Sie können widersprechen und, bleibt es dabei, zum Wirksamwerden kündigen.<Pruefen>Frist und Folge
+          des Widerspruchs prüfen lassen; die Verträge mit Supabase und Hostinger ablegen.</Pruefen>
         </li>
         <li>
           <strong>8. Unterstützung.</strong> Der Anbieter unterstützt Sie, soweit möglich, bei Anfragen
@@ -852,19 +944,19 @@ function Nutzungsbedingungen() {
           <strong>10. Löschung und Rückgabe.</strong> Sie können Ihre Daten jederzeit selbst löschen und Ihre
           Szenarien als Datei sichern. Löschen Sie Ihr Konto, löscht der Anbieter alles, was zu diesem Konto
           gehört; die Fristen und die Ausnahmen für Büros und Agenturen stehen in der Datenschutzerklärung
-          (Abschnitte 7 und 15).
-          [Aufbewahrung in Sicherungskopien: Frist laut Supabase eintragen.]
+          (Abschnitte 7 und 15). Sicherungskopien des Datenbankdienstes werden nach dessen Fristen
+          überschrieben.<Pruefen>Aufbewahrung in Sicherungskopien: Frist laut Supabase eintragen.</Pruefen>
         </li>
         <li>
           <strong>11. Nachweise.</strong> Der Anbieter stellt Ihnen auf Anfrage die Informationen bereit, mit
           denen Sie die Einhaltung dieser Vereinbarung nachweisen können, und ermöglicht Überprüfungen nach
-          angemessener Ankündigung. [Umfang, Ankündigungsfrist und Kosten prüfen lassen.]
+          angemessener Ankündigung.<Pruefen>Umfang, Ankündigungsfrist und Kosten prüfen lassen.</Pruefen>
         </li>
         <li>
           <strong>12. Agenturen.</strong> Betreut die bAV-Verwaltung des Anbieters die Firmenkunden einer
           Agentur, sehen und bearbeiten ihre Konten deren Firmen und Beratungen. Dafür gilt ergänzend die
-          Vereinbarung zwischen dem Anbieter und der Agentur. [Auftragsverarbeitung oder gemeinsame
-          Verantwortlichkeit (Art. 26 DSGVO) — prüfen lassen.]
+          Vereinbarung zwischen dem Anbieter und der Agentur.<Pruefen>Auftragsverarbeitung oder gemeinsame
+          Verantwortlichkeit (Art. 26 DSGVO) — prüfen lassen.</Pruefen>
         </li>
       </Liste>
     </>

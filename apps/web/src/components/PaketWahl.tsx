@@ -217,6 +217,8 @@ export function PaketBuchung({
   const [paket, setPaket] = useState<PaketId>(vorauswahl);
   const [intervall, setIntervall] = useState<Intervall>('monat');
   const [nutzer, setNutzer] = useState(() => Math.min(MAX_NUTZER, Math.max(1, nutzerVorschlag)));
+  // Gebucht wird nur von Unternehmern (Nutzungsbedingungen) — ohne den Haken geht es nicht zur Zahlung.
+  const [unternehmer, setUnternehmer] = useState(false);
   const zeitraum = intervall === 'jahr' ? 'Jahr' : 'Monat';
   const summe = gesamtpreis(paket, intervall, nutzer);
   const spart = ersparnis(paket, intervall, nutzer);
@@ -282,11 +284,18 @@ export function PaketBuchung({
         <EinsteigerHinweis klasse="mt-2 text-xs leading-relaxed text-ui-schiefer" />
       </div>
 
+      <label className="mt-5 flex items-start gap-2 text-sm leading-relaxed text-ui-tinte">
+        <input
+          type="checkbox" checked={unternehmer} onChange={(e) => setUnternehmer(e.target.checked)}
+          className="mt-1 h-4 w-4 shrink-0"
+        />
+        <span>Ich buche als Unternehmer (§ 14 BGB) oder für ein Unternehmen, nicht als Verbraucher.</span>
+      </label>
       <button
         type="button"
         onClick={() => onBuchen(paket, intervall, nutzer)}
-        disabled={!bereit || laedt}
-        className={`mt-6 w-full ${KNOPF} disabled:cursor-not-allowed`}
+        disabled={!bereit || !unternehmer || laedt}
+        className={`mt-4 w-full ${KNOPF} disabled:cursor-not-allowed`}
       >
         <CreditCard className="h-4 w-4" aria-hidden />
         {laedt ? 'Einen Moment …' : 'Weiter zur Zahlung'}

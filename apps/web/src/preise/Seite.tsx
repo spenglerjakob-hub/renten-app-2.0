@@ -242,6 +242,7 @@ export function Seite() {
               <strong className="font-medium text-ui-tinte">Alle Preise sind Endpreise, {UST_HINWEIS}</strong>{' '}
               Bei der Zahlung kommt nichts hinzu; die Rechnung weist die Umsatzsteuer aus.
             </p>
+            <p>Das Angebot richtet sich ausschließlich an Unternehmer (§ 14 BGB), nicht an Verbraucher.</p>
             <EinsteigerHinweis />
           </div>
 

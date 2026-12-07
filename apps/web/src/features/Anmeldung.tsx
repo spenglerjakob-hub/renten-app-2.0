@@ -5,6 +5,7 @@ import { SeitenKopf } from '../components/SeitenKopf';
 import { RechtsLinks } from '../components/RechtsLinks';
 import { EINLEITUNG, FELD, FELD_LABEL, Hinweis, KNOPF, LINK, Titel } from '../components/stil';
 import { useAuth, type MailLink } from '../store/auth';
+import { UNTERNEHMER_SATZ } from '../lib/nutzungsbedingungen';
 import { offenerMusterfall } from '../lib/musterfall';
 import { offenerAuftrittLokal } from '../lib/auftritt-lokal';
 
@@ -51,6 +52,7 @@ export function Anmeldung({ einladung = false, fruehstart = false, agentur = fal
   const [passwort, setPasswort] = useState('');
   const [passwort2, setPasswort2] = useState('');
   const [zustimmung, setZustimmung] = useState(false);
+  const [unternehmer, setUnternehmer] = useState(false);
   // Ein Fall aus der Schnellrechnung wartet auf das Konto (siehe `lib/musterfall.ts`).
   const [musterfall] = useState(() => offenerMusterfall());
   // Ebenso Logo, Firmenname und Farbe aus der Schnellrechnung (`lib/auftritt-lokal.ts`).
@@ -81,7 +83,7 @@ export function Anmeldung({ einladung = false, fruehstart = false, agentur = fal
     }
     if (maske === 'anmelden') void anmelden(email.trim(), passwort);
     else if (maske === 'registrieren') {
-      if (passwort.length >= 8 && passwort === passwort2 && zustimmung) void registrieren(email.trim(), passwort);
+      if (passwort.length >= 8 && passwort === passwort2 && zustimmung && unternehmer) void registrieren(email.trim(), passwort);
     } else void passwortVergessen(email.trim());
   };
 
@@ -257,6 +259,17 @@ export function Anmeldung({ einladung = false, fruehstart = false, agentur = fal
             </Feld>
           )}
 
+          {/* Nur fuer Unternehmer: bestaetigt wird es hier — gespeichert mit der Zustimmung (`zustimmungDaten`). */}
+          {maske === 'registrieren' && !passwortNeu && (
+            <label className="flex items-start gap-2 text-xs leading-relaxed text-ui-schiefer">
+              <input
+                type="checkbox" required checked={unternehmer} onChange={(e) => setUnternehmer(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0"
+              />
+              <span>{UNTERNEHMER_SATZ}</span>
+            </label>
+          )}
+
           {maske === 'registrieren' && !passwortNeu && (
             <label className="flex items-start gap-2 text-xs leading-relaxed text-ui-schiefer">
               <input
@@ -267,8 +280,8 @@ export function Anmeldung({ einladung = false, fruehstart = false, agentur = fal
                 Ich akzeptiere die{' '}
                 <a href="/nutzungsbedingungen" target="_blank" rel="noopener" className="font-medium text-ui-tinte underline">
                   Nutzungsbedingungen
-                </a>
-                . Die{' '}
+                </a>{' '}
+                samt der Vereinbarung zur Auftragsverarbeitung. Die{' '}
                 <a href="/datenschutz" target="_blank" rel="noopener" className="font-medium text-ui-tinte underline">
                   Datenschutzerklärung
                 </a>{' '}

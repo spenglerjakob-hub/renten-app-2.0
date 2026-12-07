@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { FileCheck, LogOut } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { zustimmungDaten } from '../lib/nutzungsbedingungen';
+import { UNTERNEHMER_SATZ, zustimmungDaten } from '../lib/nutzungsbedingungen';
 import { useAuth } from '../store/auth';
 import { Rahmen } from './Anmeldung';
 import { RechtsLinks } from '../components/RechtsLinks';
@@ -11,10 +11,15 @@ import { EINLEITUNG, FEHLER, KNOPF, LINK, Titel } from '../components/stil';
  * Einmalige Zustimmung zu den Nutzungsbedingungen — fuer Konten, die vor
  * ihrer Einfuehrung angelegt wurden, und nach jeder neuen Fassung.
  * Neue Konten stimmen schon bei der Registrierung zu.
+ *
+ * Mit der Zustimmung kommt die Vereinbarung zur Auftragsverarbeitung
+ * zustande (Anlage der Bedingungen) — deshalb nennt die Einleitung sie. Und
+ * wie bei der Registrierung bestaetigt das Konto, beruflich zu handeln.
  */
 export function Zustimmung({ onFertig }: { onFertig: () => void }) {
   const abmelden = useAuth((s) => s.abmelden);
   const [haken, setHaken] = useState(false);
+  const [unternehmer, setUnternehmer] = useState(false);
   const [laedt, setLaedt] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
 
@@ -33,7 +38,8 @@ export function Zustimmung({ onFertig }: { onFertig: () => void }) {
       {/* Wie die Anmeldung: Titel und Einleitung ueber der Karte, in der Karte nur, was zu tun ist. */}
       <Titel>Nutzungsbedingungen</Titel>
       <p className={`mt-2 ${EINLEITUNG}`}>
-        Für den JS-Rentenplaner gelten Nutzungsbedingungen. Bitte lesen Sie sie und stimmen Sie zu — danach
+        Für den JS-Rentenplaner gelten Nutzungsbedingungen. Zu ihnen gehört die Vereinbarung zur
+        Auftragsverarbeitung für die Daten Ihrer Kunden. Bitte lesen Sie sie und stimmen Sie zu — danach
         geht es direkt weiter. Gibt es eine neue Fassung, fragen wir einmal erneut.
       </p>
       <div className="ui-karte mt-6 p-6 sm:p-7">
@@ -45,14 +51,21 @@ export function Zustimmung({ onFertig }: { onFertig: () => void }) {
         </a>
         <label className="mt-5 flex items-start gap-2 text-sm leading-relaxed text-ui-tinte">
           <input
+            type="checkbox" checked={unternehmer} onChange={(e) => setUnternehmer(e.target.checked)}
+            className="mt-1 h-4 w-4 shrink-0"
+          />
+          <span>{UNTERNEHMER_SATZ}</span>
+        </label>
+        <label className="mt-3 flex items-start gap-2 text-sm leading-relaxed text-ui-tinte">
+          <input
             type="checkbox" checked={haken} onChange={(e) => setHaken(e.target.checked)}
             className="mt-1 h-4 w-4 shrink-0"
           />
-          <span>Ich akzeptiere die Nutzungsbedingungen.</span>
+          <span>Ich akzeptiere die Nutzungsbedingungen samt der Vereinbarung zur Auftragsverarbeitung.</span>
         </label>
         {fehler && <p role="status" className={`mt-3 ${FEHLER}`}>{fehler}</p>}
         <button
-          type="button" onClick={() => void zustimmen()} disabled={!haken || laedt}
+          type="button" onClick={() => void zustimmen()} disabled={!haken || !unternehmer || laedt}
           className={`mt-5 w-full ${KNOPF}`}
         >
           <FileCheck className="h-4 w-4" aria-hidden /> Zustimmen und weiter

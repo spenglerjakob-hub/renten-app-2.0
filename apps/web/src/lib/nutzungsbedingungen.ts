@@ -11,15 +11,30 @@
  */
 export const NUTZUNGSBEDINGUNGEN_FASSUNG = '2026-12-07';
 
+/**
+ * Was dazu gehoert: die Bestaetigung, den JS-Rentenplaner BERUFLICH zu nutzen
+ * — als Unternehmer (§ 14 BGB) oder fuer ein Unternehmen, nicht als
+ * Verbraucher. Das Angebot gilt nur fuer Unternehmer (Nutzungsbedingungen,
+ * Abschnitt 1); der Haken steht bei der Registrierung und bei jeder erneuten
+ * Zustimmung neben dem zu den Bedingungen, und beide werden zusammen
+ * gespeichert. Dieser Satz steht an beiden Stellen woertlich gleich.
+ */
+export const UNTERNEHMER_SATZ = 'Ich nutze den JS-Rentenplaner beruflich — als Unternehmer (§ 14 BGB) oder für ein '
+  + 'Unternehmen, nicht als Verbraucher.';
+
 export function zustimmungDaten() {
-  return { nutzungsbedingungen: NUTZUNGSBEDINGUNGEN_FASSUNG, nutzungsbedingungen_am: new Date().toISOString() };
+  const jetzt = new Date().toISOString();
+  return {
+    nutzungsbedingungen: NUTZUNGSBEDINGUNGEN_FASSUNG, nutzungsbedingungen_am: jetzt,
+    unternehmer: true, unternehmer_am: jetzt,
+  };
 }
 
 /**
  * Hat das Konto der Fassung dieser Seite zugestimmt — oder einer neueren?
  *
- * Test- und Live-Seite teilen die Konten, verlangen bis zur Freigabe aber
- * verschiedene Fassungen (live die aeltere, README „Livegang“). Verlangte
+ * Test- und Live-Seite teilen die Konten und koennen kurz verschiedene
+ * Fassungen verlangen (die Testseite ist voraus). Verlangte
  * jede Seite genau ihre eigene, fragte sie nach jeder Zustimmung auf der
  * anderen erneut, und die Zustimmung dort schriebe ihre Fassung zurueck —
  * ein Hin und Her ohne Ende. Erneut gefragt wird deshalb nur, wer eine
