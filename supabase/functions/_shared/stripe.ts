@@ -127,18 +127,45 @@ export const MARKE = 'rentenplaner';
 interface Liste<T> { data: T[] }
 
 /**
- * Der Steuersatz "USt. 19 %" (exklusiv, Deutschland). Mit dem Secret
- * `STRIPE_STEUER=automatisch` rechnet stattdessen Stripe Tax — dann gibt es
- * keinen festen Satz, und die Funktion liefert null.
+ * Mit dem Secret `STRIPE_STEUER=automatisch` rechnet Stripe Tax — dann gibt
+ * es keinen festen Steuersatz, und `steuersatz` liefert null.
  */
 export const stripeTaxAktiv = () => Deno.env.get('STRIPE_STEUER') === 'automatisch';
 
-export async function steuersatz(): Promise<string | null> {
+/**
+ * BRUTTO ODER NETTO — die Preise sind seit Dezember 2026 brutto
+ * (`packages/schema/src/preise.ts`): Der Betrag in Stripe ENTHAELT die
+ * Umsatzsteuer (`tax_behavior: inclusive`). Davor waren sie netto, und die
+ * Steuer kam obenauf (`exclusive`). Ob die Steuer im Betrag steckt, sagt bei
+ * festen Saetzen der STEUERSATZ, nicht der Preis — und an einem Steuersatz
+ * laesst sich das nicht aendern. Es gibt deshalb zwei, je einen:
+ *   - `ust`            exklusiv, 19 % obenauf      (alte Netto-Preise)
+ *   - `ust_inklusive`  inklusiv, 19 % im Betrag    (Bruttopreise)
+ * Preis und Steuersatz muessen ZUSAMMENPASSEN: Ein Bruttopreis mit dem
+ * exklusiven Satz kostete 19 % zu viel. Die Kasse fragt deshalb den Preis,
+ * welcher Satz zu ihm gehoert (`preisIstBrutto`).
+ */
+export type Steuer = 'inklusive' | 'exklusive';
+const SATZ_MARKE: Record<Steuer, string> = { exklusive: 'ust', inklusive: 'ust_inklusive' };
+/** Der Wert in den Metadaten des Steuersatzes, an dem ihn die Funktionen wiederfinden. */
+export const satzMarke = (steuer: Steuer) => SATZ_MARKE[steuer];
+/** `tax_behavior` eines Stripe-Preises fuer diese Art. */
+export const taxBehavior = (steuer: Steuer) => (steuer === 'inklusive' ? 'inclusive' : 'exclusive');
+/** Enthaelt dieser Stripe-Preis die Steuer? Alles andere als `inclusive` gilt als netto — so war es immer. */
+export const preisIstBrutto = (p: { tax_behavior?: string | null }) => p.tax_behavior === 'inclusive';
+
+/**
+ * Der feste Steuersatz "USt. 19 %" (Deutschland) fuer Netto- oder
+ * Bruttopreise. Beides wird geprueft: die Marke UND dass der Satz wirklich
+ * so rechnet. null: Stripe Tax ist aktiv, oder der Satz fehlt noch.
+ */
+export async function steuersatz(steuer: Steuer = 'exklusive'): Promise<string | null> {
   if (stripeTaxAktiv()) return null;
-  const l = await stripe<Liste<{ id: string; metadata: Record<string, string> }>>(
+  const l = await stripe<Liste<{ id: string; inclusive: boolean; metadata: Record<string, string> }>>(
     'GET', '/v1/tax_rates', { active: true, limit: 100 },
   );
-  return l.data.find((t) => t.metadata?.[MARKE] === 'ust')?.id ?? null;
+  const inklusiv = steuer === 'inklusive';
+  return l.data.find((t) => t.metadata?.[MARKE] === SATZ_MARKE[steuer] && t.inclusive === inklusiv)?.id ?? null;
 }
 
 /** Die Konfiguration des Kundenportals, die `abo-preise` pflegt. */

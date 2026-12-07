@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { CreditCard, Minus, Plus } from 'lucide-react';
 import {
   PAKETE, MAX_NUTZER, JAHR_MONATE, UST_HINWEIS, paketVon, preisJeNutzer, regulaerJeNutzer, gesamtpreis, ersparnis,
-  einsteigerGilt, einsteigerBisText,
+  einsteigerGilt, einsteigerBisText, nettoVon, ustAnteil,
   type Intervall, type PaketId,
 } from '@renten/schema/preise';
 import { FEHLER, KNOPF } from './stil';
@@ -16,6 +16,10 @@ import { FEHLER, KNOPF } from './stil';
  * und ohne `components/Feld`: Sonst zoegen Szenario-Pruefung (zod) bzw. die
  * ganze Rechenlogik in die Preisseite. Der Stil kommt aus `./stil` — der
  * zieht nichts nach.
+ *
+ * ALLE PREISE SIND BRUTTO (preise.ts sagt, warum). Der Hinweis „inkl. 19 %
+ * USt.“ steht deshalb AM Preis, nicht in einer Fussnote; vor der Kasse nennt
+ * `SteuerZeile` zusaetzlich, wie viel Umsatzsteuer in der Summe steckt.
  */
 
 const euroFormat = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
@@ -60,6 +64,19 @@ export function EinsteigerHinweis({ klasse = '' }: { klasse?: string }) {
       <strong className="font-medium text-ui-tinte">Einsteigerpreis bis {einsteigerBisText()}.</strong>{' '}
       Danach gilt der reguläre Preis — bei monatlicher Zahlung ab dem nächsten Monat, bei jährlicher ab der
       nächsten Verlängerung.
+    </p>
+  );
+}
+
+/**
+ * Was von einer Summe Umsatzsteuer ist und was netto bleibt — fuer alle, die
+ * Vorsteuer abziehen. Aus der SUMME gerechnet, wie die Rechnung es tut.
+ */
+export function SteuerZeile({ summe, klasse = '' }: { summe: number; klasse?: string }) {
+  return (
+    <p className={klasse}>
+      Darin enthalten: <span className="tabular-nums">{preisText(ustAnteil(summe))}</span> Umsatzsteuer{' '}
+      (<span className="tabular-nums">{preisText(nettoVon(summe))}</span> netto).
     </p>
   );
 }
@@ -156,7 +173,7 @@ export function PaketPreis({ id, intervall, nutzer, akzent = false }: {
           {akzent ? <span className="ui-hervor">{preisText(je)}</span> : preisText(je)}
         </span>
         <StattRegulaer id={id} intervall={intervall} nutzer={nutzer} klasse="text-lg" />
-        <span className="text-sm text-ui-schiefer">je Nutzer und {zeitraum}</span>
+        <span className="text-sm text-ui-schiefer">je Nutzer und {zeitraum}, {UST_HINWEIS}</span>
       </p>
       {intervall === 'jahr' && (
         <p className="mt-2 text-xs text-ui-schiefer">entspricht {preisText(Math.round((je / 12) * 100) / 100)} im Monat</p>
@@ -256,6 +273,7 @@ export function PaketBuchung({
           {paketVon(paket).name}, {nutzer} Nutzer:{' '}
           <strong className="font-medium tabular-nums">{preisText(summe)}</strong> im {zeitraum}, {UST_HINWEIS}
         </p>
+        <SteuerZeile summe={summe} klasse="mt-0.5 text-xs text-ui-schiefer" />
         {spart > 0 && (
           <p className="mt-0.5 text-xs text-ui-schiefer">
             Mengenrabatt: <span className="font-medium text-ui-tinte">{preisText(spart)}</span> gespart im {zeitraum}

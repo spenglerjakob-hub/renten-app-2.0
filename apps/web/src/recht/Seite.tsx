@@ -582,7 +582,7 @@ function Nutzungsbedingungen() {
   return (
     <>
       <H1>Nutzungsbedingungen</H1>
-      <p className="mt-1 text-xs text-ui-schiefer">Fassung vom 1. Dezember 2026</p>
+      <p className="mt-1 text-xs text-ui-schiefer">Fassung vom 7. Dezember 2026</p>
 
       <H2>1. Geltungsbereich</H2>
       <P>
@@ -640,9 +640,9 @@ function Nutzungsbedingungen() {
         <li>
           <strong>Pakete und Preise.</strong> Es gelten die Pakete und Preise, die bei der Buchung auf der{' '}
           <a href="/preise" className="text-ui-tinte underline underline-offset-2">Preisseite</a> und auf der Bestellseite genannt
-          sind. Alle Preise verstehen sich je Nutzer und zuzüglich der gesetzlichen Umsatzsteuer. Der Preis je
-          Nutzer richtet sich nach der Zahl der gebuchten Plätze; der Preis der erreichten Staffel gilt für alle
-          Plätze des Büros.
+          sind. Alle Preise verstehen sich je Nutzer und einschließlich der gesetzlichen Umsatzsteuer; die
+          Rechnung weist sie aus. Der Preis je Nutzer richtet sich nach der Zahl der gebuchten Plätze; der Preis
+          der erreichten Staffel gilt für alle Plätze des Büros.
         </li>
         <li>
           <strong>Einsteigerpreis.</strong> Für Zeiträume, die bis zum 31. Dezember 2027 beginnen, gilt der

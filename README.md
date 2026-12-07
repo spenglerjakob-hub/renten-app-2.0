@@ -299,6 +299,26 @@ Functions mit Stripe (`supabase/functions/abo-*`, ohne SDK, API-Version fest):
 Preise stehen nur in `packages/schema/src/preise.ts`. Nach einer Aenderung dort
 in "Abo & Team" die Preise abgleichen; laufende Abos behalten ihren Preis.
 
+**Alle Preise sind brutto** — Endpreise einschliesslich 19 % Umsatzsteuer, in
+ganzen Euro (seit Dezember 2026; davor netto zuzueglich USt.). Der Grund: Die
+meisten Kaeufer vermitteln Versicherungen, das ist umsatzsteuerfrei (§ 4 Nr. 11
+UStG), und sie ziehen keine Vorsteuer ab — ein Nettopreis wuechse fuer sie an
+der Kasse um 19 %. Der Hinweis „inkl. 19 % USt." steht an jedem Preis; vor der
+Kasse und in den Fragen der Preisseite steht der Nettobetrag fuer alle, die
+Vorsteuer abziehen (`ustAnteil`, `nettoVon`).
+
+In Stripe sind die Preise dafuer „inklusive Steuer" angelegt: Die Oberflaeche
+schickt beim Abgleich `steuer: "inklusive"` mit, `abo-preise` legt Preise mit
+`tax_behavior: inclusive` und einen zweiten festen Steuersatz an, der die 19 %
+aus dem Betrag herausrechnet (Marke `ust_inklusive`; der alte, exklusive Satz
+`ust` bleibt). Die Kasse fragt den Preis, welcher Satz zu ihm gehoert — fehlt
+der passende, wird nicht gebucht. Ohne die Angabe `steuer` gleicht `abo-preise`
+wie frueher netto ab; so bekommt eine Oberflaeche von vor der Umstellung, was
+sie erwartet. **Nach dem Umstellen einmal „Preise in Stripe abgleichen"**, und
+zwar von der Seite, die die Bruttopreise zeigt. Ein Abo aus der Netto-Zeit
+behielte seinen exklusiven Steuersatz und duerfte im Kundenportal nicht auf
+einen Bruttopreis wechseln — beim Umstellen gab es keines.
+
 **Einsteigerpreis bis 31.12.2027** (`EINSTEIGER_BIS`, je Paket `einsteiger`):
 Bis dahin rechnen Preisseite, Buchung und der Abgleich mit Stripe mit dem
 Einsteigerpreis; der regulaere steht durchgestrichen daneben. Ab dem 1.1.2028

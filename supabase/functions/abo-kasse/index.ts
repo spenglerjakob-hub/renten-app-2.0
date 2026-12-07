@@ -13,14 +13,15 @@
  * PREISE stehen hier nicht. Gebucht wird der Stripe-Preis mit dem
  * Lookup-Key `<paket>_<intervall>`, den `abo-preise` aus
  * `packages/schema/src/preise.ts` angelegt hat. Der Mengenrabatt steckt in
- * dessen Staffeln.
+ * dessen Staffeln. Der Preis sagt auch, ob er die Umsatzsteuer enthaelt
+ * (brutto) — die Kasse nimmt den Steuersatz, der dazu passt.
  *
  * EARLY ADOPTER bekommen den Gutschein (20 % aufs erste Jahr) automatisch —
  * beim ersten Abo ihres Bueros, nicht bei jedem weiteren.
  */
 import { aboKontext, adminDb, angemeldet, antwort, CORS, heimat } from '../_shared/konto.ts';
 import {
-  aboAktiv, FRUEHSTART_GUTSCHEIN, steuersatz, stripe, stripeEingerichtet, StripeFehler, stripeTaxAktiv,
+  aboAktiv, FRUEHSTART_GUTSCHEIN, preisIstBrutto, steuersatz, stripe, stripeEingerichtet, StripeFehler, stripeTaxAktiv,
 } from '../_shared/stripe.ts';
 
 const PAKETE = ['alles', 'rente', 'ag'];
@@ -76,11 +77,17 @@ Deno.serve(async (req) => {
     if (abos.data.some((a) => aboAktiv(a.status))) return antwort(409, { fehler: 'abo_laeuft' });
 
     const schluessel = `${paket}_${intervall}`;
-    const preise = await stripe<Liste<{ id: string }>>('GET', '/v1/prices', { lookup_keys: [schluessel], active: true, limit: 1 });
+    const preise = await stripe<Liste<{ id: string; tax_behavior: string | null }>>(
+      'GET', '/v1/prices', { lookup_keys: [schluessel], active: true, limit: 1 },
+    );
     const preis = preise.data[0]?.id;
-    const satz = await steuersatz();
+    // Brutto- und Nettopreis brauchen verschiedene Steuersaetze: Mit dem
+    // falschen kaemen 19 % obenauf oder fehlten. Fehlt der passende, wird
+    // nicht gebucht.
+    const steuer = preise.data[0] && preisIstBrutto(preise.data[0]) ? 'inklusive' : 'exklusive';
+    const satz = preis ? await steuersatz(steuer) : null;
     if (!preis || (!satz && !stripeTaxAktiv())) {
-      console.error('Preise in Stripe fehlen — in "Abo & Team" abgleichen', schluessel, satz);
+      console.error('Preise in Stripe fehlen — in "Abo & Team" abgleichen', schluessel, steuer, satz);
       return antwort(503, { fehler: 'preise_fehlen' });
     }
 
@@ -114,7 +121,7 @@ Deno.serve(async (req) => {
       success_url: `${basis}/?abo=gebucht`,
       cancel_url: `${basis}/?abo`,
     });
-    console.log('Kasse geoeffnet', buero, schluessel, plaetze, rabatt ? '(Early Adopter)' : '');
+    console.log('Kasse geoeffnet', buero, schluessel, plaetze, steuer, rabatt ? '(Early Adopter)' : '');
     return antwort(200, { url: sitzung.url });
   } catch (e) {
     console.error('Kasse fehlgeschlagen', e instanceof Error ? e.message : e);

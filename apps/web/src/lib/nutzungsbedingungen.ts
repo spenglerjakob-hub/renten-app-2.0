@@ -9,7 +9,7 @@
  * Neue Fassung: Datum hochsetzen. Dann fragt die Zugangsschranke jedes Konto
  * beim naechsten Besuch einmal erneut.
  */
-export const NUTZUNGSBEDINGUNGEN_FASSUNG = '2026-12-01';
+export const NUTZUNGSBEDINGUNGEN_FASSUNG = '2026-12-07';
 
 export function zustimmungDaten() {
   return { nutzungsbedingungen: NUTZUNGSBEDINGUNGEN_FASSUNG, nutzungsbedingungen_am: new Date().toISOString() };
