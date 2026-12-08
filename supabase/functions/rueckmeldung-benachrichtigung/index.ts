@@ -6,9 +6,11 @@
  * das eigene Postfach per SMTP (Port 465), mit denselben Geheimnissen:
  * SMTP_HOST, SMTP_USER, SMTP_PASS, optional SMTP_PORT, MAIL_ABSENDER, APP_URL.
  *
- * EMPFAENGER sind die Betreiber-Konten (privat.freizugaenge, grund
- * 'betreiber') — die Adresse steht in keiner Datei. Hat der Absender
- * Rueckfragen erlaubt, steht er als Antwortadresse in der Mail.
+ * EMPFAENGER ist das Postfach des Betreibers — die Adresse aus dem Impressum;
+ * eine andere traegt das Secret RUECKMELDUNG_AN ein (`empfaenger.ts`). Lehnt
+ * der Mailserver sie ab, geht die Mail mit einem Hinweis an die Betreiber-
+ * Konten. Hat der Absender Rueckfragen erlaubt, steht er als Antwortadresse in
+ * der Mail.
  *
  * ANHAENGE (Falldaten ohne Namen, Bild) gehen NICHT in die Mail: Dort steht
  * nur, dass etwas anhaengt. Ansehen laesst es sich in der Liste unter
@@ -23,6 +25,7 @@
  */
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import nodemailer from 'npm:nodemailer@10.2.1';
+import { empfaengerVon, ersatzHinweis, ersatzVon } from './empfaenger.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -70,6 +73,7 @@ interface Beansprucht {
   seite: string;
   autor: string | null;
   fruehstarter: boolean;
+  /** Die Anmeldeadressen der Betreiber-Konten — nur noch Rueckfallebene (`empfaenger.ts`) */
   betreiber: string[];
   /** Erst seit der Migration 20261204150000 — fehlt bei einem aelteren Stand der Datenbank */
   hat_daten?: boolean;
@@ -113,8 +117,8 @@ Deno.serve(async (req) => {
   const freigeben = () => zweiVersuche(() => db.rpc('rueckmeldung_freigeben', { p_id: id }));
 
   try {
-    const empfaenger = (r.betreiber ?? []).filter((a) => typeof a === 'string' && a.includes('@'));
-    if (empfaenger.length === 0) throw new Error('Kein Betreiber-Konto mit E-Mail');
+    const empfaenger = empfaengerVon(Deno.env.get('RUECKMELDUNG_AN'), r.betreiber);
+    if (empfaenger.length === 0) throw new Error('Keine Empfaengeradresse');
 
     const von = r.autor ?? 'unbekannt';
     const wann = new Date(r.erstellt_am).toLocaleString('de-DE', {
@@ -154,18 +158,36 @@ ${anhang ? `<p>${escapeHtml(anhang)}</p>\n` : ''}<p style="color:#64748b;font-si
       secure: port === 465,
       auth: { user: smtpUser, pass: smtpPass },
     });
-    const info = await transport.sendMail({
-      from: Deno.env.get('MAIL_ABSENDER') ?? `JS-Rentenplaner <${smtpUser}>`,
-      to: empfaenger,
-      ...(r.kontakt_ok && r.autor ? { replyTo: r.autor } : {}),
-      subject: `Rückmeldung ${sterne(r.bewertung)} von ${von}`,
-      text,
-      html,
-    });
+    /** Verschicken und pruefen, dass der Mailserver jeden Empfaenger angenommen hat. */
+    const sende = async (an: string[], hinweis = '') => {
+      const antwortSmtp = await transport.sendMail({
+        from: Deno.env.get('MAIL_ABSENDER') ?? `JS-Rentenplaner <${smtpUser}>`,
+        to: an,
+        ...(r.kontakt_ok && r.autor ? { replyTo: r.autor } : {}),
+        subject: `Rückmeldung ${sterne(r.bewertung)} von ${von}`,
+        text: hinweis ? `${hinweis}\n\n${text}` : text,
+        html: hinweis ? `<p style="color:#b45309">${escapeHtml(hinweis)}</p>\n${html}` : html,
+      });
+      const abgelehnt = (antwortSmtp.rejected ?? []).length > 0 || (antwortSmtp.accepted ?? []).length === 0;
+      if (abgelehnt) throw new Error(`Empfaenger abgelehnt: ${antwortSmtp.response ?? 'ohne Antwort'}`);
+      return antwortSmtp;
+    };
 
-    const abgelehnt = (info.rejected ?? []).length > 0 || (info.accepted ?? []).length === 0;
-    if (abgelehnt) throw new Error(`Empfaenger abgelehnt: ${info.response ?? 'ohne Antwort'}`);
-    console.log('Verschickt', { an: empfaenger.map(maskiert), id: info.messageId, smtp: info.response });
+    // Erst das Postfach. Lehnt der Mailserver es ab, an die Betreiber-Konten — mit dem Hinweis, warum.
+    let an = empfaenger;
+    let info: Awaited<ReturnType<typeof sende>>;
+    try {
+      info = await sende(empfaenger);
+    } catch (e) {
+      const ersatz = ersatzVon(empfaenger, r.betreiber);
+      if (ersatz.length === 0) throw e;
+      console.error('Postfach abgelehnt — weiter an die Betreiber-Konten', {
+        an: empfaenger.map(maskiert), grund: e instanceof Error ? e.message : String(e),
+      });
+      an = ersatz;
+      info = await sende(ersatz, ersatzHinweis(empfaenger));
+    }
+    console.log('Verschickt', { an: an.map(maskiert), id: info.messageId, smtp: info.response });
 
     return antwort(200, { status: 'verschickt', id: info.messageId, smtp: info.response });
   } catch (e) {

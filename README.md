@@ -287,6 +287,15 @@ Bild ansehen, Anhang loeschen); die Mail sagt nur, DASS etwas anhaengt. Nach
 90 Tagen entfernt die Datenbank die Anhaenge (Cron
 `rueckmeldung-anhaenge-aufraeumen`).
 
+**Die Mail zur Rueckmeldung geht an das Postfach des Betreibers** — die Adresse
+aus dem Impressum (`recht/betreiber.ts`; ein Test haelt beide gleich), nicht an
+die Adresse, mit der sich der Betreiber anmeldet
+(`supabase/functions/rueckmeldung-benachrichtigung/empfaenger.ts`). Eine
+andere Adresse: Secret `RUECKMELDUNG_AN` (mehrere mit Komma). Lehnt der
+Mailserver das Postfach ab, geht die Mail mit einem Hinweis an die
+Betreiber-Konten — wie bis Dezember 2026 jede. Die Funktion besteht aus zwei
+Dateien (`index.ts`, `empfaenger.ts`); beide gehoeren zum Ausrollen.
+
 ## Startseite (Entwurf, nur Testseite)
 
 `/start` (`apps/web/src/start/`) zeigt alle Seiten der Seitenleiste auf einen
