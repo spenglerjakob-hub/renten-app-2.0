@@ -20,7 +20,7 @@ import { mitName, namensTeile, vollerName } from '../lib/namen';
 import { emailGueltig } from '../lib/email';
 import { laufzeitText } from '../features/tuev-berechnung';
 import {
-  AKZENT, Anteile, ETIKETT, FELD_LABEL, Hervor, Hinweise, KNOPF, KNOPF_ZWEIT, Karte, LINK, Posten, SCHWEBEND, TextBereich, Titel,
+  AKZENT, Anteile, ETIKETT, FELD_LABEL, HERVOR_SCHRIFT, Hervor, Hinweise, KNOPF, KNOPF_ZWEIT, Karte, LINK, Posten, SCHWEBEND, TextBereich, Titel,
   Vermerk, WertKarte, Zahl,
 } from '../components/stil';
 import { LueckenRing, RENTENZIEL_RING, RENTENZIEL_RING_EN } from '../components/LueckenRing';
@@ -318,7 +318,7 @@ export function SchrittAngaben({ firma, daten, setze, gesperrt }: SchrittProps) 
               {/* Das Monatsgehalt wie auf der Abrechnung; gespeichert wird das Jahr mit Sonderzahlungen. */}
               <div>
                 <div className={ZWEI}>
-                  <ZahlFeld label={w('Bruttogehalt im Monat', 'Gross salary a month')} wert={Math.round(monatsgehalt(a) * 100) / 100} einheit="€" schritt={100}
+                  <ZahlFeld label={w('Bruttogehalt im Monat', 'Gross salary a month')} wert={Math.round(monatsgehalt(a) * 100) / 100} einheit="€" tausenderpunkte schritt={100}
                     onChange={(m) => setzeA({ jahresbrutto: m * a.gehaelter })} />
                   <AuswahlFeld label={w('Gehälter im Jahr', 'Salaries a year')} wert={String(a.gehaelter)} optionen={gehaelterOptionen(s)}
                     onChange={(v) => setzeA({ gehaelter: Number(v), jahresbrutto: monatsgehalt(a) * Number(v) })} />
@@ -388,7 +388,7 @@ export function SchrittAngaben({ firma, daten, setze, gesperrt }: SchrittProps) 
               ) : (
                 <div className={ZWEI}>
                   <ZahlFeld label={w('Beitrag zur privaten Kranken- und Pflegeversicherung im Monat', 'Premium for private health and long-term care insurance a month')} wert={a.pkvPraemieMonat}
-                    onChange={(pkvPraemieMonat) => setzeA({ pkvPraemieMonat })} einheit="€" schritt={10} />
+                    onChange={(pkvPraemieMonat) => setzeA({ pkvPraemieMonat })} einheit="€" tausenderpunkte schritt={10} />
                 </div>
               )}
             </div>
@@ -405,7 +405,7 @@ export function SchrittAngaben({ firma, daten, setze, gesperrt }: SchrittProps) 
           <Karte titel={w('Bisherige Vorsorge', 'Existing provision')}>
             <div className="space-y-3">
               <div className={ZWEI}>
-                <ZahlFeld label={w('Bestehende Betriebsrente: Beitrag im Monat', 'Existing company pension: contribution a month')} wert={a.bavBestandMonat} onChange={(bavBestandMonat) => setzeA({ bavBestandMonat })} einheit="€" schritt={10}
+                <ZahlFeld label={w('Bestehende Betriebsrente: Beitrag im Monat', 'Existing company pension: contribution a month')} wert={a.bavBestandMonat} onChange={(bavBestandMonat) => setzeA({ bavBestandMonat })} einheit="€" tausenderpunkte schritt={10}
                   hilfe={w('Direktversicherung oder Pensionskasse, Mitarbeiter und Arbeitgeber zusammen. Sie belegt die Freigrenzen zuerst.',
                     'Direct insurance or Pensionskasse, employee and employer together. It uses up the allowances first.')} />
               </div>
@@ -562,7 +562,7 @@ export function SchrittLuecke({ daten, setze, luecke, aktuell, gesperrt }: Schri
           <Karte titel={w('Ihre gesetzliche Rente', 'Your statutory pension')}>
             <div className="grid gap-3 sm:grid-cols-2">
               <ZahlFeld label={w('Gesetzliche Rente nach heutigem Stand (im Monat)', 'Statutory pension as it stands today (a month)')} wert={eingetragen ? a.grvRente : Math.round(schaetzung.monat)}
-                onChange={(grvRente) => setzeA({ grvRente })} einheit="€" schritt={50}
+                onChange={(grvRente) => setzeA({ grvRente })} einheit="€" tausenderpunkte schritt={50}
                 hilfe={eingetragen
                   ? w('Eingetragen — etwa aus der Renteninformation.', 'Entered — for example from your pension statement (Renteninformation).')
                   : w('Aus dem Gehalt geschätzt: Berufsstart mit 22, Gehalt im Verhältnis zum Durchschnitt wie heute. '
@@ -793,7 +793,7 @@ function NettoRegler({ firma, daten, setze, r }: SchrittProps) {
           </div>
           {genau && (
             <div className="mt-3 w-56">
-              <ZahlFeld label={w('Umwandlung brutto im Monat', 'Conversion, gross a month')} wert={daten.umwandlungMonat} onChange={setzeU} einheit="€" schritt={10}
+              <ZahlFeld label={w('Umwandlung brutto im Monat', 'Conversion, gross a month')} wert={daten.umwandlungMonat} onChange={setzeU} einheit="€" tausenderpunkte schritt={10}
                 max={grenzen.maxUmwandlung} />
             </div>
           )}
@@ -803,25 +803,56 @@ function NettoRegler({ firma, daten, setze, r }: SchrittProps) {
   );
 }
 
-function AbrechnungsZeile({ text, ohne, mit, art = 'normal', zusatz }: {
+/**
+ * Eine Zeile der Probeabrechnung. `gespart`: Wird der Abzug mit Betriebsrente
+ * kleiner, steht unter dem Betrag in Blau, um wie viel — auf den Cent. Das ist
+ * die Ersparnis, aus der sich die Eigenbeteiligung ergibt; bisher musste man
+ * sie aus den zwei Spalten selbst ausrechnen.
+ *
+ * Die Betraege stehen oben in der Zeile (nicht mittig): So bleiben „ohne“ und
+ * „mit“ auf einer Linie, auch wenn unter einem von beiden die Ersparnis steht.
+ * Sie brechen nicht um — sonst stuende das Minuszeichen auf dem Handy allein.
+ */
+function AbrechnungsZeile({ text, ohne, mit, art = 'normal', zusatz, gespart }: {
   text: string; ohne: number | null; mit: number | null; art?: 'normal' | 'abzug' | 'info' | 'summe'; zusatz?: string;
+  /** Das Wort hinter dem Betrag der Ersparnis („gespart“) — ohne es steht keine da */
+  gespart?: string;
 }) {
   const wert = (x: number | null) => (x === null ? '—' : `${art === 'abzug' && x > 0.004 ? '− ' : ''}${euroGenau(x)}`);
   const farbe = art === 'info' ? 'text-ui-schiefer' : art === 'summe' ? 'font-medium text-ui-tinte' : 'text-ui-tinte';
+  /*
+    Die Ersparnis ist die der Rechnung (ohne − mit, ungerundet) — derselbe Betrag
+    wie „gesparte Steuer“ im Protokoll. Die beiden Betraege der Zeile sind jeder
+    fuer sich gerundet; ihre Differenz kann deshalb um einen Cent daneben liegen.
+  */
+  const ersparnis = gespart && ohne !== null && mit !== null && ohne - mit > 0.004 ? ohne - mit : null;
   return (
     <tr className={`${art === 'summe' ? 'border-t border-ui-tinte' : 'border-t border-ui-linie'} ${farbe}`}>
-      <td className="py-2 pr-2">
+      {/* Lange Woerter („Arbeitslosenversicherung“) trennen — sonst schiebt die Spalte die Betraege auf dem Handy aus der Karte. */}
+      <td className="hyphens-auto py-2 pr-2 align-top [overflow-wrap:anywhere]">
         {text}
         {zusatz && <span className="block text-xs font-normal text-ui-schiefer">{zusatz}</span>}
       </td>
-      <td className="py-2 pl-2 text-right tabular-nums">{wert(ohne)}</td>
-      <td className="py-2 pl-2 text-right tabular-nums">{wert(mit)}</td>
+      <td className="whitespace-nowrap py-2 pl-2 text-right align-top tabular-nums">{wert(ohne)}</td>
+      <td className="whitespace-nowrap py-2 pl-2 text-right align-top tabular-nums">
+        {wert(mit)}
+        {ersparnis !== null && (
+          /*
+            Rechtsbuendig unter dem Betrag, ohne die Spalte zu verbreitern: Die
+            Spur ist 0 breit, die Zeile ragt nach links in den leeren Raum unter
+            dem Betrag „ohne“. So bleibt der ersten Spalte auf dem Handy der Platz.
+          */
+          <span className="grid grid-cols-[0px] justify-end">
+            <span className={`justify-self-end text-xs font-medium ${HERVOR_SCHRIFT}`}>{euroGenau(ersparnis)} {gespart}</span>
+          </span>
+        )}
+      </td>
     </tr>
   );
 }
 
 /** Der Monat ohne und mit Betriebsrente — wie eine Gehaltsabrechnung. */
-function ProbeabrechnungKarte({ a }: { a: Probeabrechnung }) {
+export function ProbeabrechnungKarte({ a }: { a: Probeabrechnung }) {
   const w = useW();
   const s = useSprache();
   const anteil = a.gesamtMonat > 0 ? Math.min(1, a.eigenbeteiligungMonat / a.gesamtMonat) : 0;
@@ -846,9 +877,9 @@ function ProbeabrechnungKarte({ a }: { a: Probeabrechnung }) {
             zusatz={w('steuer- und beitragsfrei, fließt in den Vertrag', 'free of tax and contributions, goes into the contract')} ohne={null} mit={a.arbeitgeberMonat} art="info" />
           <AbrechnungsZeile text={w('Steuerpflichtiges Brutto', 'Taxable gross pay')} ohne={a.steuerBrutto.ohne} mit={a.steuerBrutto.mit} />
           <AbrechnungsZeile text={w('Brutto für die Sozialabgaben', 'Gross pay for social security')} ohne={a.svBrutto.ohne} mit={a.svBrutto.mit} />
-          <AbrechnungsZeile text={w('Steuern¹', 'Taxes¹')} zusatz={w('Lohnsteuer, Solidaritätszuschlag, Kirchensteuer', 'wage tax, solidarity surcharge, church tax')} ohne={a.steuern.ohne} mit={a.steuern.mit} art="abzug" />
+          <AbrechnungsZeile text={w('Steuern¹', 'Taxes¹')} zusatz={w('Lohnsteuer, Solidaritätszuschlag, Kirchensteuer', 'wage tax, solidarity surcharge, church tax')} ohne={a.steuern.ohne} mit={a.steuern.mit} art="abzug" gespart={w('gespart', 'saved')} />
           <AbrechnungsZeile text={w('Sozialabgaben', 'Social security contributions')}
-            zusatz={w('Kranken-, Pflege-, Renten-, Arbeitslosenversicherung', 'health, long-term care, pension, unemployment insurance')} ohne={a.sv.ohne} mit={a.sv.mit} art="abzug" />
+            zusatz={w('Kranken-, Pflege-, Renten-, Arbeitslosenversicherung', 'health, long-term care, pension, unemployment insurance')} ohne={a.sv.ohne} mit={a.sv.mit} art="abzug" gespart={w('gespart', 'saved')} />
           <AbrechnungsZeile text={w('Netto', 'Net pay')} ohne={a.netto.ohne} mit={a.netto.mit} art="summe" />
         </tbody>
       </table>
@@ -1440,12 +1471,12 @@ export function SchrittLeistung({ firma, daten, setze, r, leistung, kennzahlen, 
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
                 <div className="space-y-3 lg:col-span-5">
                   <ZahlFeld label={w('Beitrag laut Angebot im Monat', 'Contribution per the offer, a month')} wert={werte.beitragMonat > 0 ? werte.beitragMonat : Math.round(v.beitragMonat * 100) / 100}
-                    onChange={(beitragMonat) => setzeWerte(v.weg, { beitragMonat })} einheit="€" schritt={10}
+                    onChange={(beitragMonat) => setzeWerte(v.weg, { beitragMonat })} einheit="€" tausenderpunkte schritt={10}
                     hilfe={w(`Aus der Rechnung: ${euroGenau(v.beitragMonat)}, davon Arbeitgeber ${euroGenau(v.arbeitgeberMonat)}.`,
                       `From the calculation: ${euroGenau(v.beitragMonat)}, of which employer ${euroGenau(v.arbeitgeberMonat)}.`)} />
-                  <ZahlFeld label={w('Garantierte Rente im Monat', 'Guaranteed pension a month')} wert={werte.garantierteRente} onChange={(garantierteRente) => setzeWerte(v.weg, { garantierteRente })} einheit="€" schritt={10} />
-                  <ZahlFeld label={w('Prognostizierte Rente im Monat', 'Projected pension a month')} wert={werte.prognoseRente} onChange={(prognoseRente) => setzePrognose(v.weg, { prognoseRente })} einheit="€" schritt={10} />
-                  <ZahlFeld label={w('Kapital zum Rentenbeginn (Prognose)', 'Capital at retirement (projection)')} wert={werte.prognoseKapital} onChange={(prognoseKapital) => setzePrognose(v.weg, { prognoseKapital })} einheit="€" schritt={1000} />
+                  <ZahlFeld label={w('Garantierte Rente im Monat', 'Guaranteed pension a month')} wert={werte.garantierteRente} onChange={(garantierteRente) => setzeWerte(v.weg, { garantierteRente })} einheit="€" tausenderpunkte schritt={10} />
+                  <ZahlFeld label={w('Prognostizierte Rente im Monat', 'Projected pension a month')} wert={werte.prognoseRente} onChange={(prognoseRente) => setzePrognose(v.weg, { prognoseRente })} einheit="€" tausenderpunkte schritt={10} />
+                  <ZahlFeld label={w('Kapital zum Rentenbeginn (Prognose)', 'Capital at retirement (projection)')} wert={werte.prognoseKapital} onChange={(prognoseKapital) => setzePrognose(v.weg, { prognoseKapital })} einheit="€" tausenderpunkte schritt={1000} />
                   <ProzentFeld label={w('Dynamik des Beitrags', 'Annual increase of the contribution')} wert={werte.dynamik} onChange={(dynamik) => setzeWerte(v.weg, { dynamik })} max={10} />
                   {schaetzung && (!werte.ausHochrechnung || veraltet) && (
                     <div className="ui-innen p-4">

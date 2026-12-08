@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NUTZUNGSBEDINGUNGEN_FASSUNG, hatZugestimmt } from './nutzungsbedingungen';
+import { NUTZUNGSBEDINGUNGEN_FASSUNG, UNTERNEHMER_SATZ, hatZugestimmt, zustimmungDaten } from './nutzungsbedingungen';
 
 // Relativ zur Fassung geschrieben: Er gilt auf dem Arbeitszweig wie auf live, wo die aeltere Fassung steht.
 describe('hatZugestimmt', () => {
@@ -20,5 +20,21 @@ describe('hatZugestimmt', () => {
     expect(hatZugestimmt({})).toBe(false);
     expect(hatZugestimmt({ nutzungsbedingungen: 'ja' })).toBe(false);
     expect(hatZugestimmt({ nutzungsbedingungen: 20261020 })).toBe(false);
+  });
+});
+
+describe('zustimmungDaten', () => {
+  it('haelt Fassung und Zeitpunkt fest — und dass das Konto beruflich handelt', () => {
+    const d = zustimmungDaten();
+    expect(d.nutzungsbedingungen).toBe(NUTZUNGSBEDINGUNGEN_FASSUNG);
+    expect(d.unternehmer).toBe(true);
+    expect(d.unternehmer_am).toBe(d.nutzungsbedingungen_am);
+    expect(Number.isNaN(Date.parse(d.nutzungsbedingungen_am))).toBe(false);
+    expect(hatZugestimmt(d)).toBe(true);
+  });
+
+  it('nennt im Satz zum Haken, worum es geht: Unternehmer, nicht Verbraucher', () => {
+    expect(UNTERNEHMER_SATZ).toContain('Unternehmer (§ 14 BGB)');
+    expect(UNTERNEHMER_SATZ).toContain('nicht als Verbraucher');
   });
 });

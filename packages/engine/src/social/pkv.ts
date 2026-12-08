@@ -82,12 +82,12 @@ export interface BetAnnahmen {
   /**
    * Welcher ANTEIL des Beitrags ab `abAlter` weiterlaeuft.
    *
-   * Bei der AXA sinkt der Beitrag zum Entlastungstarif im Ruhestand auf ein
-   * Viertel, statt ganz zu entfallen — die Entlastung ist lebenslang, der
-   * Tarif traegt sich weiter mit. Andere Versicherer stellen ihn ab
-   * Rentenbeginn beitragsfrei; dort steht hier 0. Deshalb eine Eingabe und
-   * keine Konstante: Der Rechner soll nicht auf einen Anbieter festgelegt
-   * sein.
+   * Das haengt vom Tarif ab: Bei manchen sinkt der Beitrag zum
+   * Entlastungstarif im Ruhestand auf einen Rest (etwa ein Viertel), statt
+   * ganz zu entfallen — die Entlastung ist lebenslang, der Tarif traegt sich
+   * weiter mit. Andere werden ab Rentenbeginn beitragsfrei; dort steht hier
+   * 0. Deshalb eine Eingabe und keine Konstante: Der Rechner ist auf keinen
+   * Anbieter festgelegt.
    */
   beitragImRuhestand: number;
   /**
@@ -103,7 +103,9 @@ export interface BetAnnahmen {
 
 /**
  * Anteil des BET-Beitrags, der im Ruhestand weiterlaeuft, wenn nichts
- * anderes eingetragen ist — ein Viertel, wie beim AXA-Tarif.
+ * anderes eingetragen ist — ein Viertel. Eine vorsichtige Annahme, kein
+ * Marktstandard: 0 zeigte den Ruhestand fuer alle zu guenstig, deren Tarif
+ * weiterlaeuft. Das Feld nennt die Vorgabe und sagt, wo der echte Wert steht.
  */
 export const BET_RESTBEITRAG_VORGABE = 0.25;
 
@@ -204,7 +206,7 @@ export function pkvImJahr(a: PkvAnnahmen, alter: number, jahreAbHeute: number): 
     : 0;
   /*
     Ab `abAlter` faellt der Beitrag NICHT weg, sondern auf den vereinbarten
-    Restanteil — bei der AXA ein Viertel. Ihn dort auf null zu setzen, wie es
+    Restanteil — je nach Tarif, etwa ein Viertel. Ihn dort auf null zu setzen, wie es
     diese Rechnung frueher tat, zeigte die Belastung im Ruhestand zu niedrig.
   */
   const betBeitrag = !bet.aktiv ? 0

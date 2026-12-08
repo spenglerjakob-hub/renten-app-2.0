@@ -10,6 +10,10 @@
  * 'betreiber') — die Adresse steht in keiner Datei. Hat der Absender
  * Rueckfragen erlaubt, steht er als Antwortadresse in der Mail.
  *
+ * ANHAENGE (Falldaten ohne Namen, Bild) gehen NICHT in die Mail: Dort steht
+ * nur, dass etwas anhaengt. Ansehen laesst es sich in der Liste unter
+ * „Abo & Team“ — so liegen Kundendaten in keinem Postfach.
+ *
  * SCHUTZ OHNE SCHLUESSEL (verify_jwt = false) wie beim Vorsorge-Check:
  * `rueckmeldung_beanspruchen` setzt `benachrichtigt_am` atomar, BEVOR
  * verschickt wird. Je Rueckmeldung geht hoechstens eine Mail hinaus, immer an
@@ -67,6 +71,9 @@ interface Beansprucht {
   autor: string | null;
   fruehstarter: boolean;
   betreiber: string[];
+  /** Erst seit der Migration 20261204150000 — fehlt bei einem aelteren Stand der Datenbank */
+  hat_daten?: boolean;
+  hat_bild?: boolean;
 }
 
 Deno.serve(async (req) => {
@@ -116,6 +123,10 @@ Deno.serve(async (req) => {
     const appUrl = Deno.env.get('APP_URL') ?? 'https://js-rentenplaner.de';
     const vermerk = r.fruehstarter ? 'Early Adopter' : 'Nutzer';
     const kontakt = r.kontakt_ok ? 'Rückfragen erlaubt — einfach auf diese Mail antworten.' : 'Rückfragen nicht erbeten.';
+    const teile = [r.hat_daten ? 'die Angaben des Falls (ohne Namen)' : '', r.hat_bild ? 'ein Bild' : ''].filter(Boolean);
+    const anhang = teile.length > 0
+      ? `Anhang: ${teile.join(' und ')} — anzusehen in der Liste unter „Abo & Team“, nicht in dieser Mail.`
+      : '';
 
     const text = [
       `Neue Rückmeldung (${vermerk}) am ${wann}`,
@@ -126,6 +137,7 @@ Deno.serve(async (req) => {
       '',
       r.text || '(ohne Text)',
       '',
+      ...(anhang ? [anhang, ''] : []),
       kontakt,
       '',
       `Alle Rückmeldungen: ${appUrl} → „Abo & Team“`,
@@ -133,7 +145,7 @@ Deno.serve(async (req) => {
     const html = `<p><strong>Neue Rückmeldung (${escapeHtml(vermerk)})</strong> am ${escapeHtml(wann)}</p>
 <p>Von: ${escapeHtml(von)}<br>Bewertung: <span style="color:#f59e0b">${escapeHtml(sterne(r.bewertung))}</span><br>Seite: ${escapeHtml(r.seite || '—')}</p>
 <blockquote style="margin:0;padding:8px 12px;border-left:3px solid #6366f1;background:#f8fafc;white-space:pre-wrap">${escapeHtml(r.text || '(ohne Text)')}</blockquote>
-<p style="color:#64748b;font-size:12px">${escapeHtml(kontakt)}<br>Alle Rückmeldungen: <a href="${escapeHtml(appUrl)}">${escapeHtml(appUrl)}</a> → „Abo &amp; Team“</p>`;
+${anhang ? `<p>${escapeHtml(anhang)}</p>\n` : ''}<p style="color:#64748b;font-size:12px">${escapeHtml(kontakt)}<br>Alle Rückmeldungen: <a href="${escapeHtml(appUrl)}">${escapeHtml(appUrl)}</a> → „Abo &amp; Team“</p>`;
 
     const port = Number(Deno.env.get('SMTP_PORT') ?? '465');
     const transport = nodemailer.createTransport({

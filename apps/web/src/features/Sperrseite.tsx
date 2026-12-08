@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Download, LineChart, LogOut, Users } from 'lucide-react';
 import {
-  FRUEHSTART_MONATE, FRUEHSTART_RABATT_PROZENT, paketVon, preisJeNutzer, type Bereich,
+  FRUEHSTART_MONATE, FRUEHSTART_RABATT_PROZENT, UST_HINWEIS, paketVon, preisJeNutzer, type Bereich,
 } from '@renten/schema/preise';
 import { RechtsLinks } from '../components/RechtsLinks';
 import { SeitenKopf } from '../components/SeitenKopf';
@@ -231,6 +231,7 @@ function AnderesPaket({ z, bereich, vorschau }: { z: Zugang; bereich: Bereich; v
           {preisText(preisJeNutzer(paket.id, intervall, plaetze))} je Nutzer und {zeitraum}, {' '}
           {plaetze === 1 ? 'bei einem Nutzer' : `bei ${plaetze} Nutzern`}.
         </p>
+        <p className="mt-2 text-xs">Preise {UST_HINWEIS}</p>
         {inhaber ? (
           <>
             <button type="button" onClick={() => void los(zumPortal)}

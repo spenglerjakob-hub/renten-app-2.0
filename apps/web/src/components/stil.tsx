@@ -35,6 +35,13 @@ export const TIPPFLAECHE = "relative after:absolute after:-inset-x-2 after:-inse
 export const AKZENT = 'ui-akzentkarte';
 /** Ein schwebendes Stueck Produkt (Gehaltszettel, Luecken-Ring) — das Einzige mit grossem Schatten. */
 export const SCHWEBEND = 'ui-schwebend';
+/**
+ * Der Blauton des hervorgehobenen Worts (`ui-hervor`) als reine SCHRIFTFARBE —
+ * fuer eine kleine Zahl, die auffallen soll. Ohne die helle Flaeche dahinter:
+ * Auf Weiss erreicht das Blau 5,7:1, auf der Flaeche nur 4,2:1 — zu wenig fuer
+ * kleine Schrift.
+ */
+export const HERVOR_SCHRIFT = 'text-[color:var(--ui-hervor-schrift)]';
 /** Etikett ueber Kennzahlen — leise, ohne Grossbuchstaben-Geschrei. */
 export const ETIKETT = 'text-sm text-ui-schiefer';
 /** Beschriftung ueber einem Eingabefeld. */

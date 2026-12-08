@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  FRUEHSTART_RABATT_PROZENT, MAX_NUTZER, PAKETE, stripeStaffeln, type Intervall, type PaketId,
+  FRUEHSTART_RABATT_PROZENT, MAX_NUTZER, PAKETE, STRIPE_STEUER, stripeStaffeln, type Intervall, type PaketId,
 } from '@renten/schema/preise';
 import { supabase } from './supabase';
 
@@ -77,6 +77,8 @@ export async function preiseAbgleichen(): Promise<Abgleich> {
       })),
       rabattProzent: FRUEHSTART_RABATT_PROZENT,
       maxPlaetze: MAX_NUTZER,
+      // Die Staffeln sind brutto: Stripe legt die Preise „inklusive Steuer“ an.
+      steuer: STRIPE_STEUER,
     },
   });
   const r = data as { modus?: unknown; bericht?: unknown } | null;

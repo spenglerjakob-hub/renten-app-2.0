@@ -138,7 +138,7 @@ export function VertragsKarte({ v, depot, auszahlung, avd, verrentung }: {
           onChange={(t) => vertragAendern(v.id, { typ: t })}
           optionen={VERTRAGSARTEN} />
         <TextFeld label="Bezeichnung" wert={v.name}
-          onChange={(n) => vertragAendern(v.id, { name: n })} platzhalter="z. B. Allianz" />
+          onChange={(n) => vertragAendern(v.id, { name: n })} platzhalter="z. B. Versicherer und Tarif" />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">

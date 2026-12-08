@@ -25,6 +25,8 @@ import { KaufkraftKarte } from './features/KaufkraftKarte';
 import { ErgebnisKopf, ErgebnisRing } from './features/ErgebnisKern';
 import { nettoHeuteMonat } from './features/bezug';
 import { gezeigtesJahrAus, ruhestandsjahre } from './features/uebersichtsjahr';
+import { fallOhneNamen } from './features/fall-ohne-namen';
+import { falldatenAnmelden } from './lib/falldaten';
 import { HERKUNFT_TEXT, musterfallVerwerfen, offenerMusterfall, type Musterfall } from './lib/musterfall';
 import { auftrittLokalVerwerfen, offenerAuftrittLokal, type AuftrittEntwurf } from './lib/auftritt-lokal';
 import { dataUrlZuBlob } from './lib/bild';
@@ -477,6 +479,8 @@ export default function App() {
   const zugang = useZugang(wirksam);
   const oeffneAbo = useZugang((s) => s.oeffneFenster);
   const oeffneRueckmeldung = useZugang((s) => s.oeffneRueckmeldung);
+  // „Feedback geben“ kann die Angaben dieses Falls mitsenden — ohne Namen, und erst auf den Haken hin.
+  useEffect(() => falldatenAnmelden(() => fallOhneNamen(useSzenario.getState().szenario)), []);
   const eingangMarke = neueEingaenge > 0 ? `${neueEingaenge} eingegangen` : undefined;
   const schliesseKonto = useCallback(() => setKontoOffen(false), []);
   const schliesseCheck = useCallback(() => setCheckOffen(false), []);

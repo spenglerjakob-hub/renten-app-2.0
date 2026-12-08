@@ -1,3 +1,4 @@
+import { BILD_MAX_DATENBANK, bildGueltig } from './rueckmeldung-bild';
 import { supabase } from './supabase';
 
 /**
@@ -38,6 +39,18 @@ export interface Rueckmeldung {
   kontaktOk: boolean;
   seite: string;
   fruehstarter: boolean;
+  /** Der Absender hat die Angaben des Falls mitgesendet (ohne Namen) */
+  hatDaten: boolean;
+  /** … und/oder ein Bild */
+  hatBild: boolean;
+}
+
+/** Der Anhang einer Rueckmeldung — einzeln geladen, nur der Betreiber bekommt ihn. */
+export interface RueckmeldungAnhang {
+  /** Die Angaben des Falls, wie der Rechner sie exportiert — null: keine */
+  daten: Record<string, unknown> | null;
+  /** Das Bild als Data-URL — null: keins */
+  bild: string | null;
 }
 
 const text = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -87,14 +100,28 @@ export async function fruehstartLinkZurueckziehen(token: string): Promise<boolea
 
 export async function rueckmeldungSenden(r: {
   bewertung: number | null; text: string; kontaktOk: boolean; seite: string;
+  /** Die Angaben des Falls, ohne Namen — nur wenn der Absender den Haken gesetzt hat */
+  daten?: Record<string, unknown> | null;
+  /** Ein Bild als Data-URL (`lib/rueckmeldung-bild.ts`) */
+  bild?: string | null;
 }): Promise<true | { fehler: string }> {
   if (!supabase) return { fehler: 'Die Anmeldung ist nicht eingerichtet.' };
   const { error } = await supabase.rpc('rueckmeldung_senden', {
     p_bewertung: r.bewertung, p_text: r.text, p_kontakt_ok: r.kontaktOk, p_seite: r.seite,
+    // Nur mitgeben, was es gibt — ohne Anhang bleibt der Aufruf, wie er immer war.
+    ...(r.daten ? { p_daten: r.daten } : {}),
+    ...(r.bild ? { p_bild: r.bild } : {}),
   });
   if (!error) return true;
-  if ((error.message ?? '').includes('Zu viele')) {
+  const meldung = error.message ?? '';
+  if (meldung.includes('Zu viele')) {
     return { fehler: 'Heute sind schon zehn Rückmeldungen von Ihnen eingegangen — vielen Dank! Morgen geht es weiter.' };
+  }
+  if (meldung.includes('Anhang zu gross: Bild')) {
+    return { fehler: 'Das Bild ist zu groß. Bitte einen kleineren Ausschnitt wählen oder ohne Bild senden.' };
+  }
+  if (meldung.includes('Anhang zu gross: Daten')) {
+    return { fehler: 'Die Angaben des Falls sind zu umfangreich zum Mitsenden. Bitte ohne den Haken senden.' };
   }
   return { fehler: 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.' };
 }
@@ -112,7 +139,28 @@ export async function rueckmeldungenLaden(): Promise<Rueckmeldung[] | null> {
     kontaktOk: r.kontakt_ok === true,
     seite: text(r.seite),
     fruehstarter: r.fruehstarter === true,
+    hatDaten: r.hat_daten === true,
+    hatBild: r.hat_bild === true,
   }));
+}
+
+/** null: nicht erreichbar oder nicht erlaubt. */
+export async function rueckmeldungAnhangLaden(id: string): Promise<RueckmeldungAnhang | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc('rueckmeldung_anhang', { p_id: id });
+  if (error || !data || typeof data !== 'object') return null;
+  const a = data as { daten?: unknown; bild?: unknown };
+  return {
+    daten: a.daten !== null && typeof a.daten === 'object' && !Array.isArray(a.daten) ? (a.daten as Record<string, unknown>) : null,
+    bild: typeof a.bild === 'string' && bildGueltig(a.bild, BILD_MAX_DATENBANK) ? a.bild : null,
+  };
+}
+
+/** Den Anhang entfernen — die Rueckmeldung selbst bleibt. */
+export async function rueckmeldungAnhangLoeschen(id: string): Promise<boolean> {
+  if (!supabase) return false;
+  const { error } = await supabase.rpc('rueckmeldung_anhang_loeschen', { p_id: id });
+  return !error;
 }
 
 /** Eine Early-Adopter-Anfrage von der Preisseite — nur der Betreiber sieht sie. */

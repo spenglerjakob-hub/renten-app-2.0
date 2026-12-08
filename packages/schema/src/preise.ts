@@ -18,7 +18,14 @@
  * (neue Buchungen) und die laufenden Abos auf den neuen Preis umstellen —
  * monatliche zum ersten Zeitraum 2028, jaehrliche zur ersten Verlaengerung.
  *
- * Alle Betraege netto, in Euro je Nutzer und Monat.
+ * ALLE BETRAEGE BRUTTO — Endpreise einschliesslich Umsatzsteuer, in Euro je
+ * Nutzer und Monat. Wer hier kauft, vermittelt meist Versicherungen; das ist
+ * umsatzsteuerfrei (§ 4 Nr. 11 UStG), und damit laesst sich die Vorsteuer
+ * nicht abziehen. Fuer diese Kaeufer ist der Bruttopreis der Preis — ein
+ * Nettopreis wuerde an der Kasse um 19 % wachsen. Den Nettobetrag fuer alle,
+ * die Vorsteuer abziehen, rechnen `ustAnteil` und `nettoVon` heraus.
+ * In Stripe sind die Preise deshalb „inklusive Steuer“ angelegt
+ * (`abo-preise`, Feld `steuer`).
  */
 
 export type PaketId = 'alles' | 'rente' | 'ag';
@@ -38,9 +45,9 @@ export interface Paket {
   /** Ein Satz fuer Karten und Auswahl */
   kurz: string;
   bereiche: readonly Bereich[];
-  /** Regulaerer Preis je Nutzer und Monat in Euro, netto — je Staffel aus STAFFEL_AB */
+  /** Regulaerer Preis je Nutzer und Monat in Euro, brutto — je Staffel aus STAFFEL_AB */
   monat: readonly [number, number, number, number];
-  /** Einsteigerpreis je Nutzer und Monat, netto — gilt bis EINSTEIGER_BIS, je Staffel */
+  /** Einsteigerpreis je Nutzer und Monat, brutto — gilt bis EINSTEIGER_BIS, je Staffel */
   einsteiger: readonly [number, number, number, number];
   empfohlen?: boolean;
 }
@@ -51,8 +58,8 @@ export const PAKETE: readonly Paket[] = [
     name: 'All inklusive',
     kurz: 'Rentenplanung und Arbeitgeber-Vorsorgemodelle in einem Paket.',
     bereiche: ['rente', 'ag'],
-    monat: [59, 53, 50, 47],
-    einsteiger: [49, 44, 42, 39],
+    monat: [65, 59, 55, 52],
+    einsteiger: [55, 49, 47, 44],
     empfohlen: true,
   },
   {
@@ -60,16 +67,16 @@ export const PAKETE: readonly Paket[] = [
     name: 'Rentenplanung',
     kurz: 'Versorgungsanalyse, Lösungsvorschlag, Gutachten und Vorsorge-Check.',
     bereiche: ['rente'],
-    monat: [39, 35, 33, 31],
-    einsteiger: [35, 32, 30, 28],
+    monat: [44, 39, 37, 35],
+    einsteiger: [39, 35, 33, 31],
   },
   {
     id: 'ag',
     name: 'Arbeitgeber-Vorsorgemodelle',
     kurz: 'Matching-, Zuschuss- und Festbetrag-Modell sowie bKV für Arbeitgeber.',
     bereiche: ['ag'],
-    monat: [29, 26, 25, 23],
-    einsteiger: [25, 23, 21, 20],
+    monat: [33, 30, 28, 26],
+    einsteiger: [29, 26, 24, 23],
   },
 ];
 
@@ -97,8 +104,32 @@ export const MAX_NUTZER = 50;
  */
 export const FRUEHSTART_MONATE = 3;
 export const FRUEHSTART_RABATT_PROZENT = 20;
+/** Umsatzsteuer in Deutschland, in Prozent — sie steckt in jedem Preis dieser Datei. */
+export const UST_PROZENT = 19;
 /** Steuerhinweis zu allen Preisen. Kleinunternehmer: "gem. § 19 UStG ohne USt." */
-export const UST_HINWEIS = 'zzgl. 19 % USt.';
+export const UST_HINWEIS = `inkl. ${UST_PROZENT} % USt.`;
+/**
+ * Wie die Preise in Stripe angelegt werden: der Betrag enthaelt die Steuer.
+ * Geht mit dem Abgleich an `abo-preise` — ohne die Angabe legte die Funktion
+ * die Preise wie frueher netto an, und an der Kasse kaemen 19 % obenauf.
+ */
+export const STRIPE_STEUER = 'inklusive' as const;
+
+const aufCent = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Die Umsatzsteuer, die in einem Bruttobetrag steckt — auf den Cent, wie die
+ * Rechnung sie ausweist (Stripe rechnet die Steuer aus dem Betrag der Zeile
+ * heraus). Immer auf die SUMME anwenden, nicht je Nutzer und dann mal Anzahl.
+ */
+export function ustAnteil(brutto: number): number {
+  return aufCent((brutto * UST_PROZENT) / (100 + UST_PROZENT));
+}
+
+/** Der Nettobetrag eines Bruttobetrags: was bleibt, wenn die Steuer heraus ist. */
+export function nettoVon(brutto: number): number {
+  return aufCent(brutto - ustAnteil(brutto));
+}
 
 export function paketVon(id: PaketId): Paket {
   const p = PAKETE.find((x) => x.id === id);
@@ -174,8 +205,8 @@ export function lookupKey(id: PaketId, intervall: Intervall): string {
 
 /**
  * Die Staffeln fuer Stripe (billing_scheme "tiered", tiers_mode "volume"),
- * Betraege in Cent. Jede Staffel reicht bis eins vor die naechste; die
- * letzte ist nach oben offen. Der GELTENDE Preis: Wer bis EINSTEIGER_BIS
+ * Betraege in Cent — brutto, wie alles hier (STRIPE_STEUER). Jede Staffel
+ * reicht bis eins vor die naechste; die letzte ist nach oben offen. Der GELTENDE Preis: Wer bis EINSTEIGER_BIS
  * abgleicht, legt in Stripe den Einsteigerpreis an.
  */
 export function stripeStaffeln(

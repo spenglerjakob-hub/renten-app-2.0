@@ -39,16 +39,22 @@ import { EINLEITUNG, Hervor, KNOPF, LINK, Titel } from '../components/stil';
 const p = parameterFuer(new Date().getFullYear(), { indexRate: 0 });
 
 /**
- * Beispiel: AXA-Budgettarif, Beitrag je Mitarbeiter und Monat (Stand 10/2026).
- * Kein Angebot — Beitraege aendern sich, das echte Angebot wird eingetragen.
- * Das kleinste Budget nimmt der Versicherer erst ab 10 Mitarbeitern an.
+ * Beispiel: AXA-Budgettarif FlexMed easy Premium, Beitrag je Mitarbeiter und
+ * Monat (Stand 12/2026, aus dem Produktblatt des Versicherers). Kein Angebot
+ * — Beitraege aendern sich, das echte Angebot wird eingetragen. Das kleinste
+ * Budget nimmt der Versicherer erst ab 10 Mitarbeitern an.
+ *
+ * BEWUSST MIT NAMEN: Der uebrige Rechner nennt keinen Versicherer
+ * (`lib/anbieterneutral.test.ts`); diese Seite zeigt auf Wunsch des
+ * Betreibers die Beitraege dieses einen Tarifs als Beispiel und sagt das
+ * auch. Die Seite ist deshalb im Test ausgenommen.
  */
 const BEISPIELE: { budget: number; beitrag: number; abMitarbeitern?: number }[] = [
-  { budget: 300, beitrag: 11.92, abMitarbeitern: 10 },
-  { budget: 600, beitrag: 21.88 },
-  { budget: 900, beitrag: 28.72 },
-  { budget: 1200, beitrag: 36.33 },
-  { budget: 1500, beitrag: 42.67 },
+  { budget: 300, beitrag: 13.59, abMitarbeitern: 10 },
+  { budget: 600, beitrag: 24.30 },
+  { budget: 900, beitrag: 30.86 },
+  { budget: 1200, beitrag: 39.18 },
+  { budget: 1500, beitrag: 46.33 },
 ];
 
 /** Was der Arbeitgeber davon hat — die vier Gruende, die im Gespraech tragen. Das Geld folgt darunter in der Rechnung. */
@@ -83,7 +89,7 @@ const SPALTE: Record<BkvWegId, string> = {
 export function Seite() {
   /** Vom Nutzer gewaehlter Weg — null: der Vorschlag der Rechnung */
   const [wahl, setWahl] = useState<BkvWegId | null>(null);
-  const [beitrag, setBeitrag] = useState(21.88);
+  const [beitrag, setBeitrag] = useState(24.30);
   const [weitere, setWeitere] = useState(0);
   const [anzahl, setAnzahl] = useState(10);
   const [steuersatz, setSteuersatz] = useState(0.3);
@@ -216,7 +222,8 @@ export function Seite() {
               />
               <div>
                 <p className="text-xs text-ui-schiefer print:text-[11px]">
-                  Beispiel: AXA-Budgettarif, Jahresbudget je Mitarbeiter (Beiträge Stand 10/2026, kein Angebot):
+                  Beispiel: AXA-Budgettarif FlexMed easy Premium, Jahresbudget je Mitarbeiter (Beiträge Stand 12/2026,
+                  kein Angebot):
                 </p>
                 {/* Gewaehlt wie ein Reiter: gefuellt in Soot; nicht abschliessbare Budgets leise auf der Innenflaeche. */}
                 <div className="mt-2 flex flex-wrap gap-1.5">

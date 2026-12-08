@@ -153,13 +153,13 @@ export function AngebotFormular({ firma, logo, beratungen, pflegt = null, loesch
             {m.art === 'zuschuss' && (
               <>
                 <ProzentFeld label="Zuschuss in % der Umwandlung" wert={m.quote} onChange={(quote) => setzeModell({ quote })} min={0} max={100} />
-                <ZahlFeld label="Höchstens im Monat" wert={m.deckelMonat} onChange={(deckelMonat) => setzeModell({ deckelMonat })} einheit="€" schritt={10} hilfe="0: ohne Deckel" />
+                <ZahlFeld label="Höchstens im Monat" wert={m.deckelMonat} onChange={(deckelMonat) => setzeModell({ deckelMonat })} einheit="€" tausenderpunkte schritt={10} hilfe="0: ohne Deckel" />
               </>
             )}
             {m.art === 'festbetrag' && (
               <>
-                <ZahlFeld label="Festbetrag im Monat" wert={m.festbetragMonat} onChange={(festbetragMonat) => setzeModell({ festbetragMonat })} einheit="€" schritt={10} />
-                <ZahlFeld label="Ab einer Umwandlung von" wert={m.mindestUmwandlungMonat} onChange={(mindestUmwandlungMonat) => setzeModell({ mindestUmwandlungMonat })} einheit="€" schritt={10} />
+                <ZahlFeld label="Festbetrag im Monat" wert={m.festbetragMonat} onChange={(festbetragMonat) => setzeModell({ festbetragMonat })} einheit="€" tausenderpunkte schritt={10} />
+                <ZahlFeld label="Ab einer Umwandlung von" wert={m.mindestUmwandlungMonat} onChange={(mindestUmwandlungMonat) => setzeModell({ mindestUmwandlungMonat })} einheit="€" tausenderpunkte schritt={10} />
               </>
             )}
             {m.art === 'matching' && (
@@ -169,7 +169,7 @@ export function AngebotFormular({ firma, logo, beratungen, pflegt = null, loesch
                     { wert: 'dv', text: 'Direktversicherung, Pensionskasse oder -fonds' },
                     { wert: 'ukasse', text: 'die Unterstützungskasse' },
                   ]} />
-                <ZahlFeld label="Matching des Arbeitgebers im Monat" wert={m.matchingMonat} onChange={(matchingMonat) => setzeModell({ matchingMonat })} einheit="€" schritt={10}
+                <ZahlFeld label="Matching des Arbeitgebers im Monat" wert={m.matchingMonat} onChange={(matchingMonat) => setzeModell({ matchingMonat })} einheit="€" tausenderpunkte schritt={10}
                   hilfe="In die Unterstützungskasse, für jeden Teilnehmer gleich." />
                 {m.weg === 'dv' && (
                   <Schalter label="Gesetzlicher Zuschuss ist im Matching enthalten" wert={m.zuschussImMatching} onChange={(zuschussImMatching) => setzeModell({ zuschussImMatching })} />

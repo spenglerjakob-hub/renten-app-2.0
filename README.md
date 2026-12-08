@@ -224,6 +224,49 @@ ist bei jedem Deployment dabei. Sie leitet unbekannte Adressen auf
 setzt die Zwischenspeicherung passend zu Vites gehashten Dateinamen und
 ergaenzt einige Sicherheitskopfzeilen.
 
+## Anbieterneutral
+
+Ausserhalb der bAV-Mitarbeiterberatung (die ihre Antraege bewusst fuer einen
+Versicherer fuehrt) nennt die Anwendung keinen Versicherer: Vertraege tragen
+ihre Art, Angebote die Zahlen, die der Berater eintraegt, und Vorgaben, die vom
+Tarif abhaengen, sagen das am Feld (PKV: Beitrag im Ruhestand).
+`apps/web/src/lib/anbieterneutral.test.ts` prueft die Texte der Anwendung
+darauf. **Ausnahme, bewusst:** Die bKV-Seite zeigt als Beispiel die Beitraege
+des AXA-Budgettarifs FlexMed easy Premium (`BEISPIELE` in `bkv/Seite.tsx`,
+Stand 12/2026) — bei einer Beitragsanpassung dort nachziehen.
+
+**Seite „Altersvorsorgedepot": Anfragen gehen an den Berater des Links.** Die
+Seite ist oeffentlich und nimmt Beratungsanfragen entgegen (per `mailto`, im
+Mailprogramm des Besuchers). An wen, bestimmt der Link:
+`/altersvorsorgedepot?b=<Code>` traegt den Code des Beraters; die Seite fragt
+damit Name und E-Mail-Adresse ab (`berater_kontakt`, Migration
+`20261204120000_berater_link.sql`; aus „Ihr Auftritt im Gutachten", sonst die
+Adresse des Kontos) — uebertragen wird nur der Code. Ohne Code nennt sie keine
+Adresse; die E-Mail steht trotzdem bereit, den Empfaenger traegt der Besucher
+selbst ein. Den eigenen Link gibt es in der Seitenleiste des Rechners unter
+„Fuer Kunden" (oeffnen oder kopieren); der Code bleibt, auch wenn sich Name
+oder Adresse aendern — gedruckte QR-Codes gelten weiter. Bis Dezember 2026
+ging jede Anfrage an eine fest eingetragene Adresse.
+
+## Feedback mit Anhang
+
+„Feedback geben" (`features/Rueckmeldung.tsx`) schickt Bewertung und Text an
+den Betreiber. Zwei Anhaenge sind moeglich, beide freiwillig:
+
+- **Die Angaben des Falls**, per Haken — OHNE NAMEN (`features/fall-ohne-namen.ts`).
+  Den Haken gibt es nur auf Seiten mit einem Fall (Rechner, Vertragspruefung);
+  sie melden sich in `lib/falldaten.ts` an, gelesen wird erst beim Senden.
+- **Ein Bild**, ausgewaehlt oder mit Strg+V eingefuegt, im Browser verkleinert
+  (`lib/rueckmeldung-bild.ts`).
+
+Beides liegt in der Zeile der Rueckmeldung (`privat.rueckmeldungen.daten` und
+`.bild`, Migration `20261204150000`), nicht in einem Speicher-Bucket: Es geht
+mit der Rueckmeldung und dem Konto. Sehen kann es nur der Betreiber, in der
+Liste unter „Abo & Team" (Falldaten als Datei fuer „Laden" im Rechner,
+Bild ansehen, Anhang loeschen); die Mail sagt nur, DASS etwas anhaengt. Nach
+90 Tagen entfernt die Datenbank die Anhaenge (Cron
+`rueckmeldung-anhaenge-aufraeumen`).
+
 ## Startseite (Entwurf, nur Testseite)
 
 `/start` (`apps/web/src/start/`) zeigt alle Seiten der Seitenleiste auf einen
@@ -255,6 +298,26 @@ Functions mit Stripe (`supabase/functions/abo-*`, ohne SDK, API-Version fest):
 
 Preise stehen nur in `packages/schema/src/preise.ts`. Nach einer Aenderung dort
 in "Abo & Team" die Preise abgleichen; laufende Abos behalten ihren Preis.
+
+**Alle Preise sind brutto** — Endpreise einschliesslich 19 % Umsatzsteuer, in
+ganzen Euro (seit Dezember 2026; davor netto zuzueglich USt.). Der Grund: Die
+meisten Kaeufer vermitteln Versicherungen, das ist umsatzsteuerfrei (§ 4 Nr. 11
+UStG), und sie ziehen keine Vorsteuer ab — ein Nettopreis wuechse fuer sie an
+der Kasse um 19 %. Der Hinweis „inkl. 19 % USt." steht an jedem Preis; vor der
+Kasse und in den Fragen der Preisseite steht der Nettobetrag fuer alle, die
+Vorsteuer abziehen (`ustAnteil`, `nettoVon`).
+
+In Stripe sind die Preise dafuer „inklusive Steuer" angelegt: Die Oberflaeche
+schickt beim Abgleich `steuer: "inklusive"` mit, `abo-preise` legt Preise mit
+`tax_behavior: inclusive` und einen zweiten festen Steuersatz an, der die 19 %
+aus dem Betrag herausrechnet (Marke `ust_inklusive`; der alte, exklusive Satz
+`ust` bleibt). Die Kasse fragt den Preis, welcher Satz zu ihm gehoert — fehlt
+der passende, wird nicht gebucht. Ohne die Angabe `steuer` gleicht `abo-preise`
+wie frueher netto ab; so bekommt eine Oberflaeche von vor der Umstellung, was
+sie erwartet. **Nach dem Umstellen einmal „Preise in Stripe abgleichen"**, und
+zwar von der Seite, die die Bruttopreise zeigt. Ein Abo aus der Netto-Zeit
+behielte seinen exklusiven Steuersatz und duerfte im Kundenportal nicht auf
+einen Bruttopreis wechseln — beim Umstellen gab es keines.
 
 **Einsteigerpreis bis 31.12.2027** (`EINSTEIGER_BIS`, je Paket `einsteiger`):
 Bis dahin rechnen Preisseite, Buchung und der Abgleich mit Stripe mit dem
@@ -288,8 +351,10 @@ vorerst `noindex` (preise.html, .htaccess, Pruefung im Deploy-Lauf).
   Ausnahme sind Zugaenge einer Agentur: Ihr Umfang haengt an der Agentur und
   ist ohnehin unbefristet.
 - **Buchen kann noch niemand ausser dem Betreiber** (`zahlung_nur_betreiber`),
-  und `live` haelt die Nutzungsbedingungen vom 1. Oktober 2026 — beides wartet
-  auf die rechtliche Klaerung. Wessen Testphase vorher endet, steht vor "Die
+  und der Abschnitt „Abo, Preise und Zahlung" der Nutzungsbedingungen steht
+  live noch nicht (`lib/abrechnung.ts`) — beides wartet auf die rechtliche
+  Klaerung. Die uebrigen Nutzungsbedingungen stehen seit dem 8.12.2026 in der
+  Fassung vom 7. Dezember 2026 live. Wessen Testphase vorher endet, steht vor "Die
   Buchung wird gerade eingerichtet": bis dahin Schritt 8 unten, ein
   Freizugang fuer das Konto (`insert into privat.freizugaenge`) oder zurueck
   mit `update privat.einstellungen set abo_pflicht_ab = null where id;`
@@ -323,8 +388,9 @@ In dieser Reihenfolge — jeder Schritt laesst sich einzeln pruefen:
    und `/datenschutz`), Zahlarten Karte und SEPA-Lastschrift, unter Billing →
    Kunden-E-Mails "Rechnungen per E-Mail senden" und unter Billing →
    Zahlungsausfaelle, was nach dem letzten Einzugsversuch passiert (Abo kuendigen).
-2. **Rechtstexte** anwaltlich pruefen, `[eckige Klammern]` fuellen, in
-   `apps/web/src/recht/Seite.tsx` `ENTWURF = false` und `STAND` setzen.
+2. **Rechtstexte** anwaltlich pruefen (die Pruefhinweise stehen auf der
+   Testseite in eckigen Klammern) und den Abschnitt zum Abo freigeben — siehe
+   „Rechtstexte" unten.
 3. **Live-Webhook** in Stripe (Live-Modus) anlegen: Adresse
    `https://ardzirxpurlkaishhuqv.supabase.co/functions/v1/abo-webhook`,
    API-Version `2025-03-31.basil`, die sechs Ereignisse oben.
@@ -334,27 +400,54 @@ In dieser Reihenfolge — jeder Schritt laesst sich einzeln pruefen:
 5. **Preise abgleichen** in "Abo & Team" — der Bericht muss "Live-Modus" melden.
 6. **Probekauf** mit dem Betreiberkonto (1 Platz, monatlich), danach im
    Kundenportal kuendigen und die Zahlung in Stripe erstatten.
-7. **Freigeben:** Branch `live` auf den geprueften Stand vorziehen. Die neue
-   Fassung der Nutzungsbedingungen wird dann jedem Konto einmal vorgelegt,
-   das ihr nicht schon auf der Testseite zugestimmt hat (die Zugangsschranke
-   laesst durch, wer der Fassung der Seite oder einer neueren zugestimmt hat
-   — Test und Live teilen die Konten). Bis dahin haelt `live` die alte
-   Fassung (seit Commit `8b7e9b8`, "Live: Nutzungsbedingungen bis zur Prüfung
-   in der Fassung vom 1. Oktober 2026"): In `apps/web/src/recht/Seite.tsx`
-   steht dort die Funktion `Nutzungsbedingungen()` als Ganzes im alten Text,
-   in `apps/web/src/lib/nutzungsbedingungen.ts` das alte Datum. Bei jedem
-   Merge nach `live` bleiben genau diese beiden Stellen, wie sie dort sind —
-   alles andere kommt vom Arbeitszweig. Zur Freigabe den Arbeitszweig in
-   `live` mergen und beide Dateien vom Arbeitszweig nehmen
-   (`git checkout <Arbeitszweig> -- <beide Dateien>`); danach sind die Zweige
-   gleich. Ein `git revert` von `8b7e9b8` passt nicht mehr: Der Text hat sich
-   seither geaendert (Fassung vom 1. Dezember 2026).
+7. **Freigeben:** in `apps/web/src/lib/abrechnung.ts` `ABRECHNUNG_GESTARTET`
+   auf `true` setzen und die Fassung der Nutzungsbedingungen hochsetzen
+   (Datum unter der Ueberschrift und `NUTZUNGSBEDINGUNGEN_FASSUNG`), dann
+   `live` vorziehen. Ab da steht der Abschnitt „Abo, Preise und Zahlung" auch
+   live, und jedes Konto stimmt der neuen Fassung einmal zu.
 8. **Buchung fuer alle oeffnen:**
    `update privat.einstellungen set zahlung_nur_betreiber = false where id;`
    Ab wann ein Paket Pflicht ist, steuert getrennt davon `abo_pflicht_ab`
    (gesetzt seit dem 1.12.2026, siehe oben).
 
 Zurueck in den Testmodus: Schritte 4 und 8 umkehren.
+
+## Rechtstexte
+
+Impressum, Datenschutzerklaerung und Nutzungsbedingungen stehen in
+`apps/web/src/recht/Seite.tsx`; wer den JS-Rentenplaner betreibt, in
+`recht/betreiber.ts` (eine Stelle fuer alle drei Seiten). Anwaltlich geprueft
+sind die Texte nicht.
+
+**Zwei Ansichten, ein Text.** Die Live-Seite zeigt den Text, wie Nutzer ihn
+lesen: ohne Platzhalter, ohne Pruefhinweise, ohne „Entwurf". Die Testseite
+zeigt denselben Text mit den Pruefhinweisen in eckigen Klammern (`<Pruefen>`)
+— die Liste dessen, was ein Anwalt oder der Betreiber noch ansehen soll.
+`/nutzungsbedingungen?ansicht=live` (ebenso `/impressum`, `/datenschutz`)
+zeigt auf der Testseite die Live-Ansicht. Ein leeres Feld in `betreiber.ts`
+(USt-IdNr., Angaben als Versicherungsvermittler) laesst seinen Abschnitt im
+Impressum weg. `recht/ansichten.test.tsx` rendert beide Ansichten und prueft,
+dass live nie eine eckige Klammer steht.
+
+**Abo getrennt vom Rest.** Der Abschnitt „Abo, Preise und Zahlung" der
+Nutzungsbedingungen steht live erst, wenn abgerechnet wird
+(`lib/abrechnung.ts`). Alles andere gilt dort schon — vor allem „Daten Ihrer
+Kunden" und die Anlage „Vereinbarung zur Auftragsverarbeitung" (Art. 28 DSGVO):
+Die braucht es, sobald Berater Kundendaten speichern, nicht erst mit der
+Rechnung. Die Abschnitte sind gezaehlt, nicht nummeriert hingeschrieben — fehlt
+der zum Abo, ruecken die folgenden auf, und die Verweise stimmen mit.
+
+**Nur fuer Unternehmer.** Bei der Registrierung, bei jeder erneuten Zustimmung
+und vor der Buchung bestaetigt das Konto, beruflich zu handeln (§ 14 BGB);
+gespeichert wird das mit der Zustimmung zu den Bedingungen
+(`lib/nutzungsbedingungen.ts`, `unternehmer` und `unternehmer_am` in den
+Metadaten des Kontos).
+
+Bis zum 8.12.2026 hielt der Zweig `live` stattdessen die ganze Funktion
+`Nutzungsbedingungen()` in der Fassung vom 1. Oktober 2026 zurueck (Commit
+`8b7e9b8`). Seit dem Livegang dieses Tages sind die Zweige auch in
+`recht/Seite.tsx` und `lib/nutzungsbedingungen.ts` gleich — `live` ist wieder
+schlicht der freigegebene Stand des Arbeitszweigs.
 
 ## Rechtlicher Hinweis
 

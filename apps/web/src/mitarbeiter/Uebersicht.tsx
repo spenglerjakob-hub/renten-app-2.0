@@ -318,7 +318,7 @@ function AnnahmenDialog({ offen, firma, onSchliessen, onGespeichert }: {
   return (
     <Dialog offen={offen} titel="Annahmen für den Arbeitgeber" onSchliessen={() => { if (!laeuft) onSchliessen(); }}>
       <div className="space-y-3">
-        <ZahlFeld label="Mitarbeiter im Unternehmen" wert={belegschaft} onChange={setBelegschaft} min={0} schritt={1} leerBeiNull
+        <ZahlFeld label="Mitarbeiter im Unternehmen" wert={belegschaft} onChange={setBelegschaft} min={0} schritt={1} leerBeiNull tausenderpunkte
           hilfe="Für die Durchdringungsquote. Leer: alle Mitarbeiter in der Liste." />
         <ProzentFeld label="Steuersatz auf den Gewinn" wert={steuersatz} onChange={setSteuersatz} min={0} max={60}
           hilfe="GmbH mit 400 % Hebesatz rund 30 %. Einzelunternehmen und Personengesellschaften: persönlicher Satz." />

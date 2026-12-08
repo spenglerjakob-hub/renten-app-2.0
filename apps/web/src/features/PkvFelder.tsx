@@ -174,9 +174,11 @@ export function PkvFelder({ wert, onChange, titel, einfach = false, beitrag }: {
                 info="Das Abschlussjahr — sonst zählt die Rechnung die Beiträge erst ab heute."
               />
               {/*
-                Der Beitrag endet dort meist NICHT. Bei der AXA sinkt er auf
-                ein Viertel und laeuft weiter — ihn auf null zu setzen, wie
-                es die Rechnung frueher tat, zeigte den Ruhestand zu guenstig.
+                Der Beitrag endet dort oft NICHT: Je nach Tarif laeuft ein
+                Teil weiter. Ihn stillschweigend auf null zu setzen, wie es
+                die Rechnung frueher tat, zeigte den Ruhestand zu guenstig —
+                deshalb eine Eingabe mit vorsichtiger Vorgabe, die das Feld
+                selbst als tarifabhaengig ausweist.
               */}
               <ProzentFeld
                 label="Beitrag im Ruhestand"
@@ -184,7 +186,7 @@ export function PkvFelder({ wert, onChange, titel, einfach = false, beitrag }: {
                 onChange={(n) => setzeBet({ beitragImRuhestand: n })}
                 max={100}
                 stellen={0}
-                info="Der Anteil des Beitrags, der ab diesem Alter weiterläuft. 0 % für Tarife, die dann beitragsfrei sind."
+                info="Der Anteil des Beitrags, der ab diesem Alter weiterläuft — das hängt vom Tarif ab und steht im Versicherungsschein. Vorbelegt sind 25 %; 0 % für Tarife, die dann beitragsfrei sind."
               />
             </div>
             {pkv.bet.beitragMonat > pkv.praemieMonat && (

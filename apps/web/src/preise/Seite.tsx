@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ChevronRight, Save, Sparkles } from 'lucide-react';
 import {
   PAKETE, STAFFEL_AB, TESTTAGE, MAX_NUTZER, UST_HINWEIS,
-  preisJeNutzer, staffelIndex, einsteigerGilt, einsteigerBisText, type Intervall, type PaketId,
+  preisJeNutzer, staffelIndex, einsteigerGilt, einsteigerBisText, nettoVon, type Intervall, type PaketId,
 } from '@renten/schema/preise';
 import { SeitenKopf } from '../components/SeitenKopf';
 import { RechtsLinks } from '../components/RechtsLinks';
@@ -27,6 +27,11 @@ import { ScrollBereich } from '../components/ScrollBereich';
  * faellt erst beim Start des Abos weg.
  *
  * Alle Zahlen kommen aus `@renten/schema` (preise.ts); hier steht keine.
+ *
+ * BRUTTO: Jeder Preis ist ein Endpreis einschliesslich Umsatzsteuer — die
+ * meisten Kaeufer vermitteln Versicherungen und ziehen keine Vorsteuer ab.
+ * Der Hinweis steht an jedem Preis; den Nettobetrag fuer alle anderen nennt
+ * die Frage „Sind die Preise brutto oder netto?“.
  *
  * EINSTEIGERPREIS: Bis EINSTEIGER_BIS steht er gross da, der regulaere
  * durchgestrichen daneben — in den Karten wie in der Staffeltabelle. Danach
@@ -117,9 +122,16 @@ const FRAGEN: { frage: string; antwort: string }[] = [
       + 'Büro bekommt seinen eigenen, mit eigenen Szenarien und Kundenlinks.',
   },
   {
+    frage: 'Sind die Preise brutto oder netto?',
+    antwort: `Brutto. Alle Preise sind Endpreise ${UST_HINWEIS} — bei der Zahlung kommt nichts hinzu. Wenn Sie `
+      + `Vorsteuer abziehen: Netto kostet ein Nutzer im Monat ${
+        PAKETE.map((p) => `${preisText(nettoVon(preisJeNutzer(p.id, 'monat', 1)))} (${p.name})`).join(', ')
+      }; die Umsatzsteuer weist die Rechnung aus.`,
+  },
+  {
     frage: 'Wie wird abgerechnet?',
-    antwort: `Monatlich oder jährlich im Voraus, per Kreditkarte oder SEPA-Lastschrift. Sie erhalten eine Rechnung `
-      + `mit ausgewiesener Umsatzsteuer. Alle Preise sind netto, ${UST_HINWEIS}`,
+    antwort: 'Monatlich oder jährlich im Voraus, per Kreditkarte oder SEPA-Lastschrift. Sie erhalten eine Rechnung '
+      + 'mit ausgewiesener Umsatzsteuer.',
   },
   {
     frage: 'Wie kann ich kündigen?',
@@ -226,7 +238,11 @@ export function Seite() {
             ))}
           </div>
           <div className="space-y-1 text-xs leading-relaxed text-ui-schiefer">
-            <p>Alle Preise netto, {UST_HINWEIS}</p>
+            <p>
+              <strong className="font-medium text-ui-tinte">Alle Preise sind Endpreise, {UST_HINWEIS}</strong>{' '}
+              Bei der Zahlung kommt nichts hinzu; die Rechnung weist die Umsatzsteuer aus.
+            </p>
+            <p>Das Angebot richtet sich ausschließlich an Unternehmer (§ 14 BGB), nicht an Verbraucher.</p>
             <EinsteigerHinweis />
           </div>
 
@@ -235,7 +251,7 @@ export function Seite() {
         <section aria-labelledby="staffel">
           <Titel als="h2" id="staffel">Mengenrabatt</Titel>
           <p className={`mt-2 ${EINLEITUNG}`}>
-            Preis je Nutzer und {zeitraum} — der Preis der erreichten Staffel gilt für alle Nutzer im Büro.
+            Preis je Nutzer und {zeitraum}, {UST_HINWEIS} Der Preis der erreichten Staffel gilt für alle Nutzer im Büro.
             {einstieg && <> Oben der Einsteigerpreis bis {einsteigerBisText()}, darunter der reguläre.</>}
           </p>
           <ScrollBereich name="Tabelle: Mengenrabatt" klasse="ui-karte mt-5">
