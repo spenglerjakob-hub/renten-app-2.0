@@ -351,8 +351,10 @@ vorerst `noindex` (preise.html, .htaccess, Pruefung im Deploy-Lauf).
   Ausnahme sind Zugaenge einer Agentur: Ihr Umfang haengt an der Agentur und
   ist ohnehin unbefristet.
 - **Buchen kann noch niemand ausser dem Betreiber** (`zahlung_nur_betreiber`),
-  und `live` haelt die Nutzungsbedingungen vom 1. Oktober 2026 — beides wartet
-  auf die rechtliche Klaerung. Wessen Testphase vorher endet, steht vor "Die
+  und der Abschnitt „Abo, Preise und Zahlung" der Nutzungsbedingungen steht
+  live noch nicht (`lib/abrechnung.ts`) — beides wartet auf die rechtliche
+  Klaerung. Die uebrigen Nutzungsbedingungen stehen seit dem 8.12.2026 in der
+  Fassung vom 7. Dezember 2026 live. Wessen Testphase vorher endet, steht vor "Die
   Buchung wird gerade eingerichtet": bis dahin Schritt 8 unten, ein
   Freizugang fuer das Konto (`insert into privat.freizugaenge`) oder zurueck
   mit `update privat.einstellungen set abo_pflicht_ab = null where id;`
@@ -441,11 +443,11 @@ gespeichert wird das mit der Zustimmung zu den Bedingungen
 (`lib/nutzungsbedingungen.ts`, `unternehmer` und `unternehmer_am` in den
 Metadaten des Kontos).
 
-Bis Dezember 2026 hielt der Zweig `live` stattdessen die ganze Funktion
+Bis zum 8.12.2026 hielt der Zweig `live` stattdessen die ganze Funktion
 `Nutzungsbedingungen()` in der Fassung vom 1. Oktober 2026 zurueck (Commit
-`8b7e9b8`). Das entfaellt mit dem ersten Merge, der die neue Fassung
-mitnimmt: beide Dateien (`recht/Seite.tsx`, `lib/nutzungsbedingungen.ts`) vom
-Arbeitszweig nehmen; danach sind die Zweige gleich.
+`8b7e9b8`). Seit dem Livegang dieses Tages sind die Zweige auch in
+`recht/Seite.tsx` und `lib/nutzungsbedingungen.ts` gleich — `live` ist wieder
+schlicht der freigegebene Stand des Arbeitszweigs.
 
 ## Rechtlicher Hinweis
 
