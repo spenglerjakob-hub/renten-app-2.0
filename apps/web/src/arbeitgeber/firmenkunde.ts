@@ -3,7 +3,7 @@ import type { FirmenAngebot } from '@renten/schema';
 /**
  * DER FIRMENKUNDE AUF DEN ARBEITGEBER-SEITEN — die reinen Teile.
  *
- * Zuschuss-, Festbetrag-, Matching-Modell und bKV rechnen fuer einen
+ * Zuschuss-, Festbetrag-, individuelles Modell und bKV rechnen fuer einen
  * Arbeitgeber. Wer das ist, waehlt der Berater aus seinen Firmen der
  * Mitarbeiterberatung (oder legt ihn neu an): Name und Logo stehen dann im
  * Kopf der Seite und im Ausdruck, und was das Angebot der Firma ueber das

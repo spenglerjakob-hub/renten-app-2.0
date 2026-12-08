@@ -577,7 +577,7 @@ export function Seite() {
               <span className="text-ui-schiefer">Betriebsrente für Ihre Mitarbeiter:</span>
               <a href="/zuschussmodell" className={LINK}>Zuschussmodell <ArrowRight className="h-3.5 w-3.5" aria-hidden /></a>
               <a href="/festbetrag" className={LINK}>Festbetrag <ArrowRight className="h-3.5 w-3.5" aria-hidden /></a>
-              <a href="/arbeitgeber" className={LINK}>Matching-Modell <ArrowRight className="h-3.5 w-3.5" aria-hidden /></a>
+              <a href="/individuelles-modell" className={LINK}>Individuelles Modell <ArrowRight className="h-3.5 w-3.5" aria-hidden /></a>
             </p>
 
             <button type="button" onClick={() => window.print()} className={`${KNOPF} print:hidden`}>

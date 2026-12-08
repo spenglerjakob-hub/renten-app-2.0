@@ -5,6 +5,7 @@ import { useAuth } from './store/auth';
 import { aboAktiv, deckt, useZugang, wirksam, type Zugang } from './store/zugang';
 import { supabase, supabaseKonfiguriert } from './lib/supabase';
 import { hatZugestimmt } from './lib/nutzungsbedingungen';
+import { altdatenEntfernen } from './lib/altdaten';
 import {
   agenturEinladungAusAdresse, einladungAusAdresse, fruehstartAusAdresse, offeneAgenturEinladung, offeneEinladung, offenerFruehstart,
 } from './lib/einladung';
@@ -58,6 +59,8 @@ export function Zugangsschranke({ children, bereich }: { children: ReactNode; be
   const zuruecksetzen = useZugang((s) => s.zuruecksetzen);
 
   useEffect(() => { void initialisieren(); }, [initialisieren]);
+  // Reste entfernter Seiten vom Geraet nehmen (die Belegschaft des frueheren Betriebs-Checks).
+  useEffect(() => { altdatenEntfernen(); }, []);
 
   // Persoenliche Links — Einladung ins Buero, Early Adopter: merken,
   // eingeloest wird nach der Anmeldung.

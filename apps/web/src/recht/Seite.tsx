@@ -33,7 +33,7 @@ import { BETREIBER } from './betreiber';
  * lib/nutzungsbedingungen.ts hochsetzen, damit jedes Konto neu zustimmt.
  */
 /** Stand der Datenschutzerklaerung — mit jeder inhaltlichen Aenderung hochsetzen. */
-const STAND = '7. Dezember 2026';
+const STAND = '8. Dezember 2026';
 
 const WIE_LIVE = import.meta.env.VITE_UMGEBUNG === 'live'
   || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('ansicht') === 'live');
@@ -504,8 +504,8 @@ function Datenschutz() {
 
       <H2>13. Weitere Seiten</H2>
       <P>
-        Die Seite zum Altersvorsorgedepot und die Arbeitgeber-Seiten (Zuschuss-, Festbetrag-, Matching- und individuelles
-        Modell, Betriebs-Check, betriebliche Krankenversicherung) rechnen ausschließlich in Ihrem Browser. Gespeichert wird dort nur, was Sie
+        Die Seite zum Altersvorsorgedepot und die Arbeitgeber-Seiten (Zuschuss-, Festbetrag- und individuelles
+        Modell, betriebliche Krankenversicherung) rechnen ausschließlich in Ihrem Browser. Gespeichert wird dort nur, was Sie
         selbst in Ihr Konto legen: eine Firma, die Sie auf einer Arbeitgeber-Seite anlegen oder deren Logo Sie dort
         ergänzen, und ein Modell, das Sie mit „Für die Mitarbeiter-Beratung übernehmen“ übernehmen (Abschnitt 7).
         Für welche Firma Sie gerade rechnen, merkt sich nur der geöffnete Tab Ihres Browsers, bis Sie ihn schließen.
@@ -519,16 +519,6 @@ function Datenschutz() {
         die Seite keinen Empfänger. Als Berater gilt für Sie: Zu Ihrem Konto speichern wir für den Link einen
         zufälligen Code. Wer den Link kennt, kann darüber Ihren Namen und Ihre E-Mail-Adresse aus „Ihr Auftritt im
         Gutachten“ abrufen — fehlt dort die Adresse, die Ihres Kontos. Der Code wird mit dem Konto gelöscht.
-      </P>
-      <P>
-        Der Betriebs-Check rechnet mit der Belegschaft eines Betriebs als Gehaltsgruppen: Bezeichnung, Anzahl und
-        Jahresgehalt. Diese Angaben bleiben im Speicher Ihres Browsers auf Ihrem Gerät, getrennt je Firma, bis Sie
-        sie dort mit „Hier löschen“ entfernen oder die Daten Ihres Browsers löschen; in Ihr Konto und an uns werden
-        sie nicht übertragen. Eine eingefügte Lohnliste wird nur im Browser gelesen: Namen und Personalnummern
-        werden nicht übernommen, einzelne Gehälter auf volle 1.000 € gerundet und zu Gruppen zusammengefasst. Bei
-        kleinen Gruppen kann ein Gehalt trotzdem einer Person zuzuordnen sein — ob Sie die Angaben verwenden dürfen,
-        klären Sie mit dem Arbeitgeber.<Pruefen>Einordnung der Gehaltsgruppen als personenbezogene Daten und Hinweis
-        rechtlich prüfen lassen.</Pruefen>
       </P>
 
       <H2>14. Empfänger und Auftragsverarbeiter</H2>

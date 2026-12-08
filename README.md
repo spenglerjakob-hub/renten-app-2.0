@@ -248,6 +248,26 @@ selbst ein. Den eigenen Link gibt es in der Seitenleiste des Rechners unter
 oder Adresse aendern — gedruckte QR-Codes gelten weiter. Bis Dezember 2026
 ging jede Anfrage an eine fest eingetragene Adresse.
 
+## Entfernte Seiten
+
+**Matching-Modell (`/arbeitgeber`) und Betriebs-Check (`/betriebs-check`)** gibt
+es seit Dezember 2026 nicht mehr — zu wenig genutzt. Die alten Adressen leiten
+zum Zuschussmodell um (`.htaccess`, vor der Regel fuer vorhandene Dateien; der
+Deploy-Lauf prueft das). Was geblieben ist:
+
+- Die Mitarbeiterberatung kennt das Matching weiter als Modell einer Firma
+  („Angebot der Firma"); der Rechenkern dafuer (`analyse/matching-modell.ts`,
+  `analyse/bav-mitarbeiter.ts`) ist unveraendert.
+- `apps/web/src/arbeitgeber/` haelt nur noch, was die Arbeitgeber-Seiten
+  teilen (`bausteine.tsx`, der Firmenkunde).
+- Der Betriebs-Check legte die Belegschaft eines Betriebs im `localStorage` ab.
+  `lib/altdaten.ts` loescht diesen Rest beim naechsten Besuch einer Seite
+  hinter der Anmeldung.
+
+Der Rechenkern des Betriebs-Checks (`analyse/betriebs-check.ts`, mit dem
+Einlesen von Lohnlisten) und beide Seiten stehen in der Historie des Repos, im
+Stand vor diesem Commit.
+
 ## Feedback mit Anhang
 
 „Feedback geben" (`features/Rueckmeldung.tsx`) schickt Bewertung und Text an

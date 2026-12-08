@@ -82,10 +82,7 @@ jobs:
           test -f apps/web/dist/vorsorge-check.html || { echo "Vorsorge-Check fehlt"; exit 1; }
           awk '/vorsorge-check\.html/ { a=NR } /RewriteRule \. \/index\.html/ { b=NR } END { exit !(a && b && a < b) }' apps/web/dist/.htaccess \
             || { echo "Umschreibungsregel fuer /vorsorge-check fehlt oder steht hinter dem Auffangmuster"; exit 1; }
-          # Und fuer die Arbeitgeber-Seite.
-          test -f apps/web/dist/arbeitgeber.html || { echo "Arbeitgeber-Seite fehlt"; exit 1; }
-          awk '/arbeitgeber\.html/ { a=NR } /RewriteRule \. \/index\.html/ { b=NR } END { exit !(a && b && a < b) }' apps/web/dist/.htaccess \
-            || { echo "Umschreibungsregel fuer /arbeitgeber fehlt oder steht hinter dem Auffangmuster"; exit 1; }
+          # Und fuer die Arbeitgeber-Seiten.
           test -f apps/web/dist/zuschussmodell.html || { echo "Zuschussmodell fehlt"; exit 1; }
           awk '/zuschussmodell\.html/ { a=NR } /RewriteRule \. \/index\.html/ { b=NR } END { exit !(a && b && a < b) }' apps/web/dist/.htaccess \
             || { echo "Umschreibungsregel fuer /zuschussmodell fehlt oder steht hinter dem Auffangmuster"; exit 1; }
@@ -95,9 +92,14 @@ jobs:
           test -f apps/web/dist/individuelles-modell.html || { echo "Individuelles Modell fehlt"; exit 1; }
           awk '/individuelles-modell\.html/ { a=NR } /RewriteRule \. \/index\.html/ { b=NR } END { exit !(a && b && a < b) }' apps/web/dist/.htaccess \
             || { echo "Umschreibungsregel fuer /individuelles-modell fehlt oder steht hinter dem Auffangmuster"; exit 1; }
-          test -f apps/web/dist/betriebs-check.html || { echo "Betriebs-Check fehlt"; exit 1; }
-          awk '/betriebs-check\.html/ { a=NR } /RewriteRule \. \/index\.html/ { b=NR } END { exit !(a && b && a < b) }' apps/web/dist/.htaccess \
-            || { echo "Umschreibungsregel fuer /betriebs-check fehlt oder steht hinter dem Auffangmuster"; exit 1; }
+          # Matching-Modell und Betriebs-Check sind entfernt (Dezember 2026): keine
+          # Seite mehr im Build, und die alten Adressen leiten zum Zuschussmodell —
+          # VOR der Regel fuer vorhandene Dateien, falls eine alte HTML-Datei liegen bleibt.
+          for alt in arbeitgeber betriebs-check; do
+            test ! -e "apps/web/dist/$alt.html" || { echo "Entfernte Seite $alt.html steht noch im Build"; exit 1; }
+          done
+          awk 'index($0, "RewriteRule ^(arbeitgeber|betriebs-check)") { a=NR } index($0, "RewriteCond %{REQUEST_FILENAME} -f") { if (!b) b=NR } END { exit !(a && b && a < b) }' apps/web/dist/.htaccess \
+            || { echo "Umleitung fuer /arbeitgeber und /betriebs-check fehlt oder steht hinter der Regel fuer vorhandene Dateien"; exit 1; }
           test -f apps/web/dist/bkv.html || { echo "bKV-Seite fehlt"; exit 1; }
           awk '/bkv\.html/ { a=NR } /RewriteRule \. \/index\.html/ { b=NR } END { exit !(a && b && a < b) }' apps/web/dist/.htaccess \
             || { echo "Umschreibungsregel fuer /bkv fehlt oder steht hinter dem Auffangmuster"; exit 1; }

@@ -61,13 +61,10 @@ export default defineConfig({
         index: resolve(hier, 'index.html'),
         altersvorsorgedepot: resolve(hier, 'altersvorsorgedepot.html'),
         check: resolve(hier, 'vorsorge-check.html'),
-        arbeitgeber: resolve(hier, 'arbeitgeber.html'),
         zuschuss: resolve(hier, 'zuschussmodell.html'),
         festbetrag: resolve(hier, 'festbetrag.html'),
         // Das individuelle Modell: Stufen fester Zuschuesse und ein Anteil der Umwandlung, frei kombiniert.
         individuell: resolve(hier, 'individuelles-modell.html'),
-        // Der Betriebs-Check — ein Arbeitgebermodell fuer die ganze Belegschaft.
-        betriebsCheck: resolve(hier, 'betriebs-check.html'),
         bkv: resolve(hier, 'bkv.html'),
         impressum: resolve(hier, 'impressum.html'),
         datenschutz: resolve(hier, 'datenschutz.html'),

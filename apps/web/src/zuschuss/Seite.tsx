@@ -18,7 +18,7 @@ import { FirmenkundeWahl, firmenWerteSetzer, useFirmenkunde } from '../arbeitgeb
 /**
  * Arbeitgeber-Seite „Zuschussmodell".
  *
- * Die einfache Schwester des Matching-Modells: Der Arbeitgeber gibt einen
+ * Das einfachste Arbeitgebermodell: Der Arbeitgeber gibt einen
  * festen Anteil der Entgeltumwandlung dazu (Vorgabe 50 %, hoechstens 100 EUR),
  * alles fliesst in EINE Direktversicherung. Keine Unterstuetzungskasse, kein
  * PSV, der Mitarbeiter nimmt den Vertrag beim Wechsel mit.
