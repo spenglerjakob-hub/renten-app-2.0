@@ -4,7 +4,7 @@ import type { Szenario, Vertrag } from '../model.js';
 import { zusatzsteuer } from '../tax/haushalt.js';
 import { riesterZulagen, riesterZulagenkuerzung } from '../products/bav.js';
 import { avdZulagen, avdSteuervorteil } from '../products/altersvorsorgedepot.js';
-import { kennzahlen } from './kennzahlen.js';
+import { kennzahlen, type Kennzahlen } from './kennzahlen.js';
 import { euroText } from '../util/text.js';
 import { anrede, type Ansprache } from './ansprache.js';
 
@@ -72,6 +72,30 @@ export interface TuevAnnahmen {
    * Rentenbeginn gezahlt — wie bisher.
    */
   beitragBis?: { jahr: number; monat: number };
+  /**
+   * STICHTAG „heute" (Jahr und Monat 1–12): Bis einschliesslich dieses Monats
+   * gelten Beitraege als bezahlt. Er teilt die Zahlungsreihe in „bisher" und
+   * „kuenftig" (`TuevErgebnis.teilung`) und ist der Bezug fuer
+   * `anfangsbeitragMonat`. An den uebrigen Zahlen aendert er allein nichts.
+   */
+  stand?: { jahr: number; monat: number };
+  /**
+   * DYNAMISCHER VERTRAG: der Beitrag zu Beginn (genauer: zu Beginn des
+   * laufenden Beitrags, nach der letzten frueheren Stufe). Nur mit `stand`.
+   *
+   * `beitragMonat` ist dann der Beitrag im Jahr des Stichtags; in den Jahren
+   * davor steigt er gleichmaessig von diesem Anfangswert dorthin, und
+   * `dynamik` gilt erst fuer die Jahre NACH dem Stichtag. Der
+   * Arbeitgeberanteil waechst im selben Verhaeltnis mit.
+   *
+   * Der Grund: Ohne die Angabe gilt `beitragMonat` ab Beginn und die Dynamik
+   * von dort bis zur Rente. Ein Vertrag, der 2017 mit 123 EUR begann und
+   * heute bei 183 EUR liegt, liess sich so nur falsch erfassen — entweder
+   * mit zu hohen Beitraegen der Vergangenheit oder mit Erhoehungen der
+   * Zukunft, die in der Rente des Versicherers gar nicht stecken (dessen
+   * Hochrechnung gilt fuer den heutigen Beitrag).
+   */
+  anfangsbeitragMonat?: number;
   /** Angenommene Lebenserwartung — bestimmt die Dauer der Auszahlphase */
   lebenserwartung: number;
   /**
@@ -261,6 +285,36 @@ export interface TuevErgebnis {
   /** true, wenn die Riester-Zulagen wegen zu geringem Eigenbeitrag gekuerzt werden */
   zulagenGekuerzt: boolean;
   hinweise: string[];
+  /** Die Zahlungsreihe am Stichtag geteilt — nur mit `TuevAnnahmen.stand` */
+  teilung?: TuevTeilung;
+}
+
+/** Ein Abschnitt der Einzahlphase: was bis zum Stichtag floss oder was noch fliesst. */
+export interface TuevAbschnitt {
+  /** Monate mit Beitrag in diesem Abschnitt */
+  monate: number;
+  /** Summe der Beitraege, wie sie in den Vertrag fliessen (bei der bAV mit Arbeitgeberanteil) */
+  beitragSumme: number;
+  /** Eigener Netto-Aufwand: nach Steuer, Sozialabgaben, Zulagen und Arbeitgeberanteil */
+  aufwandSumme: number;
+  /**
+   * Der Netto-Aufwand je Jahr, in DERSELBEN Laenge wie die ganze Einzahlphase
+   * (Jahre ohne Zahlung mit 0). So bleibt der Abstand zur Auszahlung
+   * erhalten, und die Rendite eines Abschnitts rechnet mit der richtigen Zeit.
+   */
+  einzahlungenJeJahr: number[];
+}
+
+export interface TuevTeilung {
+  bisher: TuevAbschnitt;
+  kuenftig: TuevAbschnitt;
+  /** Durchschnittlicher Beitrag je bezahltem Monat; 0 ohne bezahlten Monat */
+  beitragSchnittMonat: number;
+  /**
+   * Die Steigerung je Jahr, die aus Anfangs- und heutigem Beitrag folgt —
+   * nur mit `anfangsbeitragMonat`, sonst null.
+   */
+  dynamikBisher: number | null;
 }
 
 /**
@@ -591,10 +645,47 @@ export function vertragsTuev(
   const laufendMonat = Math.max(0, a.beitragMonat);
   const laufendAg = Math.max(0, a.agZuschussMonat);
 
+  /*
+    DER STICHTAG. Bis einschliesslich dieses Monats ist bezahlt; alles danach
+    ist Zukunft. Ohne ihn gibt es keine Teilung.
+  */
+  const standIndex = a.stand
+    ? a.stand.jahr * 12 + Math.min(12, Math.max(1, Math.round(a.stand.monat))) - 1
+    : null;
+
+  /*
+    DYNAMISCHER VERTRAG MIT ANFANGSBEITRAG. Der laufende Beitrag ist dann der
+    im Jahr des Stichtags. Davor steigt er geometrisch vom Anfangsbeitrag
+    (im Jahr, in dem der laufende Beitrag beginnt) dorthin — jedes Jahr um
+    denselben Satz, so wie eine vereinbarte Dynamik wirkt. Die Dynamik der
+    Annahmen gilt erst ab dem Jahr danach.
+
+    Beginnt der laufende Beitrag erst im Jahr des Stichtags oder spaeter, gibt
+    es nichts dazwischen: Dann rechnet der TUEV wie ohne die Angabe.
+  */
+  const startJahr = Math.floor(laufendAb / 12);
+  const standJahr = a.stand?.jahr ?? null;
+  const anfangMonat = Math.max(0, a.anfangsbeitragMonat ?? 0);
+  const mitAnfang = standJahr !== null && anfangMonat > 0 && laufendMonat > 0 && standJahr > startJahr;
+  const dynamikBisher = mitAnfang
+    ? Math.pow(laufendMonat / anfangMonat, 1 / (standJahr - startJahr)) - 1
+    : null;
+  /** Der Faktor auf den laufenden Beitrag in einem Jahr — nur fuer den Weg mit Anfangsbeitrag. */
+  const faktorMitAnfang = (jahr: number): number => (
+    jahr >= standJahr!
+      ? Math.pow(1 + a.dynamik, jahr - standJahr!)
+      : Math.pow(1 + dynamikBisher!, Math.max(jahr, startJahr) - standJahr!)
+  );
+
   // Die Momentaufnahme kommt aus dem Ankerjahr; liegt es hinter dem
-  // Rentenbeginn, aus dem letzten Beitragsjahr.
-  const ankerT = ankerJahr - a.beginnJahr;
+  // Rentenbeginn, aus dem letzten Beitragsjahr. Mit Anfangsbeitrag ist sie
+  // das Jahr des Stichtags: was der Vertrag HEUTE kostet.
+  const ankerT = (mitAnfang ? standJahr! : ankerJahr) - a.beginnJahr;
   const momentT = ankerT >= 0 && ankerT < jahreEinzahlung ? ankerT : jahreEinzahlung - 1;
+
+  const abschnitt = (): TuevAbschnitt => ({ monate: 0, beitragSumme: 0, aufwandSumme: 0, einzahlungenJeJahr: [] });
+  const bisher = abschnitt();
+  const kuenftig = abschnitt();
 
   let beitragMonat = 0, agZuschussMonat = 0, zulageMonat = 0;
   let zulageDetail: TuevZulageDetail | undefined;
@@ -609,18 +700,26 @@ export function vertragsTuev(
     let aufwandJahr: number;
     let zulageJahr = 0, steuerJahr = 0, svJahr = 0;
 
-    // Die zwoelf Monate dieses Jahres, nach Stufe gezaehlt.
+    const faktor = mitAnfang ? faktorMitAnfang(jahr) : dynamikFaktor;
+
+    // Die zwoelf Monate dieses Jahres, nach Stufe gezaehlt — und wie viel
+    // davon bis zum Stichtag schon bezahlt ist.
     let monate = 0, monateLaufend = 0, beitragStufen = 0, agStufen = 0;
+    let monateBezahlt = 0, beitragBezahlt = 0;
     for (let m = 0; m < 12; m++) {
       const index = jahr * 12 + m;
       if (index < beginnIndex || index > endeIndex) continue;
       monate++;
       const st = stufen.find((x) => index <= x.ende);
       if (st) { beitragStufen += st.beitrag; agStufen += st.ag; } else monateLaufend++;
+      if (standIndex !== null && index <= standIndex) {
+        monateBezahlt++;
+        beitragBezahlt += st ? st.beitrag : laufendMonat * faktor;
+      }
     }
     monateEinzahlung += monate;
-    const beitragJahr = beitragStufen + laufendMonat * monateLaufend * dynamikFaktor;
-    const agSumme = agStufen + laufendAg * monateLaufend * dynamikFaktor;
+    const beitragJahr = beitragStufen + laufendMonat * monateLaufend * faktor;
+    const agSumme = agStufen + laufendAg * monateLaufend * faktor;
     // Mehr als der Beitrag kann der Arbeitgeber nicht tragen.
     const agJahr = v.typ.startsWith('bav') ? Math.min(beitragJahr, agSumme) : 0;
     const moment = t === momentT;
@@ -891,6 +990,24 @@ export function vertragsTuev(
 
     einzahlungenJeJahr.push(aufwandJahr);
     summeEinzahlung += aufwandJahr;
+
+    /*
+      DIE TEILUNG AM STICHTAG. Der Netto-Aufwand eines Jahres ist eine
+      Jahresgroesse (Steuer, Zulagen, Deckel); im Jahr des Stichtags geht er
+      nach dem Anteil der Beitraege auf, die schon geflossen sind.
+    */
+    if (standIndex !== null) {
+      const anteil = beitragJahr > 0 ? Math.min(1, beitragBezahlt / beitragJahr) : (monate > 0 ? monateBezahlt / monate : 0);
+      bisher.monate += monateBezahlt;
+      bisher.beitragSumme += beitragBezahlt;
+      bisher.aufwandSumme += aufwandJahr * anteil;
+      bisher.einzahlungenJeJahr.push(aufwandJahr * anteil);
+      kuenftig.monate += monate - monateBezahlt;
+      kuenftig.beitragSumme += beitragJahr - beitragBezahlt;
+      kuenftig.aufwandSumme += aufwandJahr * (1 - anteil);
+      kuenftig.einzahlungenJeJahr.push(aufwandJahr * (1 - anteil));
+    }
+
     if (jahr >= ankerJahr) dynamikFaktor *= 1 + a.dynamik;
   }
 
@@ -947,6 +1064,50 @@ export function vertragsTuev(
     echterGewinn: kz.echterGewinn,
     zulagenGekuerzt,
     hinweise,
+    ...(standIndex !== null ? {
+      teilung: {
+        bisher,
+        kuenftig,
+        beitragSchnittMonat: bisher.monate > 0 ? bisher.beitragSumme / bisher.monate : 0,
+        dynamikBisher,
+      },
+    } : {}),
+  };
+}
+
+/**
+ * BISHER UND KUENFTIG GETRENNT BEWERTET — die Frage hinter „weiterzahlen oder
+ * beitragsfrei stellen?".
+ *
+ * Dazu braucht es die eine Angabe, die nur der Versicherer kennt: was der
+ * Vertrag leistet, wenn ab dem Stichtag kein Beitrag mehr fliesst (die
+ * beitragsfreie Rente der Standmitteilung, hier schon netto).
+ *
+ *   bisher:   das bis heute Eingezahlte gegen die beitragsfreie Leistung —
+ *             was das schon gezahlte Geld bringt, gleich wie es weitergeht.
+ *   kuenftig: was noch eingezahlt wird gegen das, was der Vertrag dadurch
+ *             MEHR leistet (volle Leistung minus beitragsfreie). Das ist die
+ *             Zahl, an der sich ein anderer Vertrag messen muss.
+ *
+ * Null ohne Stichtag — dann ist die Reihe nicht geteilt.
+ */
+export function tuevTeilKennzahlen(
+  r: TuevErgebnis,
+  beitragsfrei: { nettoRenteMonat: number; nettoKapital: number },
+): { bisher: Kennzahlen; kuenftig: Kennzahlen } | null {
+  if (!r.teilung) return null;
+  const istKapital = r.nettoKapital > 0;
+  const freiRente = istKapital ? 0 : Math.min(r.nettoRenteMonat, Math.max(0, beitragsfrei.nettoRenteMonat));
+  const freiKapital = istKapital ? Math.min(r.nettoKapital, Math.max(0, beitragsfrei.nettoKapital)) : 0;
+  const reihe = (einzahlungenJeJahr: number[], renteMonat: number, kapital: number) => kennzahlen({
+    einzahlungenJeJahr,
+    auszahlungJeJahr: renteMonat * 12,
+    jahreAuszahlung: istKapital ? 0 : r.jahreAuszahlung,
+    kapitalEinmalig: kapital,
+  });
+  return {
+    bisher: reihe(r.teilung.bisher.einzahlungenJeJahr, freiRente, freiKapital),
+    kuenftig: reihe(r.teilung.kuenftig.einzahlungenJeJahr, r.nettoRenteMonat - freiRente, r.nettoKapital - freiKapital),
   };
 }
 

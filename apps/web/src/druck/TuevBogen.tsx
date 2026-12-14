@@ -2,6 +2,10 @@ import {
   belastungsTreppe, laufendeZulageJahr, laufzeitText, ohneEigenaufwand, beiKind, kindName, desKindes, jahreText,
   type TuevPosition,
 } from '../features/tuev-berechnung';
+import {
+  BISHER_KUENFTIG_KOPF, WECHSEL_KOPF, WECHSEL_VORBEHALT, bisherKuenftigSatz, bisherKuenftigZeilen,
+  neuerVertragName, wechselUrteil, wechselZeilen, type VergleichsZeile,
+} from '../features/tuev-wechsel-texte';
 import { parseDatum } from '@renten/engine';
 import { euro, euroGenau, prozent } from '../components/Feld';
 import { typText, vertragsBezeichnung, kinderpoliceText, monatJahr } from '../features/vertragsarten';
@@ -58,6 +62,20 @@ export function TuevBogen({
   const ohne = ohneEigenaufwand(r);
   const hebel = (x: number) => (ohne ? '—'
     : `${x.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`);
+  const teilung = r.teilung;
+  // Dynamischer Vertrag mit Anfangsbeitrag — die Steigerung bisher steht nur dann im Ergebnis.
+  const mitAnfang = !kind && teilung?.dynamikBisher != null;
+  /** Die Zeilen einer Gegenueberstellung; die bessere Seite der betonten Zeile steht fett. */
+  const gegenueber = (zeilen: readonly VergleichsZeile[]) => zeilen.map((z) => (
+    <Zeile
+      key={z.text}
+      zellen={[
+        z.text,
+        z.stark === 'links' ? <strong>{z.links}</strong> : z.links,
+        z.stark === 'rechts' ? <strong>{z.rechts}</strong> : z.rechts,
+      ]}
+    />
+  ));
 
   return (
     <Seite
@@ -102,9 +120,19 @@ export function TuevBogen({
             wert={`${vp.vorname.trim() || 'Kind'}${vp.geburtsdatum.trim() ? `, geboren ${vp.geburtsdatum.trim()}` : ', Geburtsdatum fehlt'}`}
           />
         )}
-        <Angabe feld="Beitrag im Monat" wert={euroGenau(r.beitragMonat)} />
-        {t && t.dynamik !== 0 && (
-          <Angabe feld="Beitragsdynamik" wert={`${prozent(t.dynamik)} pro Jahr`} />
+        <Angabe feld={mitAnfang ? 'Beitrag im Monat heute' : 'Beitrag im Monat'} wert={euroGenau(r.beitragMonat)} />
+        {/* Dynamischer Vertrag: Der Beitrag stieg vom Anfangswert auf den heutigen; die Dynamik gilt nur noch kuenftig. */}
+        {mitAnfang && t && (
+          <Angabe
+            feld="Beitrag zu Beginn"
+            wert={`${euroGenau(t.anfangsbeitragMonat ?? 0)}${teilung?.dynamikBisher != null ? ` — seither ${prozent(teilung.dynamikBisher)} im Jahr` : ''}`}
+          />
+        )}
+        {t && (t.dynamik !== 0 || mitAnfang) && (
+          <Angabe
+            feld={mitAnfang ? 'Beitragsdynamik künftig' : 'Beitragsdynamik'}
+            wert={t.dynamik === 0 ? 'keine — der Beitrag bleibt' : `${prozent(t.dynamik)} pro Jahr`}
+          />
         )}
         {r.agZuschussMonat > 0 && (
           <Angabe feld="Arbeitgeberzuschuss" wert={`${euroGenau(r.agZuschussMonat)} im Monat`} />
@@ -132,6 +160,19 @@ export function TuevBogen({
           />
         ))}
         <Angabe feld="Einzahlungsdauer" wert={laufzeitText(r.monateEinzahlung)} />
+        {/* Laeuft der Vertrag schon: was bis heute geflossen ist, und was er beitragsfrei leistet. */}
+        {!kind && teilung && teilung.bisher.monate > 0 && (
+          <Angabe
+            feld={`Bisher eingezahlt (${laufzeitText(teilung.bisher.monate)})`}
+            wert={`${euro(teilung.bisher.beitragSumme)} — im Schnitt ${euroGenau(teilung.beitragSchnittMonat)}`}
+          />
+        )}
+        {position.beitragsfrei && (
+          <Angabe
+            feld={position.beitragsfrei.art === 'kapital' ? 'Beitragsfreies Kapital laut Versicherer' : 'Beitragsfreie Rente laut Versicherer'}
+            wert={`${euro(position.beitragsfrei.brutto)}${position.beitragsfrei.art === 'kapital' ? '' : ' im Monat'} (brutto)`}
+          />
+        )}
         {kind && kind.ruhezeitJahre > 0 && (
           <Angabe feld="Danach ohne Beitrag" wert={jahreText(kind.ruhezeitJahre)} />
         )}
@@ -279,6 +320,32 @@ export function TuevBogen({
           />
         )}
       </Zweispaltig>
+
+      {/*
+        EIN LAUFENDER VERTRAG: das bisher Gezahlte und das Kuenftige getrennt
+        bewertet, und — so erfasst — die Weiterzahlung gegen einen neuen
+        Vertrag. Dieselben Zeilen und Saetze wie am Bildschirm
+        (`features/tuev-wechsel-texte.ts`).
+      */}
+      {position.beitragsfrei && (
+        <div className="mt-5 break-inside-avoid">
+          <Untertitel>Bisher und künftig — getrennt bewertet</Untertitel>
+          <Tabelle kopf={['', ...BISHER_KUENFTIG_KOPF]} spalten={[46, 27, 27]}>
+            {gegenueber(bisherKuenftigZeilen(position))}
+          </Tabelle>
+          <Text>{bisherKuenftigSatz(position)}</Text>
+        </div>
+      )}
+      {position.beitragsfrei && position.wechsel && (
+        <div className="mt-5 break-inside-avoid">
+          <Untertitel>Weiterzahlen oder neu abschließen — {neuerVertragName(position)}</Untertitel>
+          <Tabelle kopf={['', ...WECHSEL_KOPF]} spalten={[46, 27, 27]}>
+            {gegenueber(wechselZeilen(position))}
+          </Tabelle>
+          <Text><strong>Ergebnis:</strong> {wechselUrteil(position)}</Text>
+          <Text>{WECHSEL_VORBEHALT}</Text>
+        </div>
+      )}
 
       {/*
         BEIDE WEGE NEBENEINANDER, sobald am Vertrag beide Betraege stehen.

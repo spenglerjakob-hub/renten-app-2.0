@@ -1,9 +1,9 @@
 import {
-  vertragsTuev, renteOderKapital, erwerbsBasisHeute, parameterFuer, parseDatum, pkvImJahr,
+  vertragsTuev, renteOderKapital, tuevTeilKennzahlen, erwerbsBasisHeute, parameterFuer, parseDatum, pkvImJahr,
   versorgungsluecke, projiziere, kenntKapitalwahl, nurPerson, grenzsteuersatz, grenzLohnsteuersatz, SV_FREI_QUOTE, euroText,
   kinderpoliceAuszahlung, kinderRentenbeginn, beitragBisVorschlag, istKinderpolice,
   type Steuerklasse, type Jahreszeile, type TuevErgebnis, type RenteOderKapital, type Vertrag,
-  type TuevAnnahmen, type VersichertePerson, type Datum,
+  type TuevAnnahmen, type VersichertePerson, type Datum, type Kennzahlen,
   type ProjektionsErgebnis, type Szenario, type TuevKontext,
   type LegalParameters, type FoerderKontext, type ErwerbsPersonHeute, type BavVorbelegung, type LoesungsOptionen,
 } from '@renten/engine';
@@ -47,7 +47,81 @@ export interface TuevPosition {
    * dann die DES KINDES.
    */
   kind?: KinderpoliceAngaben;
+  /**
+   * BISHER UND KUENFTIG GETRENNT — sobald am Eintrag steht, was der Vertrag
+   * beitragsfrei leistet. Fehlt sonst.
+   */
+  beitragsfrei?: TuevBeitragsfrei;
+  /**
+   * BEITRAGSFREI STELLEN UND NEU ABSCHLIESSEN — der neue Vertrag des
+   * Eintrags, gegen die Weiterzahlung gestellt. Fehlt ohne `beitragsfrei`
+   * oder solange dem neuen Vertrag Beitrag oder Rente fehlen.
+   */
+  wechsel?: TuevWechsel;
 }
+
+/** Der Vertrag, als floesse ab heute kein Beitrag mehr — und was das fuer beide Teile der Zahlungsreihe heisst. */
+export interface TuevBeitragsfrei {
+  /**
+   * Als was die beitragsfreie Leistung eingetragen ist: als Rente, wenn am
+   * Vertrag eine Rente steht, sonst als Kapital. Das ist die ANGABE — gerechnet
+   * wird der Auszahlungsweg, den der Vertrag gewaehlt hat (`istKapital`).
+   */
+  art: 'rente' | 'kapital';
+  /** Die beitragsfreie Leistung, brutto: im Monat (Rente) oder einmalig (Kapital) — hoechstens die volle */
+  brutto: number;
+  /** Netto nach Steuer und Krankenversicherung, aus der Projektion mit dem verkleinerten Vertrag */
+  nettoRenteMonat: number;
+  nettoKapital: number;
+  /** Das bis heute Eingezahlte gegen die beitragsfreie Leistung */
+  bisher: Kennzahlen;
+  /** Was noch eingezahlt wird gegen das, was der Vertrag dadurch MEHR leistet */
+  kuenftig: Kennzahlen;
+  /** Netto-Aufwand im Monat im ersten vollen Jahr nach heute — was die Weiterzahlung kostet */
+  aufwandMonat: number;
+}
+
+type NeuerVertrag = NonNullable<SzenarioParsed['tuev'][number]['neuerVertrag']>;
+
+export interface TuevWechsel {
+  angaben: NeuerVertrag;
+  /** Der neue Vertrag durch den Vertrags-TUEV — neben dem beitragsfreien alten, mit derselben Lebenserwartung */
+  neu: TuevErgebnis;
+  /**
+   * Was im Ruhestand netto im Monat ankommt, je Weg: die volle Rente des
+   * alten Vertrags gegen seine beitragsfreie plus die des neuen. Null, wenn
+   * der alte Vertrag Kapital auszahlt — dann vergleichen sich nur die Summen.
+   */
+  nettoRenteMonat: { weiterzahlen: number; neu: number } | null;
+  /**
+   * Welcher Weg das KUENFTIGE Geld besser verzinst. Gemessen an der
+   * Nettorendite, weil die Beitraege beider Wege verschieden sein koennen;
+   * unter 0,05 Prozentpunkten Abstand gilt es als gleich.
+   */
+  besser: 'weiterzahlen' | 'neu' | 'gleich';
+}
+
+/**
+ * Laesst sich fuer diesen Vertrag eine beitragsfreie Leistung eintragen, und
+ * als was? Nur fuer Vertraege, an denen die Leistung als Betrag steht —
+ * Rente oder Kapital laut Versicherer. Depot und Altersvorsorgedepot rechnen
+ * ihr Kapital selbst; eine Kinderpolice ruht ohnehin nach Plan.
+ */
+export function beitragsfreiArt(v: Vertrag): 'rente' | 'kapital' | null {
+  if (istKinderpolice(v)) return null;
+  if (!['basis', 'bav', 'bavUkasse', 'riester', 'prvRente'].includes(v.typ)) return null;
+  if (v.brutto > 0) return 'rente';
+  return (v.kapitalAlternative ?? 0) > 0 ? 'kapital' : null;
+}
+
+/** Laesst sich der neue Vertrag rechnen? Ein Beitrag (bei der bAV genuegt der Arbeitgeber) und eine Rente. */
+export const neuerVertragRechenbar = (n: NeuerVertrag | undefined): n is NeuerVertrag =>
+  n !== undefined && n.renteMonat > 0 && n.beitragMonat + (n.loesung === 'bav' ? n.agZuschussMonat : 0) > 0;
+
+/** Als welche Loesung ein bestehender Vertrag neu abgeschlossen wuerde — die Vorbelegung des neuen Vertrags. */
+export const loesungWie = (typ: Vertrag['typ']): NeuerVertrag['loesung'] => (
+  typ === 'basis' ? 'basis' : typ.startsWith('bav') ? 'bav' : typ === 'riester' || typ === 'avd' ? 'avd' : 'privat'
+);
 
 /** Was eine Kinderpolice ueber die versicherte Person weiss — fuer Bildschirm und Druck. */
 export interface KinderpoliceAngaben {
@@ -226,9 +300,18 @@ function andererWeg(
   v: Vertrag,
   strategie: Vertrag['strategie'],
 ): { posten: Jahreszeile['posten'][number] | undefined; einmal: ProjektionsErgebnis['kapitalauszahlungen'][number] | undefined } {
+  return mitVertrag(szenario, { ...v, strategie });
+}
+
+/** Die Auszahlseite eines Vertrags, wenn er SO im Szenario stuende — dieselbe Projektion, ein geaenderter Vertrag. */
+function mitVertrag(
+  szenario: SzenarioParsed,
+  ersatz: Vertrag,
+): { posten: Jahreszeile['posten'][number] | undefined; einmal: ProjektionsErgebnis['kapitalauszahlungen'][number] | undefined } {
+  const v = ersatz;
   const klon: Szenario = {
     ...szenario,
-    vertraege: szenario.vertraege.map((x) => (x.id === v.id ? { ...x, strategie } : x)),
+    vertraege: szenario.vertraege.map((x) => (x.id === v.id ? ersatz : x)),
   };
   const e = projiziere(klon);
   const zeile = e.zeilen.find((z) => z.jahr === e.ruhestandsjahr);
@@ -294,10 +377,17 @@ function annahmenAus(
   t: SzenarioParsed['tuev'][number],
   v: Vertrag,
   beitragBis: Datum | null,
+  /**
+   * Der Stichtag „heute" — fuer eigene Vertraege. Die Kinderpolice rechnet
+   * ohne: Sie hat ihren eigenen Plan (Beitraege bis 18, danach Ruhezeit).
+   */
+  stand?: { jahr: number; monat: number },
 ): TuevAnnahmen {
   return {
     beitragMonat: t.beitragMonat,
     dynamik: t.dynamik,
+    ...(stand ? { stand } : {}),
+    ...(stand && (t.anfangsbeitragMonat ?? 0) > 0 ? { anfangsbeitragMonat: t.anfangsbeitragMonat } : {}),
     agZuschussMonat: t.agZuschussMonat,
     kinder: t.kinder,
     beginnJahr: parseDatum(t.beginnDatum)?.jahr ?? t.beginnJahr,
@@ -421,9 +511,12 @@ export function tuevPositionen(
    * braucht sie trotzdem, sonst zeigt er bei genau diesen Vertraegen null.
    */
   kapitalauszahlungen: ProjektionsErgebnis['kapitalauszahlungen'] = [],
+  /** Der Stichtag: bis zu diesem Monat gelten Beitraege als bezahlt (`teilung` im Ergebnis) */
+  heute: Date = new Date(),
 ): TuevPosition[] {
   const basis = tuevBasis(szenario);
-  const jetzt = new Date().getFullYear();
+  const jetzt = heute.getFullYear();
+  const stand = { jahr: jetzt, monat: heute.getMonth() + 1 };
 
   /*
     JE VERTRAG HOECHSTENS EINE PRUEFUNG.
@@ -522,7 +615,7 @@ export function tuevPositionen(
       bruttoKapital: number; steuerKapital: number; kvPvKapital: number; nettoKapital: number;
     }) => vertragsTuev(
       vertrag,
-      annahmenAus(szenario, t, v, parseDatum(t.beitragBis)),
+      annahmenAus(szenario, t, v, parseDatum(t.beitragBis), stand),
       {
         ...stammKontext(szenario, basis, erwerb),
         rentenbeginnJahr,
@@ -588,7 +681,84 @@ export function tuevPositionen(
         : null
     );
 
-    return [{ vertrag: v, ergebnis, vergleich, istKapital, alterBeiRentenbeginn, rentenbeginnJahr, wege }];
+    /*
+      BISHER UND KUENFTIG. Der Vertrag noch einmal durch die Projektion, als
+      floesse ab heute kein Beitrag mehr: Rente und Kapital im Verhaeltnis der
+      beitragsfreien zur vollen Leistung verkleinert. Daraus kommt das Netto
+      der beitragsfreien Leistung — mit denselben Regeln wie das der vollen.
+    */
+    const art = beitragsfreiArt(v);
+    const voll = art === 'rente' ? v.brutto : art === 'kapital' ? (v.kapitalAlternative ?? 0) : 0;
+    let beitragsfrei: TuevBeitragsfrei | undefined;
+    let wechsel: TuevWechsel | undefined;
+    if (art && voll > 0 && (t.beitragsfrei ?? 0) > 0 && ergebnis.teilung) {
+      const anteil = Math.min(1, t.beitragsfrei! / voll);
+      const ruhend: Vertrag = {
+        ...v,
+        brutto: v.brutto * anteil,
+        ...(v.kapitalAlternative !== undefined ? { kapitalAlternative: v.kapitalAlternative * anteil } : {}),
+      };
+      const frei = mitVertrag(szenario, ruhend);
+      const netto = {
+        nettoRenteMonat: istKapital ? 0 : (frei.posten?.nettoJahr ?? 0) / 12,
+        nettoKapital: istKapital ? (frei.einmal?.nettoKapital ?? 0) : 0,
+      };
+      const teile = tuevTeilKennzahlen(ergebnis, netto);
+      if (teile) {
+        // Das erste volle Jahr nach heute; endet die Zahlung vorher, das laufende.
+        const reihe = ergebnis.teilung.kuenftig.einzahlungenJeJahr;
+        const index = jetzt - (parseDatum(t.beginnDatum)?.jahr ?? t.beginnJahr);
+        const aufwandMonat = (reihe[index + 1] ?? 0) > 0
+          ? reihe[index + 1]! / 12
+          : ergebnis.echterAufwandMonat;
+        beitragsfrei = { art, brutto: voll * anteil, ...netto, ...teile, aufwandMonat };
+
+        /*
+          DER NEUE VERTRAG kommt zu einem Szenario, in dem der alte ruht: Er
+          zahlt nur noch die beitragsfreie Leistung und belegt keine
+          Freigrenzen mehr. Gerechnet wird er wie ein Angebot — mit der
+          Lebenserwartung dieses Eintrags, damit beide Wege gleich lang
+          auszahlen.
+        */
+        const n = t.neuerVertrag;
+        if (neuerVertragRechenbar(n)) {
+          const klon: SzenarioParsed = {
+            ...szenario,
+            vertraege: szenario.vertraege.map((x) => (x.id === v.id ? { ...ruhend, monatsbeitrag: 0 } : x)),
+            tuev: szenario.tuev.map((y) => (y.vertragId === v.id ? { ...y, beitragMonat: 0, agZuschussMonat: 0 } : y)),
+            loesungen: {
+              ...szenario.loesungen,
+              lebenserwartung: t.lebenserwartung,
+              angenommen: [],
+              angebote: [{
+                id: `neu-${t.id}`, loesung: n.loesung, name: n.name, inhaber: v.inhaber,
+                beitragMonat: n.beitragMonat, agZuschussMonat: n.loesung === 'bav' ? n.agZuschussMonat : 0,
+                dynamik: n.dynamik, renteMonat: n.renteMonat, kapital: 0, ausVorschlag: false,
+              }],
+            },
+          };
+          const neu = angebotPositionen(klon, heute)[0]?.rente ?? null;
+          if (neu) {
+            const abstand = neu.rendite - teile.kuenftig.rendite;
+            wechsel = {
+              angaben: n,
+              neu,
+              nettoRenteMonat: istKapital ? null : {
+                weiterzahlen: ergebnis.nettoRenteMonat,
+                neu: netto.nettoRenteMonat + neu.nettoRenteMonat,
+              },
+              besser: Math.abs(abstand) < 0.0005 ? 'gleich' : abstand > 0 ? 'neu' : 'weiterzahlen',
+            };
+          }
+        }
+      }
+    }
+
+    return [{
+      vertrag: v, ergebnis, vergleich, istKapital, alterBeiRentenbeginn, rentenbeginnJahr, wege,
+      ...(beitragsfrei ? { beitragsfrei } : {}),
+      ...(wechsel ? { wechsel } : {}),
+    }];
   });
 }
 
@@ -1123,9 +1293,8 @@ export const angebotKenntKapital = (loesung: LoesungsArt) => kenntKapitalwahl(AU
  * mit `strategie: 'kapital'` — dieselben Regeln wie bei einem erfassten
  * Vertrag (`wege` in `tuevPositionen`), keine eigene Steuerrechnung.
  */
-export function angebotPositionen(szenario: SzenarioParsed): AngebotPosition[] {
+export function angebotPositionen(szenario: SzenarioParsed, heute: Date = new Date()): AngebotPosition[] {
   const basis = tuevBasis(szenario);
-  const heute = new Date();
   const jetzt = heute.getFullYear();
   const avdAb = basis.p.avd.abJahr;
   // Einmal OHNE Angebot — die Luecke und das Netto, an denen sich jedes Angebot misst.

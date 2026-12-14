@@ -248,6 +248,35 @@ selbst ein. Den eigenen Link gibt es in der Seitenleiste des Rechners unter
 oder Adresse aendern — gedruckte QR-Codes gelten weiter. Bis Dezember 2026
 ging jede Anfrage an eine fest eingetragene Adresse.
 
+## Vertrags-TUEV: laufende Vertraege
+
+Drei Angaben am Eintrag der Pruefliste (`tuevPositionSchema`), alle freiwillig
+und nur bei einem Vertrag, in den schon eingezahlt wurde:
+
+- **Beitrag zu Beginn** (`anfangsbeitragMonat`) — fuer Vertraege mit Dynamik.
+  Der Beitrag im Feld ist dann der HEUTIGE; von Beginn bis heute steigt er
+  gleichmaessig, und die Beitragsdynamik gilt nur noch fuer die Zukunft. Ohne
+  die Angabe gilt der Beitrag ab Beginn und die Dynamik von dort bis zur Rente
+  — so rechnen gespeicherte Faelle weiter. Der Grund: Die Rente des
+  Versicherers gilt meist fuer den heutigen Beitrag; mit einer Dynamik bis zur
+  Rente stand ihr ein Beitrag gegenueber, der in ihr gar nicht steckt.
+- **Beitragsfreie Rente** (`beitragsfrei`, bei reinen Kapitalvertraegen das
+  beitragsfreie Kapital) — aus der Standmitteilung. Damit teilt der TUEV die
+  Zahlungsreihe am heutigen Tag: das bisher Gezahlte gegen die beitragsfreie
+  Leistung, das Kuenftige gegen das, was der Vertrag dadurch MEHR leistet.
+- **Neuer Vertrag** (`neuerVertrag`) — „beitragsfrei stellen und neu
+  abschliessen": gerechnet wie ein Angebot, aber neben dem RUHENDEN alten
+  Vertrag und mit derselben Lebenserwartung, und gegen die Weiterzahlung
+  gestellt. Welcher Weg besser ist, entscheidet die Nettorendite des
+  kuenftigen Geldes.
+
+Gerechnet wird im Rechenkern (`vertragsTuev` mit `stand` und
+`anfangsbeitragMonat`, `tuevTeilKennzahlen`) und in `tuevPositionen`; die
+Zeilen und Saetze stehen einmal in `features/tuev-wechsel-texte.ts`, fuer
+Bildschirm (`TuevWechsel.tsx`) und Gutachten (`druck/TuevBogen.tsx`). Der
+Vorbehalt unter dem Vergleich (Garantiezins, Rentenfaktor, Abschlusskosten)
+gehoert dazu: Die Rechnung allein entscheidet keinen Wechsel.
+
 ## Entfernte Seiten
 
 **Matching-Modell (`/arbeitgeber`) und Betriebs-Check (`/betriebs-check`)** gibt

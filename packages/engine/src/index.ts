@@ -101,8 +101,9 @@ export {
   kvProfil, kvProfilVon, irgendwerPrivat, type KvProfil,
 } from './social/kv-profil.js';
 export {
-  vertragsTuev, renteOderKapital, svWirkung, SV_FREI_QUOTE, STEUER_FREI_QUOTE,
+  vertragsTuev, renteOderKapital, svWirkung, tuevTeilKennzahlen, SV_FREI_QUOTE, STEUER_FREI_QUOTE,
   type TuevAnnahmen, type TuevBeitragsstufe, type BavVorbelegung, type TuevKontext, type TuevErgebnis, type RenteOderKapital,
+  type TuevTeilung, type TuevAbschnitt,
   type SvKontext, type SvWirkung,
 } from './analyse/vertrags-tuev.js';
 export {

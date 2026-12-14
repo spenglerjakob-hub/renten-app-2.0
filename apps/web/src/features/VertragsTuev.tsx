@@ -18,6 +18,7 @@ import { KinderZeilen, KinderHinweis, JahrWahl, KIND_HOECHSTALTER } from '../com
 import { EINLEITUNG, FELD, Hervor, Kernsatz, Titel } from '../components/stil';
 import { useAnsprache } from '../components/Ansprache';
 import { BLOCK, BLOCK_TITEL, Hinweis, SUMME, WegZeile, ZulagenBlock } from './TuevTeile';
+import { BisherKuenftig, LaufenderVertragFelder, WechselVergleich, laeuftSeitVorjahr } from './TuevWechsel';
 
 /** Ein kleiner Knopf mit Kontur in einem Block („Kind“, „Noch eine Änderung“). */
 const KLEIN_KNOPF = 'inline-flex items-center gap-1 rounded-full border border-ui-zweit-rand bg-ui-karte px-2.5 py-1 text-xs font-medium text-ui-tinte transition-colors hover:bg-ui-hover print:hidden';
@@ -399,6 +400,8 @@ export function VertragsTuev({
             const gut = r.nettoHebel >= 1;
             // Rein arbeitgeberfinanziert: Hebel, Rendite und Amortisation messen am eigenen Aufwand.
             const ohne = ohneEigenaufwand(r);
+            // Dynamischer Vertrag mit Anfangsbeitrag: Der Beitrag im Feld ist dann der heutige.
+            const mitAnfang = !kind && t.anfangsbeitragMonat !== undefined && laeuftSeitVorjahr(t);
             /*
               Die Erklaerungen brauchen das zvE und die Erwerbsart DIESES
               Inhabers — das zvE ist eine Haushaltsgroesse, die Erwerbsart
@@ -442,8 +445,15 @@ export function VertragsTuev({
                     <h4 className="text-sm font-medium text-ui-tinte">
                       1. {e.Dein('e')} Annahmen
                     </h4>
+                    {/*
+                      MIT ANFANGSBEITRAG (dynamischer Vertrag, siehe
+                      `LaufenderVertragFelder` unten) ist der Beitrag hier der
+                      HEUTIGE und die Dynamik gilt nur fuer die Zukunft. Ohne
+                      ihn gilt der Beitrag ab Beginn, die Dynamik von dort an
+                      — das sagt die Hilfe, sobald beides zusammentrifft.
+                    */}
                     <ZahlFeld
-                      label="Beitrag monatlich"
+                      label={mitAnfang ? 'Beitrag heute (monatlich)' : 'Beitrag monatlich'}
                       wert={t.beitragMonat}
                       onChange={(n) => tuevAendern(t.id, { beitragMonat: n })}
                       einheit="€" tausenderpunkte
@@ -452,10 +462,15 @@ export function VertragsTuev({
                         : undefined}
                     />
                     <ProzentFeld
-                      label="Beitragsdynamik p. a."
+                      label={mitAnfang ? 'Beitragsdynamik künftig p. a.' : 'Beitragsdynamik p. a.'}
                       wert={t.dynamik}
                       onChange={(n) => tuevAendern(t.id, { dynamik: n })}
                       max={10}
+                      hilfe={mitAnfang
+                        ? '0 %, wenn die Rente des Versicherers für den heutigen Beitrag gilt — so rechnet die Standmitteilung meist.'
+                        : !kind && laeuftSeitVorjahr(t) && t.dynamik !== 0
+                          ? `Wirkt ab Vertragsbeginn: Der Beitrag oben gilt für ${parseDatum(t.beginnDatum)?.jahr ?? t.beginnJahr} und steigt seither. Ist er der heutige, unten „seit Beginn gestiegen“ einschalten.`
+                          : undefined}
                     />
                     {v.typ.startsWith('bav') && (
                       <>
@@ -500,6 +515,9 @@ export function VertragsTuev({
                         stufen
                       />
                     </div>
+
+                    {/* Laeuft der Vertrag schon: gestiegener Beitrag, beitragsfreie Rente, Vergleich mit einem neuen. */}
+                    <LaufenderVertragFelder t={t} v={v} pos={pos} aendern={(p) => tuevAendern(t.id, p)} />
 
                     {/*
                       KINDERPOLICE: Die Beitraege enden meist lange vor der
@@ -875,6 +893,15 @@ export function VertragsTuev({
                         )}
                       </div>
                     </div>
+
+                    {/*
+                      EIN LAUFENDER VERTRAG: das bisher Gezahlte und das
+                      Kuenftige getrennt, und — so gewuenscht — die
+                      Weiterzahlung gegen einen neuen Vertrag. Beides
+                      erscheint erst mit der beitragsfreien Rente.
+                    */}
+                    <BisherKuenftig pos={pos} />
+                    <WechselVergleich pos={pos} />
 
                     {/*
                       BEIDE WEGE NEBENEINANDER. Frueher standen Rente und
