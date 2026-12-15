@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { beratungDatenSchema, firmenAngebotSchema, type FirmenModellDaten } from '@renten/schema';
 import { beitragsRechnung } from './rechnung';
 import {
-  BETRAG_LEER, angebotPunkte, beratenVon, betragText, erklaerungPunkt, ortUndDatum, umwandlungsWeg, vertragImSatz, verzichtText,
-  type ProtokollPunkt,
+  BETRAG_LEER, VORTEIL_ABGABEN, angebotPunkte, angebotVorteile, beratenVon, betragText, erklaerungPunkt, nettoZeile, ortUndDatum,
+  umwandlungsWeg, vertragImSatz, verzichtText, type ProtokollPunkt, type ProtokollVorteil,
 } from './protokoll-texte';
 
 const nbsp = (s: string) => s.replace(/[  ]/g, ' ');
@@ -219,5 +219,66 @@ describe('Verzicht, Ort und Datum', () => {
     expect(ortUndDatum(' Musterstadt ', '08.12.2026')).toBe('Musterstadt, den 08.12.2026');
     expect(ortUndDatum('', '', new Date('2027-03-01T12:00:00'))).toBe('________________, den ___.___.2027');
     expect(ortUndDatum('Musterstadt', '', new Date('2027-03-01T12:00:00'))).toBe('Musterstadt, den ___.___.2027');
+  });
+});
+
+describe('Die Vorteile für die Kacheln', () => {
+  const kacheln = (v: ProtokollVorteil[]) => v.map((x) => nbsp(`${x.titel} | ${x.wert} | ${x.klein}`));
+
+  it('die Staffel des Musters: je Stufe eine Kachel', () => {
+    expect(kacheln(angebotVorteile(angebot(STAFFEL)))).toEqual([
+      'Zuschuss des Arbeitgebers | 50,00 € | im Monat, ab 50,00 € Umwandlung',
+      'Zuschuss des Arbeitgebers | 70,00 € | im Monat, ab 70,00 € Umwandlung',
+    ]);
+  });
+
+  it('mehr Stufen, als Kacheln Platz haben, werden zu einer', () => {
+    const viele: FirmenModellDaten = { art: 'frei', quote: 0, deckelMonat: 0, stufen: [{ abMonat: 50, betragMonat: 25 }, { abMonat: 70, betragMonat: 30 }, { abMonat: 100, betragMonat: 45 }] };
+    expect(kacheln(angebotVorteile(angebot(viele)))).toEqual(['Zuschuss des Arbeitgebers | bis 45,00 € | im Monat, gestaffelt ab 50,00 € Umwandlung']);
+  });
+
+  it('Anteil und Staffel: zwei Kacheln, der feste Zuschuss heißt „zusätzlich“', () => {
+    const beides: FirmenModellDaten = { art: 'frei', quote: 0.2, deckelMonat: 40, stufen: [{ abMonat: 50, betragMonat: 25 }, { abMonat: 70, betragMonat: 30 }] };
+    expect(kacheln(angebotVorteile(angebot(beides)))).toEqual([
+      'Zuschuss des Arbeitgebers | 20 % | meiner Umwandlung, höchstens 40,00 € im Monat',
+      'Fester Zuschuss zusätzlich | bis 30,00 € | im Monat, gestaffelt ab 50,00 € Umwandlung',
+    ]);
+    const eineStufe: FirmenModellDaten = { art: 'frei', quote: 0.2, deckelMonat: 0, stufen: [{ abMonat: 0, betragMonat: 25 }] };
+    expect(kacheln(angebotVorteile(angebot(eineStufe)))).toEqual([
+      'Zuschuss des Arbeitgebers | 20 % | meiner Umwandlung',
+      'Fester Zuschuss zusätzlich | 25,00 € | im Monat',
+    ]);
+  });
+
+  it('Zuschuss, Festbetrag, gesetzlicher Zuschuss und Matching', () => {
+    expect(kacheln(angebotVorteile(angebot({ art: 'zuschuss', quote: 0.5, deckelMonat: 100 }))))
+      .toEqual(['Zuschuss des Arbeitgebers | 50 % | meiner Umwandlung, höchstens 100,00 € im Monat']);
+    expect(kacheln(angebotVorteile(angebot({ art: 'festbetrag', festbetragMonat: 40, mindestUmwandlungMonat: 60 }))))
+      .toEqual(['Zuschuss des Arbeitgebers | 40,00 € | im Monat, ab 60,00 € Umwandlung']);
+    expect(kacheln(angebotVorteile(angebot({ art: 'frei', quote: 0, deckelMonat: 0, stufen: [] }))))
+      .toEqual(['Gesetzlicher Zuschuss | 15 % | meiner Umwandlung, soweit der Arbeitgeber Sozialabgaben spart']);
+    expect(kacheln(angebotVorteile(angebot({ art: 'matching', weg: 'dv', matchingMonat: 100, zuschussImMatching: false }))))
+      .toEqual(['Beitrag des Arbeitgebers | 100,00 € | im Monat in die Unterstützungskasse, dazu der gesetzliche Zuschuss']);
+    expect(kacheln(angebotVorteile(angebot({ art: 'matching', weg: 'ukasse', matchingMonat: 100, zuschussImMatching: false }))))
+      .toEqual(['Beitrag des Arbeitgebers | 100,00 € | im Monat in die Unterstützungskasse']);
+  });
+
+  it('die Kachel-Titel passen in Versalien auf eine Zeile', () => {
+    const modelle: FirmenModellDaten[] = [
+      STAFFEL, { art: 'zuschuss', quote: 0.5, deckelMonat: 100 }, { art: 'festbetrag', festbetragMonat: 40, mindestUmwandlungMonat: 60 },
+      { art: 'frei', quote: 0.2, deckelMonat: 40, stufen: [{ abMonat: 50, betragMonat: 25 }] }, { art: 'frei', quote: 0, deckelMonat: 0, stufen: [] },
+      { art: 'matching', weg: 'dv', matchingMonat: 100, zuschussImMatching: true },
+    ];
+    for (const m of modelle) for (const v of [...angebotVorteile(angebot(m)), VORTEIL_ABGABEN]) expect(v.titel.length).toBeLessThanOrEqual(26);
+  });
+
+  it('der Nettoaufwand in der Kachel — nur wo die Umwandlung netto spart', () => {
+    const r = beitragsRechnung(angebot(STAFFEL), beratung(100));
+    const zeile = nbsp(nettoZeile(r) ?? '');
+    expect(zeile).toMatch(/^kostet mich netto rund \d+ €$/);
+    expect(Number(zeile.match(/rund (\d+)/)?.[1])).toBe(Math.round(r.nettoAufwandMonat));
+    expect(Math.round(r.nettoAufwandMonat)).toBeLessThan(100);
+    expect(nettoZeile({ umwandlungMonat: 0, nettoAufwandMonat: 0 })).toBeNull();
+    expect(nettoZeile({ umwandlungMonat: 100, nettoAufwandMonat: 100 })).toBeNull();
   });
 });

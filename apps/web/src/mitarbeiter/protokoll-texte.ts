@@ -185,6 +185,84 @@ export function angebotPunkte(a: FirmenAngebot, umwandlungMonat: number | null):
   }];
 }
 
+/** Ein Vorteil des Angebots fuer die Kacheln oben auf dem Protokoll: wofuer die Zahl steht, die Zahl, und was dazu gilt. */
+export interface ProtokollVorteil {
+  titel: string;
+  wert: string;
+  klein: string;
+}
+
+/** So viele Kacheln nimmt der Zuschuss hoechstens ein — daneben steht immer die zu Steuer und Sozialabgaben. */
+const VORTEILE_MAX = 2;
+
+/**
+ * Was der Arbeitgeber dazugibt, als Kacheln — fuer das Formular ohne
+ * Entscheidung, auf dem noch kein eigener Betrag steht. Eine Staffel mit
+ * mehr Stufen, als Kacheln Platz haben, wird zu einer: „bis 70,00 €“. Die
+ * Titel sind kurz: In der Kachel stehen sie in Versalien auf einer Zeile.
+ */
+export function angebotVorteile(a: FirmenAngebot): ProtokollVorteil[] {
+  const m = a.modell;
+  const anteil = (quote: number, deckelMonat: number): ProtokollVorteil => ({
+    titel: 'Zuschuss des Arbeitgebers',
+    wert: prozentText(quote),
+    klein: `meiner Umwandlung${deckelMonat > 0 ? `, höchstens ${betragText(deckelMonat)} im Monat` : ''}`,
+  });
+  const fest = (betragMonat: number, abMonat: number, titel = 'Zuschuss des Arbeitgebers'): ProtokollVorteil => ({
+    titel,
+    wert: betragText(betragMonat),
+    klein: abMonat > 0 ? `im Monat, ab ${betragText(abMonat)} Umwandlung` : 'im Monat',
+  });
+
+  if (m.art === 'zuschuss') return [anteil(m.quote, m.deckelMonat)];
+  if (m.art === 'festbetrag') return [fest(m.festbetragMonat, m.mindestUmwandlungMonat)];
+  if (m.art === 'frei') {
+    const stufen = freiStufen(m);
+    const teile: ProtokollVorteil[] = m.quote > 0 ? [anteil(m.quote, m.deckelMonat)] : [];
+    const festTitel = m.quote > 0 ? 'Fester Zuschuss zusätzlich' : 'Zuschuss des Arbeitgebers';
+    const erste = stufen[0];
+    if (!erste) {
+      return teile.length > 0 ? teile : [{
+        titel: 'Gesetzlicher Zuschuss', wert: prozentText(0.15), klein: 'meiner Umwandlung, soweit der Arbeitgeber Sozialabgaben spart',
+      }];
+    }
+    if (stufen.length <= VORTEILE_MAX - teile.length) return [...teile, ...stufen.map((s) => fest(s.betragMonat, s.abMonat, festTitel))];
+    const hoechste = stufen.reduce((x, s) => Math.max(x, s.betragMonat), 0);
+    return [...teile, {
+      titel: festTitel,
+      wert: `bis ${betragText(hoechste)}`,
+      klein: erste.abMonat > 0 ? `im Monat, gestaffelt ab ${betragText(erste.abMonat)} Umwandlung` : 'im Monat, gestaffelt nach der Umwandlung',
+    }];
+  }
+  return [{
+    titel: 'Beitrag des Arbeitgebers',
+    wert: betragText(m.matchingMonat),
+    klein: m.weg === 'ukasse' ? 'im Monat in die Unterstützungskasse'
+      : m.zuschussImMatching ? 'im Monat, einschließlich des gesetzlichen Zuschusses' : 'im Monat in die Unterstützungskasse, dazu der gesetzliche Zuschuss',
+  }];
+}
+
+/** Die Kachel zu Steuer und Sozialabgaben — neben dem Zuschuss, auf dem Formular ohne eigenen Betrag. */
+export const VORTEIL_ABGABEN: ProtokollVorteil = {
+  titel: 'Meine Umwandlung', wert: 'steuerfrei', klein: 'und sozialversicherungsfrei bis zu den gesetzlichen Grenzen',
+};
+
+/** Der Vorteil bei Steuer und Sozialabgaben in einem Satz — auf jedem Protokoll, mit oder ohne Betrag. */
+export const FREI_BIS_ZUR_GRENZE = 'Steuer- und sozialversicherungsfrei bis zur Höhe der gesetzlich vorgegebenen Grenzen';
+
+/**
+ * Was die Umwandlung netto kostet, fuer die Kachel „Ich wandle um“ — der
+ * Vorteil bei Steuer und Sozialabgaben als Zahl. Der Nettoaufwand ist die
+ * genaeherte Rechnung der Beratung, deshalb „rund“ und auf ganze Euro. Null,
+ * wo die Umwandlung netto nichts spart oder nichts umgewandelt wird: Dann
+ * waere die Zeile kein Vorteil.
+ */
+export function nettoZeile(r: Pick<MitarbeiterBav, 'umwandlungMonat' | 'nettoAufwandMonat'>): string | null {
+  const netto = Math.round(r.nettoAufwandMonat);
+  if (r.umwandlungMonat <= 0.005 || netto <= 0 || netto >= Math.round(r.umwandlungMonat)) return null;
+  return `kostet mich netto rund ${netto.toLocaleString('de-DE')}\u00a0€`;
+}
+
 /**
  * Die eigene Erklaerung: der Betrag, den der Mitarbeiter umwandelt, und was
  * damit im Monat in den Vertrag fliesst. Ohne Ergebnis (`null`) mit Linien

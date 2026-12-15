@@ -280,19 +280,27 @@ gehoert dazu: Die Rechnung allein entscheidet keinen Wechsel.
 ## Mitarbeiterberatung: das Beratungsprotokoll
 
 Seit Dezember 2026 ist das Beratungsprotokoll **die Erklaerung des Mitarbeiters
-auf einer Seite**, nach einem Protokoll aus der Praxis: oben das Logo der
-Firma, „Beratungsprotokoll Betriebsrente", Name und Vorname, die Bestaetigung
-der Beratung und der ausgehaendigten Versorgungsordnung — dann das Angebot und
-der eigene Betrag in der Ich-Form, Ort, Datum, Unterschrift; unten das Logo des
-Beraters. Die ausfuehrliche Rechnung (Angaben, Versorgungsluecke,
-Probeabrechnung, Leistung im Alter, Hinweise) steht nur noch in den
-Gespraechsunterlagen.
+auf einer Seite**, nach einem Protokoll aus der Praxis: im Kopf der Titel und
+das Logo der Firma, Name und Vorname, die Bestaetigung der Beratung und der
+ausgehaendigten Versorgungsordnung — dann das Angebot und der eigene Betrag in
+der Ich-Form, Ort, Datum, Unterschrift; unten das Logo des Beraters. Die
+ausfuehrliche Rechnung (Angaben, Versorgungsluecke, Probeabrechnung, Leistung
+im Alter, Hinweise) steht nur noch in den Gespraechsunterlagen.
+
+**Oben stehen die Vorteile in Kacheln**, in der Hervorhebung des Stils (Sky
+Wash; die Akzentfarbe des Beraters faerbt wie ueberall nur Linie, Titel und
+Punkte): mit Entscheidung die Rechnung des Mitarbeiters — „Ich wandle um" plus
+„Mein Arbeitgeber gibt dazu" gleich „Fuer meine Betriebsrente", unter der
+Umwandlung ihr Nettoaufwand aus der Beratung („rund", auf ganze Euro); ohne
+Entscheidung das Angebot (`angebotVorteile`: je Stufe oder Anteil eine Kachel,
+daneben Steuer und Sozialabgaben). Die Farbflaechen drucken auch ohne
+„Hintergrundgrafiken" (`print-color-adjust: exact`).
 
 - **Je Stand ein Blatt** (`Protokoll` in `mitarbeiter/druck.tsx`): bei
   *Teilnahme* die Annahme mit dem Betrag aus der Beratung, bei *Verzicht* die
-  Verzichtserklaerung, *ohne Entscheidung* das Formular wie auf Papier — beide
-  Erklaerungen, Linien fuer Betrag und Tag, ohne Feld fuer die elektronische
-  Unterschrift.
+  Verzichtserklaerung, *ohne Entscheidung* das Formular wie auf Papier — Linien
+  fuer Betrag und Tag, Annahme und Verzicht als zwei Kaesten nebeneinander
+  („nur eine unterschreiben"), ohne Feld fuer die elektronische Unterschrift.
 - **Die Saetze** stehen in `mitarbeiter/protokoll-texte.ts`, je Modell der
   Firma: Zuschuss (Anteil, Deckel), Festbetrag (Mindestumwandlung),
   individuelles Modell (Anteil und Staffel — die Staffel ist der Fall des
