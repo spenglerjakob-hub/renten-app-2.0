@@ -319,6 +319,43 @@ daneben Steuer und Sozialabgaben). Die Farbflaechen drucken auch ohne
   gekennzeichnet. Der Satz zur Versorgungsordnung setzt voraus, dass sie dem
   Mitarbeiter wirklich ausgehaendigt wird.
 
+## Mitarbeiterberatung: die Versorgungsordnung der Firma
+
+Beim Angebot einer Firma laesst sich ihre **Versorgungsordnung als PDF**
+hinterlegen (Karte „Versorgungsordnung", `mitarbeiter/VersorgungsordnungKarte.tsx`,
+hoechstens 10 MB). Drei Dinge haengen daran:
+
+- **Sie liegt den Unterlagen bei.** Im Schritt „Unterlagen" oeffnet ein Knopf
+  die PDF in einem neuen Fenster (dort druckt sie der Browser); auf der Seite
+  der Unterschrift per Link steht sie vor dem Beratungsprotokoll — in dem der
+  Mitarbeiter bestaetigt, sie erhalten zu haben. Fehlt sie, sagt der Schritt
+  „Unterlagen" das dazu.
+- **Festgehalten wird, welche Fassung beilag.** Beim Festschreiben kopiert die
+  Datenbank die Angabe der Firma an die Unterlagen
+  (`bav_unterlagen.versorgungsordnung`, Trigger). Ersetzt der Berater die
+  Datei spaeter, bleibt fuer schon Unterschriebenes die alte; der Knopf heisst
+  dann „(beigelegt)" und oeffnet diese.
+- **Ein Vorschlag fuers Angebot, ohne KI.** Der Browser liest den Text der PDF
+  (`lib/pdf-text.ts`, pdf.js, erst beim Auslesen geladen), und
+  `mitarbeiter/versorgungsordnung-lesen.ts` erkennt daraus mit Mustern Modell
+  und Zuschuss (Anteil mit Deckel, Festbetrag, Staffel), Durchfuehrungsweg und
+  Versicherer. Der Berater sieht die Fundstellen und uebernimmt den Vorschlag
+  in die Felder — gespeichert wird wie jede Eingabe. Die Datei geht dafuer an
+  keinen anderen Dienst. Grenzen: gescannte Seiten (kein Text), frei
+  formulierte Regeln, Tabellen ohne Worte; das Matching ueber die
+  Unterstuetzungskasse wird nur als Hinweis genannt.
+
+**Speicher und Rechte** (Migration `20261215120000_bav_versorgungsordnung.sql`,
+`lib/bav-versorgungsordnung.ts`): privater Bucket `bav-versorgungsordnungen`,
+Pfad `<Firma>/<24 hex>.pdf`. Hochladen darf, wer die Firma aendern darf; lesen,
+wer sie sieht. Im Browser wird nichts ueberschrieben oder geloescht: Eine neue
+Fassung bekommt einen neuen Namen, und Dateien, auf die weder eine Firma noch
+festgeschriebene Unterlagen zeigen, entfernt nachts die Edge Function
+`versorgungsordnung` (Cron 03:53; so auch nach dem Loeschen einer Firma oder
+eines Kontos). Dieselbe Funktion gibt dem Mitarbeiter ohne Konto eine Adresse,
+die eine Stunde gilt — geprueft mit Token und Code wie beim Oeffnen der
+Unterlagen. Die Live-Seite kennt die neuen Spalten nicht und laesst sie stehen.
+
 ## Entfernte Seiten
 
 **Matching-Modell (`/arbeitgeber`) und Betriebs-Check (`/betriebs-check`)** gibt

@@ -1,5 +1,5 @@
 import { createContext, useContext, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { CheckCircle2, FileSignature, FileText, Plus, Printer, Trash2, Wand2, XCircle } from 'lucide-react';
+import { CheckCircle2, ExternalLink, FileSignature, FileText, Plus, Printer, Trash2, Wand2, XCircle } from 'lucide-react';
 import { BUNDESLAENDER, bavMitarbeiter, type FirmenModell, type MitarbeiterBav } from '@renten/engine';
 import {
   AXA_KANAELE, RENTENZIELE, steuerklasseAus,
@@ -10,6 +10,7 @@ import {
   type UnterlagenHtml, type UnterschriftPerson,
 } from '../lib/bav-beratung';
 import { linkSeite } from '../lib/unterschrift-link';
+import { versorgungsordnungOeffnen } from '../lib/bav-versorgungsordnung';
 import type { Auftritt } from '../features/auftritt';
 import { KRANKENKASSEN, KASSEN_STAND, KASSEN_STAND_EN } from '../features/krankenkassen';
 import {
@@ -1863,6 +1864,8 @@ export function SchrittUnterlagen(props: SchrittProps & UnterlagenProps & Unters
   const Zweites = axa ? AxaAntrag : Vereinbarung;
   const VerzichtDokument = axa ? AxaVerzicht : Verzicht;
   const beraterName = axa ? vollerName(axaBerater(daten.entscheidung.axa, auftritt)) : auftritt?.berater.trim() ?? '';
+  // Die Versorgungsordnung der Firma: festgeschrieben die Fassung, die den Unterlagen beilag — sonst die geltende.
+  const vo = fest ? fest.versorgungsordnung : firma.versorgungsordnung;
   const axaZiel = status === 'teilnahme' ? w('für den AXA-Antrag', 'for the AXA application') : w('für das AXA-Gesprächsprotokoll', 'for the AXA consultation record');
   const derMitarbeiter = name || w('der Mitarbeiter', 'the employee');
 
@@ -1975,7 +1978,28 @@ export function SchrittUnterlagen(props: SchrittProps & UnterlagenProps & Unters
                 : w('Verzichtserklärung', 'Waiver (Verzichtserklärung)'),
                 <FileSignature className="h-4 w-4" aria-hidden />, <VerzichtDokument {...dok} />, false, 'verzicht')}
               {status !== 'offen' && knopf(w('Gesprächsunterlagen', 'Consultation papers (Gesprächsunterlagen)'), <FileText className="h-4 w-4" aria-hidden />, <Gespraechsunterlagen {...dok} />)}
+              {/* Die PDF der Firma oeffnet sich in einem neuen Fenster — dort druckt sie der Browser. */}
+              {vo && (
+                <button type="button" className={`${KNOPF_ZWEIT} max-w-full text-left`}
+                  onClick={() => {
+                    setMeldung(null);
+                    void versorgungsordnungOeffnen(vo.pfad).then((ok) => {
+                      if (!ok) setMeldung(w('Die Versorgungsordnung konnte nicht geöffnet werden. Bitte versuchen Sie es noch einmal.', 'The pension plan could not be opened. Please try again.'));
+                    });
+                  }}>
+                  <ExternalLink className="h-4 w-4" aria-hidden />{w('Versorgungsordnung (PDF)', 'Pension plan (Versorgungsordnung, PDF)')}{fest ? w(' (beigelegt)', ' (enclosed)') : ''}
+                </button>
+              )}
             </div>
+            <p className="mt-3 text-sm leading-relaxed text-ui-schiefer">
+              {vo
+                ? w(`Die Versorgungsordnung von ${firma.name} liegt den Unterlagen bei — auch auf der Seite, auf der per Link unterschrieben wird.`,
+                  `The pension plan of ${firma.name} is enclosed with the documents — also on the page for signing via link. It is in German.`)
+                : w(`Für ${firma.name} ist keine Versorgungsordnung hinterlegt. Im Beratungsprotokoll bestätigt ${derMitarbeiter}, sie erhalten zu haben: `
+                  + 'Bitte händigen Sie sie auf anderem Weg aus — oder hinterlegen Sie sie beim Angebot der Firma, dann liegt sie künftig bei.',
+                  `No pension plan is on file for ${firma.name}. In the consultation record ${derMitarbeiter} confirms having received it: `
+                  + 'please hand it over separately — or upload it with the company’s offer, and it will be enclosed from then on.')}
+            </p>
             {meldung && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-900">{meldung}</p>}
             {status === 'offen' && (
               <p className="mt-3 text-sm text-ui-schiefer">

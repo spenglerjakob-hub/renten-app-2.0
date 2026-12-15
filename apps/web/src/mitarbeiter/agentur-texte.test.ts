@@ -16,7 +16,7 @@ const SUED = 'aaaaaaaa-0000-4000-8000-0000000000a2';
 const agentur = (id: string, name: string, daten = {}, geaendertAm = '2026-11-01', logoPfad: string | null = null): Agentur =>
   ({ id, name, daten: agenturDatenSchema.parse(daten), logoPfad, erstelltAm: '2026-10-01', geaendertAm });
 const firma = (id: string, a: string | null): Firma => ({
-  id, name: id, angebot: neuesAngebot(), logoPfad: null, geaendertAm: '', besitzer: 'x', eigene: false, buero: null,
+  id, name: id, angebot: neuesAngebot(), logoPfad: null, versorgungsordnung: null, geaendertAm: '', besitzer: 'x', eigene: false, buero: null,
   agentur: a, aenderbar: a !== null,
 });
 

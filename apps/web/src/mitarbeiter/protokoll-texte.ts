@@ -26,7 +26,7 @@ export interface ProtokollPunkt {
 }
 
 /** Die Linie fuer einen Betrag, den jemand von Hand eintraegt. */
-export const BETRAG_LEER = '______________ €';
+export const BETRAG_LEER = '______________\u00a0€';
 
 const betragFormat = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** Betraege einer Erklaerung immer mit Cent: „50,00 €“. */

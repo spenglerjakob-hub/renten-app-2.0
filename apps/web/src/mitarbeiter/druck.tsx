@@ -257,7 +257,7 @@ function LeistungsZeile({ titel, w }: { titel: string; w: AuszahlungsWerte | nul
  */
 
 /** Betraege und Prozente im Satz: Auf sie kommt es an, sie stehen kraeftiger. Linien zum Eintragen bleiben, wie sie sind. */
-const BETRAG_IM_SATZ = /(\d[\d.]*(?:,\d{2})?[   ]€|\d+(?:,\d+)?[   ]%)/;
+const BETRAG_IM_SATZ = /(\d[\d.]*(?:,\d{2})?[\u00a0\u202f ]€|\d+(?:,\d+)?[\u00a0\u202f ]%)/;
 
 function MitBetraegen({ text }: { text: string }) {
   return (
@@ -369,7 +369,7 @@ function ProtokollName({ feld, wert }: { feld: string; wert: string }) {
   return (
     <div className="min-w-0">
       <p className={`${MARKE} text-ui-schiefer`}>{feld}</p>
-      <p className="break-words border-b border-ui-tinte pb-0.5 pt-0.5 text-[11pt] font-medium">{wert.trim() || ' '}</p>
+      <p className="break-words border-b border-ui-tinte pb-0.5 pt-0.5 text-[11pt] font-medium">{wert.trim() || '\u00a0'}</p>
     </div>
   );
 }

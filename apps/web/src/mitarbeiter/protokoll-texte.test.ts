@@ -6,7 +6,7 @@ import {
   umwandlungsWeg, vertragImSatz, verzichtText, type ProtokollPunkt, type ProtokollVorteil,
 } from './protokoll-texte';
 
-const nbsp = (s: string) => s.replace(/[  ]/g, ' ');
+const nbsp = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ');
 /** Alle Saetze eines Punkts, eingerueckt nach der Ebene — so liest sich die Erklaerung auf dem Papier. */
 const zeilen = (punkte: ProtokollPunkt[], ebene = 0): string[] =>
   punkte.flatMap((p) => [`${'  '.repeat(ebene)}${nbsp(p.text)}`, ...zeilen(p.unter ?? [], ebene + 1)]);

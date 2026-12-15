@@ -236,7 +236,7 @@ describe('Entscheidung und Unterlagen', () => {
   it('Unterlagen: unterschrieben mit Zeitpunkt, sonst noch nicht', () => {
     expect(unterlagenZeile(null).ergebnis).toBe('Noch nicht unterschrieben');
     expect(unterlagenZeile('fehler').ergebnis).toBe('Noch nicht unterschrieben');
-    const u = { beratung: 'b', erstelltAm: '2026-11-12T13:05:00Z', pruefsummen: {}, unterschriften: [] };
+    const u = { beratung: 'b', erstelltAm: '2026-11-12T13:05:00Z', pruefsummen: {}, unterschriften: [], versorgungsordnung: null };
     expect(unterlagenZeile(u).ergebnis).toMatch(/^Unterschrieben am 12\.11\.2026 um \d\d:05 Uhr$/);
   });
 });
