@@ -277,6 +277,40 @@ Bildschirm (`TuevWechsel.tsx`) und Gutachten (`druck/TuevBogen.tsx`). Der
 Vorbehalt unter dem Vergleich (Garantiezins, Rentenfaktor, Abschlusskosten)
 gehoert dazu: Die Rechnung allein entscheidet keinen Wechsel.
 
+## Mitarbeiterberatung: das Beratungsprotokoll
+
+Seit Dezember 2026 ist das Beratungsprotokoll **die Erklaerung des Mitarbeiters
+auf einer Seite**, nach einem Protokoll aus der Praxis: oben das Logo der
+Firma, „Beratungsprotokoll Betriebsrente", Name und Vorname, die Bestaetigung
+der Beratung und der ausgehaendigten Versorgungsordnung — dann das Angebot und
+der eigene Betrag in der Ich-Form, Ort, Datum, Unterschrift; unten das Logo des
+Beraters. Die ausfuehrliche Rechnung (Angaben, Versorgungsluecke,
+Probeabrechnung, Leistung im Alter, Hinweise) steht nur noch in den
+Gespraechsunterlagen.
+
+- **Je Stand ein Blatt** (`Protokoll` in `mitarbeiter/druck.tsx`): bei
+  *Teilnahme* die Annahme mit dem Betrag aus der Beratung, bei *Verzicht* die
+  Verzichtserklaerung, *ohne Entscheidung* das Formular wie auf Papier — beide
+  Erklaerungen, Linien fuer Betrag und Tag, ohne Feld fuer die elektronische
+  Unterschrift.
+- **Die Saetze** stehen in `mitarbeiter/protokoll-texte.ts`, je Modell der
+  Firma: Zuschuss (Anteil, Deckel), Festbetrag (Mindestumwandlung),
+  individuelles Modell (Anteil und Staffel — die Staffel ist der Fall des
+  Musters) und Matching. Wer weniger umwandelt, als die Regel fuer ihren
+  Zuschuss verlangt, liest die Schwelle als Bedingung statt als Zusage.
+- **Unterschriften:** `mitUnterschriften` setzt eine Unterschrift in JEDES Feld
+  der Person. Das Protokoll traegt deshalb je Person genau ein Feld
+  (`data-unterschrift`) — nie Annahme und Verzicht zugleich. Der Berater
+  unterschreibt weiter mit (seine Unterschrift deckt das Protokoll,
+  `unterschrift-daten.ts` und der Trigger der Datenbank); davor steht seine
+  Empfehlung, wenn er eine eingetragen hat.
+- **Schon unterschriebene Protokolle** bleiben, wie sie waren: Sie liegen als
+  HTML in der Datenbank, ihre Klassen haelt `fassung-klassen.txt` (nur
+  ergaenzen, nie kuerzen).
+- Das Protokoll ist wie Vereinbarung und Verzichtserklaerung als **Muster**
+  gekennzeichnet. Der Satz zur Versorgungsordnung setzt voraus, dass sie dem
+  Mitarbeiter wirklich ausgehaendigt wird.
+
 ## Entfernte Seiten
 
 **Matching-Modell (`/arbeitgeber`) und Betriebs-Check (`/betriebs-check`)** gibt

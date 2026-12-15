@@ -15,8 +15,12 @@ import {
 } from './rechnung';
 import {
   KLASSE_ROEMISCH, MODELL_NAME, STEUERKLASSE_OPTIONEN, fazitText, festePunkte, firmenHinweise, gehaelterText, lohnsteuerHinweis,
-  mindestzuschussText, nettolohnGrundlage, regelFuerVereinbarung, regelText, traegerText, vertragName, WEG_NAME,
+  mindestzuschussText, regelFuerVereinbarung, regelText, traegerText, vertragName, WEG_NAME,
 } from './texte';
+import {
+  angebotPunkte, beratenVon, erklaerungPunkt, ortUndDatum, umwandlungsWeg, vertragImSatz, verzichtText, type ProtokollPunkt,
+} from './protokoll-texte';
+import { namensTeile } from '../lib/namen';
 import {
   AUFGESTOCKT_TEXT, STATUS_TEXT, anzahlText, belastungsZeilen, durchdringung, durchdringungText, quoteText, satzText,
   type UebersichtSummen, type UebersichtZeile,
@@ -25,12 +29,15 @@ import {
 /**
  * Die Unterlagen der Mitarbeiterberatung — fuer `window.print` (DruckBereich).
  *
- * Das PROTOKOLL ist das Dokument des Beraters: mit seinem Briefkopf aus dem
- * Auftritt und seiner Fusszeile, wie das Gutachten. VEREINBARUNG und
- * VERZICHT schliessen Arbeitgeber und Mitarbeiter: Sie tragen die Firma im
- * Kopf und sind als Muster gekennzeichnet — die Texte muss vor der
- * Verwendung jemand rechtlich pruefen. Die UEBERSICHT fuer den Arbeitgeber
- * kommt wieder vom Berater.
+ * Das PROTOKOLL ist die Erklaerung des Mitarbeiters auf einer Seite: Er
+ * bestaetigt die Beratung, nimmt das Angebot an und erklaert, was er
+ * umwandelt — oder er verzichtet. Oben das Logo der Firma, unten das des
+ * Beraters. Die Rechnung dazu steht in den GESPRAECHSUNTERLAGEN, dem
+ * Dokument des Beraters mit seinem Briefkopf. VEREINBARUNG und VERZICHT
+ * schliessen Arbeitgeber und Mitarbeiter: Sie tragen die Firma im Kopf.
+ * Protokoll, Vereinbarung und Verzicht sind als Muster gekennzeichnet — die
+ * Texte muss vor der Verwendung jemand rechtlich pruefen. Die UEBERSICHT fuer
+ * den Arbeitgeber kommt wieder vom Berater.
  */
 export interface DokumentProps {
   firma: Firma;
@@ -39,7 +46,7 @@ export interface DokumentProps {
   r: MitarbeiterBav;
   leistung: Leistung | null;
   auftritt: Auftritt | null;
-  /** Nur fuer das Protokoll; fehlen sie, entfallen die Abschnitte */
+  /** Nur fuer die Gespraechsunterlagen; fehlen sie, entfallen die Abschnitte */
   luecke?: Versorgungsluecke | null;
   kennzahlen?: KennzahlenErgebnis | null;
 }
@@ -241,164 +248,125 @@ function LeistungsZeile({ titel, w }: { titel: string; w: AuszahlungsWerte | nul
   );
 }
 
-export function Protokoll({ firma, logo, daten, r, leistung, auftritt, luecke, kennzahlen }: DokumentProps) {
-  const a = daten.angaben;
+/** Die Punkte der Erklaerung: Punkt, Kreis, Quadrat — wie die drei Ebenen des Formulars auf Papier. */
+function ProtokollPunkte({ punkte, ebene = 0 }: { punkte: ProtokollPunkt[]; ebene?: number }) {
+  const zeichen = ebene === 0 ? 'list-disc' : ebene === 1 ? 'list-[circle]' : 'list-[square]';
+  return (
+    <ul className={`${zeichen} pl-5 ${ebene === 0 ? 'mt-2 space-y-1.5 font-medium' : 'mt-0.5 space-y-0.5 font-normal'}`}>
+      {punkte.map((p) => (
+        <li key={p.text} className="break-inside-avoid">
+          {p.text}
+          {p.unter && p.unter.length > 0 && <ProtokollPunkte punkte={p.unter} ebene={ebene + 1} />}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Name und Vorname auf ihrer Linie — leer bleibt die Linie zum Eintragen. */
+function ProtokollName({ feld, wert }: { feld: string; wert: string }) {
+  return (
+    <p className="flex items-end gap-2">
+      <span className="shrink-0">{feld}:</span>
+      <span className="min-w-0 flex-1 break-words border-b border-ui-tinte px-1 font-medium">{wert.trim() || ' '}</span>
+    </p>
+  );
+}
+
+/**
+ * „Ort, den Datum — Unterschrift: ____ (Mitarbeiter)“. Mit `feld` setzt der
+ * Druck der festgeschriebenen Fassung Unterschrift und Vermerk ein
+ * (festschreiben.tsx) — und zwar in JEDES Feld der Person. Im Protokoll
+ * traegt deshalb nur die Zeile ein Feld, die zur Entscheidung gehoert.
+ */
+function ProtokollUnterschrift({ ort, wer, feld }: { ort: string; wer: string; feld?: UnterschriftPerson }) {
+  return (
+    <div className="mt-2 break-inside-avoid">
+      <div className="flex items-end gap-3">
+        <p className="shrink-0">{ort}</p>
+        <p className="shrink-0 pl-4">Unterschrift:</p>
+        {feld
+          ? <div data-unterschrift={feld} className="flex h-[12mm] min-w-0 flex-1 items-end justify-end border-b border-ui-tinte" />
+          : <div className="h-[12mm] min-w-0 flex-1 border-b border-ui-tinte" />}
+        <p className="shrink-0">({wer})</p>
+      </div>
+      {feld && <p data-vermerk={feld} className="text-right text-[7.5pt] leading-snug text-ui-schiefer" />}
+    </div>
+  );
+}
+
+export function Protokoll({ firma, logo, daten, r, auftritt }: DokumentProps) {
   const e = daten.entscheidung;
+  const angebot = firma.angebot;
   const fussCss = fusszeileCss(auftritt);
-  const abrechnung = probeabrechnung(firma.angebot, daten, r);
-  const h = hochrechnung(firma.angebot, daten, r);
-  const kz = kennzahlen ? kennzahlen.prognose ?? kennzahlen.garantiert ?? kennzahlen.kapital : null;
-  const zahl = (x: number, stellen = 2) => x.toLocaleString('de-DE', { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
-  const prozent = prozentZahl;
+  const { vorname, nachname } = namensTeile(daten.angaben.name, daten.angaben.vorname, daten.angaben.nachname);
+  // Ohne Entscheidung das Formular wie auf Papier: Annahme mit Linien fuer die Betraege und der Verzicht, jedes zum
+  // Unterschreiben von Hand — auch der Tag bleibt dann offen, unterschrieben wird spaeter.
+  const offen = e.status === 'offen';
+  const ort = ortUndDatum(e.ort, offen ? '' : e.datum);
+  const verzicht = e.status === 'verzicht';
+  const punkte = verzicht ? [] : [
+    ...angebotPunkte(angebot, offen ? null : r.umwandlungMonat),
+    erklaerungPunkt(angebot, offen ? null : r, offen ? undefined : beginnDatum(daten, angebot)),
+  ];
+  const beraterLogo = auftritt?.logo ?? null;
 
   return (
-    <article className="text-ui-tinte [&_strong]:font-medium" style={akzentVariablen(auftritt) as CSSProperties}>
+    <article className="text-[10pt] leading-snug text-ui-tinte [&_strong]:font-medium" style={akzentVariablen(auftritt) as CSSProperties}>
       {fussCss && <style>{fussCss}</style>}
-      <DeckblattKopf auftritt={auftritt} />
-      {/* Oben der Berater, neben dem Titel die Firma, um deren Angebot es geht */}
-      <div className="mt-5 flex items-start justify-between gap-6">
-        <div>
-          <h1 className="ui-titel text-[18pt] font-normal text-[color:var(--akzent-titel,rgb(var(--ui-tinte)))]">Beratungsprotokoll betriebliche Altersversorgung</h1>
-          <p className="mt-1 text-[11pt]">für {a.name || 'den Mitarbeiter'}, {firma.name}</p>
-          {ortDatum(daten) && <p className="text-[9pt] text-ui-schiefer">Beratung: {ortDatum(daten)}</p>}
-        </div>
-        {logo && <img src={logo} alt="" className="h-12 max-w-[10rem] shrink-0 object-contain" />}
+      {/* Oben die Firma, um deren Betriebsrente es geht — ohne Logo ihr Name */}
+      {logo
+        ? <img src={logo} alt={firma.name} className="h-[15mm] max-w-[60mm] object-contain object-left" />
+        : <p className="ui-titel text-[14pt] font-medium">{firma.name}</p>}
+      <h1 className="ui-titel mt-4 text-center text-[16pt] font-medium text-[color:var(--akzent-titel,rgb(var(--ui-tinte)))] underline decoration-1 underline-offset-4">
+        Beratungsprotokoll Betriebsrente
+      </h1>
+
+      <p className="mt-5">Hiermit bestätige ich</p>
+      <div className="mt-2 grid grid-cols-2 gap-10">
+        <ProtokollName feld="Name" wert={nachname} />
+        <ProtokollName feld="Vorname" wert={vorname} />
       </div>
-
-      <Abschnitt titel="Anlass und Angebot der Firma">
-        <p>{firma.name} bietet ihren Mitarbeitern eine Betriebsrente an. {regelText(firma.angebot.modell)}</p>
-        <ul className="mt-1 list-disc pl-5">
-          {r.vertraege.map((v) => (
-            <li key={v.weg}>{vertragName(v.weg, firma.angebot)}{traegerText(v.weg, firma.angebot) ? `: ${traegerText(v.weg, firma.angebot)}` : ''}</li>
-          ))}
-        </ul>
-        {firmenHinweise(firma.angebot).length > 0 && (
-          <ul className="mt-1 list-disc pl-5">{firmenHinweise(firma.angebot).map((h) => <li key={h}>{h}</li>)}</ul>
-        )}
-      </Abschnitt>
-
-      <Abschnitt titel="Angaben">
-        <Paare zeilen={angabenZeilen(daten, firma)} />
-      </Abschnitt>
-
-      {luecke && (
-        <Abschnitt titel="Versorgungslücke">
-          <Paare zeilen={[
-            ['Nettolohn heute', `${euroGenau(luecke.lohn.nettoMonat)} im Monat`],
-            ['Rentenziel', `${luecke.zielProzent} % des Nettolohns: ${euroGenau(luecke.zielMonat)} im Monat`],
-            [`Gesetzliche Rente netto ${luecke.rentenbeginnJahr}`, `${euroGenau(luecke.rente.nettoMonat)} im Monat (heutige Kaufkraft)`],
-            ['Versorgungslücke', `${euroGenau(luecke.lueckeMonat)} im Monat — ${luecke.lueckeProzent} % des Nettolohns`],
-          ]} />
-          <p className="mt-1 text-[9pt] text-ui-schiefer">
-            Die gesetzliche Rente ersetzt rund {luecke.renteProzent}&nbsp;% des Nettolohns{luecke.lueckeProzent > 0
-              ? `; bis zum Rentenziel von ${luecke.zielProzent}\u00a0% fehlen ${luecke.lueckeProzent}\u00a0%`
-              : `; das Rentenziel von ${luecke.zielProzent}\u00a0% ist erreicht`}. Angenommen: Inflation{' '}
-            {zahl(luecke.inflation * 100, 1)}&nbsp;%, Rentenanpassung {zahl(luecke.rentenanpassung * 100, 1)}&nbsp;% im Jahr; Nettolohn
-            {' '}{nettolohnGrundlage(a.steuerklasse, a.gehaelter)}.
-          </p>
-          {lueckeSatz(luecke, leistung, daten) && <p className="mt-1">{lueckeSatz(luecke, leistung, daten)}</p>}
-        </Abschnitt>
-      )}
-
-      <Abschnitt titel="Rechnung im Monat">
-        <div className="grid grid-cols-2 gap-8">
-          <div>
-            <Betrag text="Umwandlung" wert={r.umwandlungMonat} />
-            <Betrag text="− gesparte Sozialabgaben" wert={r.svErsparnisMonat} />
-            <Betrag text="− gesparte Steuer" wert={r.steuerersparnisMonat} />
-            <Betrag text="= kostet netto" wert={r.nettoAufwandMonat} summe />
-          </div>
-          <div>
-            <Betrag text="Umwandlung" wert={r.umwandlungMonat} />
-            {r.pflichtzuschussMonat > 0.005 && <Betrag text="+ gesetzlicher Zuschuss" wert={r.pflichtzuschussMonat} />}
-            {r.freiwilligMonat > 0.005 && <Betrag text="+ Beitrag des Arbeitgebers" wert={r.freiwilligMonat} />}
-            <Betrag text="= in die Vorsorge" wert={r.gesamtMonat} summe />
-          </div>
-        </div>
-        {r.hebel > 0 && (
-          <p className="mt-1">Je 1 € netto fließen {r.hebel.toLocaleString('de-DE', { maximumFractionDigits: 2 })} € in die Vorsorge.</p>
-        )}
-        {r.mindestzuschuss && (
-          <p className="mt-1">Gesetzlicher Mindestzuschuss (§ 1a Abs. 1a BetrAVG) eingehalten: {mindestzuschussText(r.mindestzuschuss, firma.angebot.modell)}</p>
-        )}
-        {r.hinweise.map((h) => <p key={h} className="mt-1 text-[9pt] text-ui-schiefer">{h}</p>)}
-        <p className="mt-1">
-          Netto im Monat: {euroGenau(abrechnung.netto.ohne)} ohne, {euroGenau(abrechnung.netto.mit)} mit Betriebsrente — Eigenbeteiligung{' '}
-          {euroGenau(abrechnung.eigenbeteiligungMonat)} für {euroGenau(abrechnung.gesamtMonat)} Gesamtbeitrag.
-        </p>
-        {h.monate > 0 && (
-          <p className="mt-1 text-[9pt] text-ui-schiefer">
-            Beispielhafte, geschätzte Hochrechnung mit {prozent(h.annahmen.renditeAnsparphase)} Rendite im Jahr (keine Zusage): bis zum
-            Rentenbeginn {euroGenau(Math.round(h.beitraegeSumme))} Beiträge, davon netto aus eigener Tasche{' '}
-            {euroGenau(Math.round(h.nettoSumme))}; Kapital bei Rentenbeginn rund {euroGenau(Math.round(h.kapital))}, geschätzte Rente
-            rund {euroGenau(Math.round(h.renteMonat))} im Monat brutto.
-          </p>
-        )}
-      </Abschnitt>
-
-      {leistung && leistung.vertraege.length > 0 && (
-        <Abschnitt titel={`Leistung im Alter ${quelleDerLeistung(leistung.vertraege.map((l) => daten.versicherer[l.weg].ausHochrechnung))} — erstes Rentenjahr ${leistung.rentenbeginnJahr}`}>
-          {leistung.vertraege.map((l) => {
-            const w = daten.versicherer[l.weg];
-            return (
-              <div key={l.weg} className="mt-2 break-inside-avoid">
-                <p className="font-medium">{vertragName(l.weg, firma.angebot)}{traegerText(l.weg, firma.angebot) ? ` — ${traegerText(l.weg, firma.angebot)}` : ''}</p>
-                <p className="text-[9pt] text-ui-schiefer">
-                  Beitrag {euroGenau(w.beitragMonat > 0 ? w.beitragMonat : r.vertraege.find((v) => v.weg === l.weg)?.beitragMonat ?? 0)} im Monat
-                  {w.dynamik > 0 ? `, Dynamik ${(w.dynamik * 100).toLocaleString('de-DE')} %` : ''}
-                </p>
-                <div className="grid grid-cols-2 gap-8">
-                  <LeistungsZeile titel="Garantiert" w={l.garantiert} />
-                  <LeistungsZeile titel={w.ausHochrechnung ? 'Prognose (geschätzt)' : 'Prognose'} w={l.prognose} />
-                </div>
-                {l.kapital && (
-                  <p className="mt-1">
-                    Oder als Kapital ({w.ausHochrechnung ? 'geschätzt' : 'Prognose'}): {euroGenau(l.kapital.brutto)} brutto, nach Steuer und Kranken- und Pflegeversicherung{' '}
-                    {euroGenau(l.kapital.netto)}.
-                    {l.breakEven && Number.isFinite(l.breakEven.breakEvenOhneZins)
-                      ? ` Die Rente holt das Kapital mit rund ${Math.floor(l.breakEven.breakEvenOhneZins)} Jahren ein.` : ''}
-                  </p>
-                )}
-              </div>
-            );
-          })}
-          {kennzahlen && kz && (
-            <div className="mt-2 break-inside-avoid">
-              <p className="font-medium">Kennzahlen (Vertrag allein, Rente bis {kennzahlen.lebenserwartung})</p>
-              <p>
-                Netto-Hebel {zahl(kz.nettoHebel)} × · Nettorendite {zahl(kz.rendite * 100)} % p. a. · Netto-Gewinn{' '}
-                {euroGenau(Math.round(kz.echterGewinn))}
-                {kz.art !== 'kapital' ? ` · Amortisation ${zahl(kz.amortisationsJahre, 1)} Jahre ab Rentenbeginn` : ''}
-              </p>
-              <p className="mt-1">Fazit: {fazitText(kennzahlen)}</p>
-            </div>
-          )}
-        </Abschnitt>
-      )}
-
-      <Abschnitt titel="Hinweise und Risiken">
-        <ul className="list-disc space-y-0.5 pl-5">
-          {festePunkte(firma.angebot).map((p) => <li key={p}>{p}</li>)}
-          <li>Prognosen sind nicht garantiert. Verbindlich sind das Angebot und die Bedingungen des Versorgungsträgers.</li>
-        </ul>
-      </Abschnitt>
-
-      <Abschnitt titel="Empfehlung und Entscheidung">
-        {e.empfehlung.trim() && <p className="whitespace-pre-line">{e.empfehlung}</p>}
-        <p className="mt-1 font-medium">
-          {e.status === 'teilnahme'
-            ? `Entscheidung: Teilnahme mit ${euroGenau(r.umwandlungMonat)} Umwandlung im Monat ab ${beginnDatum(daten, firma.angebot)}.`
-            : e.status === 'verzicht'
-              ? `Entscheidung: Verzicht${e.grund.trim() ? ` — ${e.grund.trim()}` : ''}.`
-              : 'Entscheidung: noch offen (Bedenkzeit).'}
-        </p>
-      </Abschnitt>
-
-      <Unterschriften links={{ wer: 'Mitarbeiter', feld: 'mitarbeiter' }} rechts={{ wer: 'Berater', feld: 'berater' }} ort={ortDatum(daten)} />
-      <p className="mt-6 text-[8pt] text-ui-schiefer">
-        Modellrechnung zum Rechtsstand {P.jahr}, keine Steuer- oder Rechtsberatung. Steuer und Krankenversicherung im Alter sind
-        mit den Regeln von heute fortgeschrieben.
+      <p className="mt-3">
+        dass ich von {beratenVon(auftritt)} zum o.&nbsp;g. Thema beraten wurde. Die Versorgungsordnung, in der die Inhalte der
+        Betriebsrente von {firma.name} geregelt sind, wurde mir ausgehändigt.
+        {!verzicht && ' Ich nehme das Angebot des Arbeitgebers an und erkläre verbindlich Folgendes:'}
       </p>
+
+      {!verzicht && (
+        <>
+          <ProtokollPunkte punkte={punkte} />
+          <ProtokollUnterschrift ort={ort} wer="Mitarbeiter" feld={offen ? undefined : 'mitarbeiter'} />
+        </>
+      )}
+
+      {verzicht && (
+        <p className="mt-3">
+          Der Arbeitgeber bietet mir an, einen Teil meines Entgelts in {vertragImSatz(umwandlungsWeg(angebot), angebot, 'unbestimmt')} zu
+          wandeln. {regelFuerVereinbarung(angebot.modell)}
+        </p>
+      )}
+      {(verzicht || offen) && (
+        <div className="break-inside-avoid">
+          <p className={`font-medium ${offen ? 'mt-6' : 'mt-3'}`}>{verzichtText(angebot)}</p>
+          {verzicht && e.grund.trim() && <p className="mt-2"><span className="text-ui-schiefer">Grund (freiwillig):</span> {e.grund.trim()}</p>}
+          <ProtokollUnterschrift ort={ort} wer="Mitarbeiter" feld={offen ? undefined : 'mitarbeiter'} />
+        </div>
+      )}
+
+      {/* Der Teil des Beraters: seine Empfehlung, wenn er eine eingetragen hat, und seine Unterschrift — sie deckt das
+          Protokoll (unterschrift-daten.ts) */}
+      {e.empfehlung.trim() && (
+        <p className="mt-4 whitespace-pre-line break-inside-avoid">
+          <span className="text-ui-schiefer">Empfehlung des Beraters:</span> {e.empfehlung.trim()}
+        </p>
+      )}
+      <ProtokollUnterschrift ort={ort} wer="Berater" feld={offen ? undefined : 'berater'} />
+
+      {beraterLogo && (
+        <img src={beraterLogo} alt={auftritt?.firma.trim() || 'Logo'} data-auftritt-logo="" className="mx-auto mt-5 max-h-[14mm] max-w-[60mm] object-contain" />
+      )}
+      <Muster />
     </article>
   );
 }

@@ -1979,22 +1979,30 @@ export function SchrittUnterlagen(props: SchrittProps & UnterlagenProps & Unters
             {meldung && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-900">{meldung}</p>}
             {status === 'offen' && (
               <p className="mt-3 text-sm text-ui-schiefer">
-                {w(`Noch keine Entscheidung — die Gesprächsunterlagen bekommt ${derMitarbeiter} zum Nachlesen mit, `
-                  + 'das Protokoll hält den Stand fest. Vereinbarung oder Verzicht gibt es, sobald entschieden ist.',
-                  `No decision yet — ${derMitarbeiter} takes the consultation papers along to read again, and the record `
-                  + 'documents where things stand. The agreement or waiver follows once the decision is made.')}
+                {w(`Noch keine Entscheidung — die Gesprächsunterlagen bekommt ${derMitarbeiter} zum Nachlesen mit. `
+                  + 'Das Beratungsprotokoll ist bis dahin ein Formular für die Unterschrift auf Papier: mit Linien für den Betrag und '
+                  + 'beiden Erklärungen, Annahme und Verzicht. Elektronisch unterschreiben lässt es sich, sobald entschieden ist; '
+                  + 'dann gibt es auch Vereinbarung oder Verzicht.',
+                  `No decision yet — ${derMitarbeiter} takes the consultation papers along to read again. Until then the `
+                  + 'consultation record is a form to sign on paper: with blank lines for the amount and both declarations, '
+                  + 'acceptance and waiver. It can be signed electronically once the decision is made; the agreement or waiver '
+                  + 'follows then, too.')}
               </p>
             )}
             <p className="mt-5 text-xs leading-relaxed text-ui-schiefer">
               {axa
-                ? w('AXA-Antrag und AXA-Gesprächsprotokoll folgen im Wortlaut den Vorlagen der AXA. Die Verzichtserklärung ist ein '
-                  + 'Muster: Bitte vor der Verwendung rechtlich prüfen lassen und mit der Versorgungsordnung der Firma abgleichen.',
-                  'The AXA application and the AXA consultation record follow AXA’s templates word for word. The waiver is a '
-                  + 'template: please have it checked legally before use and compare it with the company’s pension plan.')
-                : w('Vereinbarung und Verzichtserklärung sind Muster. Bitte vor der Verwendung rechtlich prüfen lassen und mit der '
-                  + 'Versorgungsordnung der Firma abgleichen.',
-                  'The agreement and the waiver are templates. Please have them checked legally before use and compare them '
-                  + 'with the company’s pension plan.')}
+                ? w('AXA-Antrag und AXA-Gesprächsprotokoll folgen im Wortlaut den Vorlagen der AXA. Beratungsprotokoll und '
+                  + 'Verzichtserklärung sind Muster: Bitte vor der Verwendung rechtlich prüfen lassen und mit der Versorgungsordnung '
+                  + 'der Firma abgleichen. Im Beratungsprotokoll bestätigt der Mitarbeiter, die Versorgungsordnung erhalten zu haben.',
+                  'The AXA application and the AXA consultation record follow AXA’s templates word for word. The consultation '
+                  + 'record and the waiver are templates: please have them checked legally before use and compare them with the '
+                  + 'company’s pension plan. In the consultation record the employee confirms having received the pension plan.')
+                : w('Beratungsprotokoll, Vereinbarung und Verzichtserklärung sind Muster. Bitte vor der Verwendung rechtlich prüfen '
+                  + 'lassen und mit der Versorgungsordnung der Firma abgleichen. Im Beratungsprotokoll bestätigt der Mitarbeiter, '
+                  + 'die Versorgungsordnung erhalten zu haben.',
+                  'The consultation record, the agreement and the waiver are templates. Please have them checked legally before '
+                  + 'use and compare them with the company’s pension plan. In the consultation record the employee confirms '
+                  + 'having received the pension plan.')}
             </p>
           </Karte>
         </div>
