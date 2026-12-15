@@ -73,7 +73,7 @@ export const PAKETE: readonly Paket[] = [
   {
     id: 'ag',
     name: 'Arbeitgeber-Vorsorgemodelle',
-    kurz: 'Matching-, Zuschuss- und Festbetrag-Modell sowie bKV für Arbeitgeber.',
+    kurz: 'Zuschuss-, Festbetrag- und individuelles Modell sowie bKV für Arbeitgeber.',
     bereiche: ['ag'],
     monat: [33, 30, 28, 26],
     einsteiger: [29, 26, 24, 23],

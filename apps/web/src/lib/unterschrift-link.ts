@@ -77,6 +77,8 @@ export interface LinkInhalt {
   unterlagen: Partial<Record<UnterlagenArt, string>>;
   berater: { name: string; telefon: string; email: string };
   unterschriften: Unterschrift[];
+  /** Liegt den Unterlagen eine Versorgungsordnung bei? Nur ihr Dateiname — die Adresse holt `linkVersorgungsordnung`. */
+  versorgungsordnung: { name: string } | null;
 }
 
 export type LinkOeffnen = LinkInhalt | { status: 'code_falsch'; rest: number } | { status: LinkSperre };
@@ -149,6 +151,8 @@ export function oeffnenAus(roh: unknown): LinkOeffnen {
     unterschriften: (Array.isArray(roh.unterschriften) ? roh.unterschriften : [])
       .map(unterschriftAus)
       .filter((u): u is Unterschrift => u !== null),
+    versorgungsordnung: istObjekt(roh.versorgungsordnung) && text(roh.versorgungsordnung.name) !== ''
+      ? { name: text(roh.versorgungsordnung.name) } : null,
   };
 }
 

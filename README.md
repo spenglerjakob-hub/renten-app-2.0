@@ -248,6 +248,134 @@ selbst ein. Den eigenen Link gibt es in der Seitenleiste des Rechners unter
 oder Adresse aendern — gedruckte QR-Codes gelten weiter. Bis Dezember 2026
 ging jede Anfrage an eine fest eingetragene Adresse.
 
+## Vertrags-TUEV: laufende Vertraege
+
+Drei Angaben am Eintrag der Pruefliste (`tuevPositionSchema`), alle freiwillig
+und nur bei einem Vertrag, in den schon eingezahlt wurde:
+
+- **Beitrag zu Beginn** (`anfangsbeitragMonat`) — fuer Vertraege mit Dynamik.
+  Der Beitrag im Feld ist dann der HEUTIGE; von Beginn bis heute steigt er
+  gleichmaessig, und die Beitragsdynamik gilt nur noch fuer die Zukunft. Ohne
+  die Angabe gilt der Beitrag ab Beginn und die Dynamik von dort bis zur Rente
+  — so rechnen gespeicherte Faelle weiter. Der Grund: Die Rente des
+  Versicherers gilt meist fuer den heutigen Beitrag; mit einer Dynamik bis zur
+  Rente stand ihr ein Beitrag gegenueber, der in ihr gar nicht steckt.
+- **Beitragsfreie Rente** (`beitragsfrei`, bei reinen Kapitalvertraegen das
+  beitragsfreie Kapital) — aus der Standmitteilung. Damit teilt der TUEV die
+  Zahlungsreihe am heutigen Tag: das bisher Gezahlte gegen die beitragsfreie
+  Leistung, das Kuenftige gegen das, was der Vertrag dadurch MEHR leistet.
+- **Neuer Vertrag** (`neuerVertrag`) — „beitragsfrei stellen und neu
+  abschliessen": gerechnet wie ein Angebot, aber neben dem RUHENDEN alten
+  Vertrag und mit derselben Lebenserwartung, und gegen die Weiterzahlung
+  gestellt. Welcher Weg besser ist, entscheidet die Nettorendite des
+  kuenftigen Geldes.
+
+Gerechnet wird im Rechenkern (`vertragsTuev` mit `stand` und
+`anfangsbeitragMonat`, `tuevTeilKennzahlen`) und in `tuevPositionen`; die
+Zeilen und Saetze stehen einmal in `features/tuev-wechsel-texte.ts`, fuer
+Bildschirm (`TuevWechsel.tsx`) und Gutachten (`druck/TuevBogen.tsx`). Der
+Vorbehalt unter dem Vergleich (Garantiezins, Rentenfaktor, Abschlusskosten)
+gehoert dazu: Die Rechnung allein entscheidet keinen Wechsel.
+
+## Mitarbeiterberatung: das Beratungsprotokoll
+
+Seit Dezember 2026 ist das Beratungsprotokoll **die Erklaerung des Mitarbeiters
+auf einer Seite**, nach einem Protokoll aus der Praxis: im Kopf der Titel und
+das Logo der Firma, Name und Vorname, die Bestaetigung der Beratung und der
+ausgehaendigten Versorgungsordnung — dann das Angebot und der eigene Betrag in
+der Ich-Form, Ort, Datum, Unterschrift; unten das Logo des Beraters. Die
+ausfuehrliche Rechnung (Angaben, Versorgungsluecke, Probeabrechnung, Leistung
+im Alter, Hinweise) steht nur noch in den Gespraechsunterlagen.
+
+**Oben stehen die Vorteile in Kacheln**, in der Hervorhebung des Stils (Sky
+Wash; die Akzentfarbe des Beraters faerbt wie ueberall nur Linie, Titel und
+Punkte): mit Entscheidung die Rechnung des Mitarbeiters — „Ich wandle um" plus
+„Mein Arbeitgeber gibt dazu" gleich „Fuer meine Betriebsrente", unter der
+Umwandlung ihr Nettoaufwand aus der Beratung („rund", auf ganze Euro); ohne
+Entscheidung das Angebot (`angebotVorteile`: je Stufe oder Anteil eine Kachel,
+daneben Steuer und Sozialabgaben). Die Farbflaechen drucken auch ohne
+„Hintergrundgrafiken" (`print-color-adjust: exact`).
+
+- **Je Stand ein Blatt** (`Protokoll` in `mitarbeiter/druck.tsx`): bei
+  *Teilnahme* die Annahme mit dem Betrag aus der Beratung, bei *Verzicht* die
+  Verzichtserklaerung, *ohne Entscheidung* das Formular wie auf Papier — Linien
+  fuer Betrag und Tag, Annahme und Verzicht als zwei Kaesten nebeneinander
+  („nur eine unterschreiben"), ohne Feld fuer die elektronische Unterschrift.
+- **Die Saetze** stehen in `mitarbeiter/protokoll-texte.ts`, je Modell der
+  Firma: Zuschuss (Anteil, Deckel), Festbetrag (Mindestumwandlung),
+  individuelles Modell (Anteil und Staffel — die Staffel ist der Fall des
+  Musters) und Matching. Wer weniger umwandelt, als die Regel fuer ihren
+  Zuschuss verlangt, liest die Schwelle als Bedingung statt als Zusage.
+- **Unterschriften:** `mitUnterschriften` setzt eine Unterschrift in JEDES Feld
+  der Person. Das Protokoll traegt deshalb je Person genau ein Feld
+  (`data-unterschrift`) — nie Annahme und Verzicht zugleich. Der Berater
+  unterschreibt weiter mit (seine Unterschrift deckt das Protokoll,
+  `unterschrift-daten.ts` und der Trigger der Datenbank); davor steht seine
+  Empfehlung, wenn er eine eingetragen hat.
+- **Schon unterschriebene Protokolle** bleiben, wie sie waren: Sie liegen als
+  HTML in der Datenbank, ihre Klassen haelt `fassung-klassen.txt` (nur
+  ergaenzen, nie kuerzen).
+- Das Protokoll ist wie Vereinbarung und Verzichtserklaerung als **Muster**
+  gekennzeichnet. Der Satz zur Versorgungsordnung setzt voraus, dass sie dem
+  Mitarbeiter wirklich ausgehaendigt wird.
+
+## Mitarbeiterberatung: die Versorgungsordnung der Firma
+
+Beim Angebot einer Firma laesst sich ihre **Versorgungsordnung als PDF**
+hinterlegen (Karte „Versorgungsordnung", `mitarbeiter/VersorgungsordnungKarte.tsx`,
+hoechstens 10 MB). Drei Dinge haengen daran:
+
+- **Sie liegt den Unterlagen bei.** Im Schritt „Unterlagen" oeffnet ein Knopf
+  die PDF in einem neuen Fenster (dort druckt sie der Browser); auf der Seite
+  der Unterschrift per Link steht sie vor dem Beratungsprotokoll — in dem der
+  Mitarbeiter bestaetigt, sie erhalten zu haben. Fehlt sie, sagt der Schritt
+  „Unterlagen" das dazu.
+- **Festgehalten wird, welche Fassung beilag.** Beim Festschreiben kopiert die
+  Datenbank die Angabe der Firma an die Unterlagen
+  (`bav_unterlagen.versorgungsordnung`, Trigger). Ersetzt der Berater die
+  Datei spaeter, bleibt fuer schon Unterschriebenes die alte; der Knopf heisst
+  dann „(beigelegt)" und oeffnet diese.
+- **Ein Vorschlag fuers Angebot, ohne KI.** Der Browser liest den Text der PDF
+  (`lib/pdf-text.ts`, pdf.js, erst beim Auslesen geladen), und
+  `mitarbeiter/versorgungsordnung-lesen.ts` erkennt daraus mit Mustern Modell
+  und Zuschuss (Anteil mit Deckel, Festbetrag, Staffel), Durchfuehrungsweg und
+  Versicherer. Der Berater sieht die Fundstellen und uebernimmt den Vorschlag
+  in die Felder — gespeichert wird wie jede Eingabe. Die Datei geht dafuer an
+  keinen anderen Dienst. Grenzen: gescannte Seiten (kein Text), frei
+  formulierte Regeln, Tabellen ohne Worte; das Matching ueber die
+  Unterstuetzungskasse wird nur als Hinweis genannt.
+
+**Speicher und Rechte** (Migration `20261215120000_bav_versorgungsordnung.sql`,
+`lib/bav-versorgungsordnung.ts`): privater Bucket `bav-versorgungsordnungen`,
+Pfad `<Firma>/<24 hex>.pdf`. Hochladen darf, wer die Firma aendern darf; lesen,
+wer sie sieht. Im Browser wird nichts ueberschrieben oder geloescht: Eine neue
+Fassung bekommt einen neuen Namen, und Dateien, auf die weder eine Firma noch
+festgeschriebene Unterlagen zeigen, entfernt nachts die Edge Function
+`versorgungsordnung` (Cron 03:53; so auch nach dem Loeschen einer Firma oder
+eines Kontos). Dieselbe Funktion gibt dem Mitarbeiter ohne Konto eine Adresse,
+die eine Stunde gilt — geprueft mit Token und Code wie beim Oeffnen der
+Unterlagen. Die Live-Seite kennt die neuen Spalten nicht und laesst sie stehen.
+
+## Entfernte Seiten
+
+**Matching-Modell (`/arbeitgeber`) und Betriebs-Check (`/betriebs-check`)** gibt
+es seit Dezember 2026 nicht mehr — zu wenig genutzt. Die alten Adressen leiten
+zum Zuschussmodell um (`.htaccess`, vor der Regel fuer vorhandene Dateien; der
+Deploy-Lauf prueft das). Was geblieben ist:
+
+- Die Mitarbeiterberatung kennt das Matching weiter als Modell einer Firma
+  („Angebot der Firma"); der Rechenkern dafuer (`analyse/matching-modell.ts`,
+  `analyse/bav-mitarbeiter.ts`) ist unveraendert.
+- `apps/web/src/arbeitgeber/` haelt nur noch, was die Arbeitgeber-Seiten
+  teilen (`bausteine.tsx`, der Firmenkunde).
+- Der Betriebs-Check legte die Belegschaft eines Betriebs im `localStorage` ab.
+  `lib/altdaten.ts` loescht diesen Rest beim naechsten Besuch einer Seite
+  hinter der Anmeldung.
+
+Der Rechenkern des Betriebs-Checks (`analyse/betriebs-check.ts`, mit dem
+Einlesen von Lohnlisten) und beide Seiten stehen in der Historie des Repos, im
+Stand vor diesem Commit.
+
 ## Feedback mit Anhang
 
 „Feedback geben" (`features/Rueckmeldung.tsx`) schickt Bewertung und Text an
@@ -266,6 +394,15 @@ Liste unter „Abo & Team" (Falldaten als Datei fuer „Laden" im Rechner,
 Bild ansehen, Anhang loeschen); die Mail sagt nur, DASS etwas anhaengt. Nach
 90 Tagen entfernt die Datenbank die Anhaenge (Cron
 `rueckmeldung-anhaenge-aufraeumen`).
+
+**Die Mail zur Rueckmeldung geht an das Postfach des Betreibers** — die Adresse
+aus dem Impressum (`recht/betreiber.ts`; ein Test haelt beide gleich), nicht an
+die Adresse, mit der sich der Betreiber anmeldet
+(`supabase/functions/rueckmeldung-benachrichtigung/empfaenger.ts`). Eine
+andere Adresse: Secret `RUECKMELDUNG_AN` (mehrere mit Komma). Lehnt der
+Mailserver das Postfach ab, geht die Mail mit einem Hinweis an die
+Betreiber-Konten — wie bis Dezember 2026 jede. Die Funktion besteht aus zwei
+Dateien (`index.ts`, `empfaenger.ts`); beide gehoeren zum Ausrollen.
 
 ## Startseite (Entwurf, nur Testseite)
 

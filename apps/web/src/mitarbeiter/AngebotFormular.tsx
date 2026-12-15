@@ -14,6 +14,7 @@ import { Dialog } from '../components/Dialog';
 import { FELD_LABEL, Hinweis, KNOPF, KNOPF_GEFAHR, KNOPF_ZWEIT, Karte, TextBereich } from '../components/stil';
 import { MODELL_NAME, WEG_NAME, regelText } from './texte';
 import { FreiRegelFelder } from '../frei/RegelFelder';
+import { VersorgungsordnungKarte } from './VersorgungsordnungKarte';
 
 const LAENDER = BUNDESLAENDER.filter((l) => l !== 'Bund').map((l) => ({ wert: l as string, text: l }));
 const ARTEN = (['zuschuss', 'festbetrag', 'matching', 'frei'] as const).map((art) => ({ wert: art, text: MODELL_NAME[art] }));
@@ -98,6 +99,7 @@ export function AngebotFormular({ firma, logo, beratungen, pflegt = null, loesch
     }
     setNeuesLogo(null);
     setStatus('gespeichert');
+    // `firma` traegt die Versorgungsordnung, wie sie jetzt gespeichert ist (VersorgungsordnungKarte) — sie bleibt.
     onGespeichert({ ...firma, name: name.trim(), angebot: geprueft.data, logoPfad: pfad });
     // Das vorige Logo entfernen — im Hintergrund.
     void firmenlogosAufraeumen(firma.id, pfad);
@@ -203,6 +205,10 @@ export function AngebotFormular({ firma, logo, beratungen, pflegt = null, loesch
           </div>
         </Karte>
       </fieldset>
+
+      {/* Ausserhalb des gesperrten Feldsatzes: Oeffnen kann die Datei auch, wer die Firma nur sieht. */}
+      <VersorgungsordnungKarte firma={firma} nurLesen={nurLesen} angebot={a} onFirma={onGespeichert}
+        onUebernehmen={(neu) => { setA(neu); setStatus('bereit'); }} />
 
       {nurLesen && (
         <Hinweis symbol={Lock}>

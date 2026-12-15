@@ -496,6 +496,41 @@ export const tuevPositionSchema = z.object({
    * bisher.
    */
   beitragBis: z.string().regex(/^\d{2}\.\d{2}\.\d{4}$/).optional(),
+  /**
+   * DYNAMISCHER VERTRAG: der Beitrag zu Vertragsbeginn, wenn er seither
+   * gestiegen ist. `beitragMonat` ist dann der HEUTIGE Beitrag; die Jahre
+   * dazwischen steigen gleichmaessig, und `dynamik` gilt erst fuer die
+   * Zukunft. Ohne die Angabe gilt `beitragMonat` ab Beginn und `dynamik` von
+   * dort an — wie vor der Einfuehrung des Felds; gespeicherte Faelle rechnen
+   * unveraendert.
+   */
+  anfangsbeitragMonat: z.number().min(0).max(100_000).optional(),
+  /**
+   * Was der Vertrag leistet, wenn ab heute kein Beitrag mehr fliesst: die
+   * „beitragsfreie Rente" der Standmitteilung, brutto im Monat. Steht am
+   * Vertrag keine Rente, sondern nur eine Kapitalauszahlung, ist es das
+   * beitragsfreie Kapital. Damit bewertet der TUEV das schon Gezahlte und die
+   * kuenftigen Beitraege getrennt.
+   */
+  beitragsfrei: z.number().min(0).max(100_000_000).optional(),
+  /**
+   * BEITRAGSFREI STELLEN UND NEU ABSCHLIESSEN: der Vertrag, in den der
+   * Beitrag stattdessen fliessen soll — gerechnet wie ein Angebot im
+   * Loesungsvergleich, aber gegen die Weiterzahlung DIESES Vertrags
+   * gestellt. Braucht `beitragsfrei`: Ohne zu wissen, was vom alten Vertrag
+   * bleibt, gibt es nichts zu vergleichen.
+   */
+  neuerVertrag: z.object({
+    loesung: z.enum(['bav', 'avd', 'basis', 'privat']),
+    /** Anbieter und Tarif, frei */
+    name: z.string().max(120).default(''),
+    beitragMonat: z.number().min(0).max(100_000).default(0),
+    /** Nur bAV: Zuschuss des Arbeitgebers im Monat, zusaetzlich zum Beitrag */
+    agZuschussMonat: z.number().min(0).max(100_000).default(0),
+    dynamik: z.number().min(-1).max(1).default(0),
+    /** Rente laut Angebot zum Rentenbeginn, brutto im Monat */
+    renteMonat: z.number().min(0).max(1_000_000).default(0),
+  }).optional(),
   lebenserwartung: z.number().int().min(60).max(120).default(85),
   /** Zusaetzlich Rente gegen Kapital gegenueberstellen */
   vergleichen: z.boolean().default(false),

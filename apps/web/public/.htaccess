@@ -17,6 +17,15 @@ DirectoryIndex index.html
   RewriteEngine On
   RewriteBase /
 
+  # --- Entfernte Seiten ---------------------------------------------------
+  # Das Matching-Modell (/arbeitgeber) und den Betriebs-Check
+  # (/betriebs-check) gibt es seit Dezember 2026 nicht mehr. Ein altes
+  # Lesezeichen fuehrt zum Zuschussmodell statt in den Rechner. Die Regel
+  # steht VOR der fuer vorhandene Dateien: Bliebe eine alte HTML-Datei auf dem
+  # Server liegen, wuerde sie sonst weiter ausgeliefert — ohne ihre Skripte.
+  # 302 statt 301: Eine 301 merkt sich der Browser auf Dauer.
+  RewriteRule ^(arbeitgeber|betriebs-check)(\.html)?/?$ /zuschussmodell [R=302,NC,L]
+
   # Vorhandene Dateien und Verzeichnisse unveraendert ausliefern.
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
@@ -36,17 +45,13 @@ DirectoryIndex index.html
   # zum Rechner. Auch diese Regel MUSS vor dem Auffangmuster stehen.
   RewriteRule ^vorsorge-check/?$ /vorsorge-check.html [NC,L]
 
-  # --- Arbeitgeber-Seite (Matching-Modell) --------------------------------
-  # Ebenso: eigene Seite ohne Anmeldung, VOR dem Auffangmuster.
-  RewriteRule ^arbeitgeber/?$ /arbeitgeber.html [NC,L]
-  # Und das einfachere Zuschussmodell.
+  # --- Arbeitgeber-Seiten -------------------------------------------------
+  # Ebenso: eigene Seiten, VOR dem Auffangmuster. Das Zuschussmodell.
   RewriteRule ^zuschussmodell/?$ /zuschussmodell.html [NC,L]
   # Und das Festbetragsmodell.
   RewriteRule ^festbetrag/?$ /festbetrag.html [NC,L]
   # Und das individuelle Modell: Stufen und Prozente frei kombiniert.
   RewriteRule ^individuelles-modell/?$ /individuelles-modell.html [NC,L]
-  # Und der Betriebs-Check: ein Modell fuer die ganze Belegschaft.
-  RewriteRule ^betriebs-check/?$ /betriebs-check.html [NC,L]
   # Und die betriebliche Krankenversicherung.
   RewriteRule ^bkv/?$ /bkv.html [NC,L]
 

@@ -38,8 +38,14 @@ export function Hinweis({ children }: { children: ReactNode }) {
   const [offen, setOffen] = useState(false);
   const id = useId();
   return (
-    <div className="ui-innen relative flex items-start gap-2 px-3 py-2 text-xs leading-relaxed text-ui-tinte/80">
-      <p id={id} className={`min-w-0 flex-1 ${offen ? '' : 'truncate print:whitespace-normal'}`}>{children}</p>
+    /*
+      Als Raster mit `minmax(0, 1fr)`, nicht als Flex-Zeile: Der eingeklappte
+      Text bricht nicht um (`truncate`), und in einer Flex-Zeile zaehlte seine
+      volle Laenge zur Mindestbreite der Spalte — auf dem Handy wurde die
+      ganze Karte dadurch tausende Pixel breit und rechts abgeschnitten.
+    */
+    <div className="ui-innen relative grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 px-3 py-2 text-xs leading-relaxed text-ui-tinte/80">
+      <p id={id} className={`min-w-0 ${offen ? '' : 'truncate print:whitespace-normal'}`}>{children}</p>
       <button
         type="button"
         aria-expanded={offen}
@@ -63,8 +69,9 @@ export function WegZeile({ text, rente, kapital, hervor }: {
   return (
     <tr className="border-b border-ui-linie last:border-0">
       <td className="px-3 py-1.5 text-ui-schiefer">{text}</td>
-      <td className={`px-2 py-1.5 text-right ${hervor === 'rente' ? stark : 'text-ui-tinte/80'}`}>{rente}</td>
-      <td className={`px-3 py-1.5 text-right ${hervor === 'kapital' ? stark : 'text-ui-tinte/80'}`}>{kapital}</td>
+      {/* Die Betraege brechen nicht um — „136 € / Mon." bliebe sonst zweizeilig; die Beschriftung gibt nach. */}
+      <td className={`whitespace-nowrap px-2 py-1.5 text-right ${hervor === 'rente' ? stark : 'text-ui-tinte/80'}`}>{rente}</td>
+      <td className={`whitespace-nowrap px-3 py-1.5 text-right ${hervor === 'kapital' ? stark : 'text-ui-tinte/80'}`}>{kapital}</td>
     </tr>
   );
 }

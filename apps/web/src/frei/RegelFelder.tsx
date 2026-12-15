@@ -5,8 +5,8 @@ import { KNOPF_KLEIN } from '../components/stil';
 import { freiRegelHinweise, stufeHinzu, stufeMoeglich, type FreiRegelEingabe } from './regel';
 
 /**
- * Die Regel des individuellen Modells zum Einstellen — auf der eigenen Seite,
- * im Angebot der Firma und im Betriebs-Check dieselben Felder:
+ * Die Regel des individuellen Modells zum Einstellen — auf der eigenen Seite
+ * und im Angebot der Firma dieselben Felder:
  *
  *   1. feste Zuschuesse nach Stufen: „ab 50 EUR Umwandlung 25 EUR“ — es gilt
  *      die hoechste erreichte Stufe;

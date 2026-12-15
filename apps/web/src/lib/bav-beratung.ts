@@ -5,6 +5,7 @@ import { supabase } from './supabase';
 import { useZugang } from '../store/zugang';
 import { zufallsname } from './check';
 import { nachweisAus } from './unterschrift-link';
+import { versorgungsordnungAus, type Versorgungsordnung } from './bav-versorgungsordnung';
 
 /**
  * bAV-Mitarbeiterberatung im Konto: Firmen (`bav_firmen`), Beratungen
@@ -35,6 +36,8 @@ export interface Firma {
   angebot: FirmenAngebot;
   /** Pfad im Bucket, oder null */
   logoPfad: string | null;
+  /** Die geltende Versorgungsordnung (PDF im Bucket), oder null — `bav-versorgungsordnung.ts` */
+  versorgungsordnung: Versorgungsordnung | null;
   geaendertAm: string;
   /** Wer die Firma angelegt hat: Er pflegt das Angebot und gibt sie frei. */
   besitzer: string;
@@ -114,6 +117,8 @@ export interface Unterlagen {
   /** SHA-256 je Dokument, von der Datenbank gerechnet */
   pruefsummen: Partial<Record<UnterlagenArt, string>>;
   unterschriften: Unterschrift[];
+  /** Die Versorgungsordnung der Firma, wie sie beim Festschreiben beilag — oder null */
+  versorgungsordnung: Versorgungsordnung | null;
 }
 
 // Firmen mit allen Spalten: So laeuft die App auch gegen eine Datenbank, die die Spalte `buero` (Migration
@@ -123,7 +128,7 @@ const BERATUNG_SPALTEN = 'id, firma, mitarbeiter, status, beraten_am, daten, gea
 
 interface FirmaZeile {
   id: string; name: string; angebot: unknown; logo: string | null; geaendert_am: string; besitzer: string; buero?: string | null;
-  agentur?: string | null;
+  agentur?: string | null; versorgungsordnung?: unknown;
 }
 interface BeratungZeile {
   id: string; firma: string; mitarbeiter: string; status: string; beraten_am: string | null; daten: unknown; geaendert_am: string;
@@ -153,6 +158,7 @@ const firmaAus = (z: FirmaZeile, ich: string | null): Firma => {
   return {
     id: z.id, name: z.name, angebot: angebotLesen(z.angebot),
     logoPfad: typeof z.logo === 'string' && z.logo !== '' ? z.logo : null,
+    versorgungsordnung: versorgungsordnungAus(z.versorgungsordnung),
     geaendertAm: z.geaendert_am,
     besitzer: z.besitzer, eigene, buero, agentur,
     aenderbar: eigene || (ich !== null && agenturRecht(agentur, buero)),
@@ -442,7 +448,9 @@ const istArt = (x: unknown): x is UnterlagenArt => (ARTEN as readonly unknown[])
 interface UnterschriftZeile {
   person: unknown; name: string; zug: string; dokumente: unknown; unterschrieben_am: string; kanal?: unknown; nachweis?: unknown;
 }
-interface UnterlagenZeile { beratung: string; erstellt_am: string; pruefsummen: unknown; bav_unterschriften: UnterschriftZeile[] | null }
+interface UnterlagenZeile {
+  beratung: string; erstellt_am: string; pruefsummen: unknown; versorgungsordnung?: unknown; bav_unterschriften: UnterschriftZeile[] | null;
+}
 
 const unterschriftAus = (z: UnterschriftZeile): Unterschrift | null => (istPerson(z.person) ? {
   person: z.person, name: z.name, zug: z.zug,
@@ -463,12 +471,12 @@ function unterlagenAus(z: UnterlagenZeile): Unterlagen {
     .map(unterschriftAus)
     .filter((u): u is Unterschrift => u !== null)
     .sort((a, b) => PERSONEN.indexOf(a.person) - PERSONEN.indexOf(b.person));
-  return { beratung: z.beratung, erstelltAm: z.erstellt_am, pruefsummen, unterschriften };
+  return { beratung: z.beratung, erstelltAm: z.erstellt_am, pruefsummen, unterschriften, versorgungsordnung: versorgungsordnungAus(z.versorgungsordnung) };
 }
 
 // Unterschriften mit allen Spalten — wie bei den Firmen: So laeuft die App auch gegen eine Datenbank, die Kanal
 // und Nachweis (Migration 20261102120000) noch nicht hat.
-const UNTERLAGEN_SPALTEN = 'beratung, erstellt_am, pruefsummen, bav_unterschriften(*)';
+const UNTERLAGEN_SPALTEN = 'beratung, erstellt_am, pruefsummen, versorgungsordnung, bav_unterschriften(*)';
 
 /** Der Stand der Unterschriften einer Beratung, ohne das HTML — null: nicht unterschrieben. */
 export async function unterlagenLaden(beratung: string): Promise<Unterlagen | null | 'fehler'> {

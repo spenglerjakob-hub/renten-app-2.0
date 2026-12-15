@@ -6,7 +6,6 @@ import {
 import {
   bavMitarbeiter, bavRahmenVoll, bavSteuerRahmenVoll, type FirmenModell, type MitarbeiterEingaben,
 } from '../src/analyse/bav-mitarbeiter.js';
-import { betriebsCheck, type BetriebsModell } from '../src/analyse/betriebs-check.js';
 import { parameterFuer } from '../src/params/registry.js';
 
 const p = parameterFuer(2026, { indexRate: 0 });
@@ -166,7 +165,7 @@ describe('Rahmen und Staffel', () => {
   });
 });
 
-describe('Individuelles Modell in Mitarbeiterberatung und Betriebs-Check', () => {
+describe('Individuelles Modell in der Mitarbeiterberatung', () => {
   const FREI: FirmenModell = { art: 'frei', quote: 0.2, deckelMonat: 0, stufen: STUFEN };
   const ma = (over: Partial<MitarbeiterEingaben> = {}): MitarbeiterEingaben => ({
     jahresbrutto: 48_000, umwandlungMonat: 100, privatVersichert: false, pkvPraemieMonat: 0, kinder: ohneKinder, bavBestandMonat: 0, ...over,
@@ -202,18 +201,5 @@ describe('Individuelles Modell in Mitarbeiterberatung und Betriebs-Check', () =>
     expect(rahmen).toBeCloseTo(freiVollAusschoepfen(e(), steuer.bundesland, p), 2);
     const steuerRahmen = bavSteuerRahmenVoll(FREI, ma(), steuer.bundesland, p);
     expect(bavMitarbeiter(FREI, ma({ umwandlungMonat: steuerRahmen }), steuer, p).gesamtMonat).toBeCloseTo(2 * svGrenze, 1);
-  });
-
-  it('Betriebs-Check: je Kopf die Zahlen der Seite', () => {
-    const modell: BetriebsModell = { art: 'frei', quote: 0.2, deckelMonat: 0, stufen: STUFEN };
-    const r = betriebsCheck({
-      gruppen: [{ name: 'Alle', anzahl: 10, jahresbrutto: 48_000 }], modell, umwandlungMonat: 100, quoten: [1],
-      vl: { betragMonat: 0, anzahl: 0 }, unternehmensSteuersatz: 0.3, umlagenSatz: 0,
-    }, steuer, p);
-    const seite = freiesModell(e({ umwandlungMonat: 100 }), steuer, p);
-    const k = r.gruppen[0]!.kopf;
-    expect(k.agBeitragMonat).toBeCloseTo(50, 6);
-    expect(k.agNettoMonat).toBeCloseTo(seite.arbeitgeber.nettoKostenMonat, 9);
-    expect(r.szenarien[0]!.agNettoJahr).toBeCloseTo(seite.arbeitgeber.nettoKostenMonat * 12 * 10, 4);
   });
 });

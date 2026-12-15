@@ -79,7 +79,7 @@ export function anteilText(m: Pick<FreiRegelEingabe, 'quote' | 'deckelMonat'>): 
   return `${prozent(m.quote)} der Umwandlung${m.deckelMonat > 0 ? ` (höchstens ${euro(m.deckelMonat)} im Monat)` : ''}`;
 }
 
-/** Die Regel in einem Satzteil — fuer Annahmen, Versorgungsordnung und Betriebs-Check. */
+/** Die Regel in einem Satzteil — fuer Annahmen und Versorgungsordnung. */
 export function freiRegelKurz(m: FreiRegelEingabe): string {
   const stufen = stufenText(m.stufen);
   const teile = [stufen ? `fester Zuschuss ${stufen}` : '', anteilText(m)].filter(Boolean);

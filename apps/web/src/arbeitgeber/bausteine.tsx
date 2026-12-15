@@ -167,18 +167,6 @@ export function UmlagenErklaerung({ onWaehlen }: { onWaehlen: (satz: number) => 
   );
 }
 
-/** Eine Spalte „Wenn ein Mitarbeiter wechselt“ — Innenflaeche statt eigener Farbe je Topf. */
-export function WechselSpalte({ titel, children }: { titel: string; children: ReactNode }) {
-  return (
-    <div className="ui-innen p-4 print:p-2">
-      <h3 className="text-sm font-medium text-ui-tinte print:text-xs">{titel}</h3>
-      <ul className={`mt-2 space-y-1.5 text-xs leading-relaxed text-ui-tinte print:mt-1 print:space-y-0.5 print:text-[10px] print:leading-snug ${STRICHE}`}>
-        {children}
-      </ul>
-    </div>
-  );
-}
-
 /**
  * Eine Kennzahl wie die Wertkarten der Beratung: das Etikett leise, die Zahl
  * gross. Die Akzentkarte (`akzent`) zeigt, was in die Vorsorge fliesst — die
@@ -458,36 +446,22 @@ export function Kopf({ kunde = null }: { kunde?: KopfKunde | null }) {
 const MODELLE = [
   { href: '/zuschussmodell', text: 'Zuschussmodell: 50 % obendrauf' },
   { href: '/festbetrag', text: 'Festbetrag: 50 € für jeden' },
-  { href: '/arbeitgeber', text: 'Matching-Modell mit Unterstützungskasse' },
   { href: '/individuelles-modell', text: 'Individuelles Modell: Stufen und Prozente frei kombiniert' },
 ] as const;
 
-/** Der Betriebs-Check rechnet ein Modell fuer die ganze Belegschaft — von jeder Modellseite aus erreichbar. */
-const BETRIEBS_CHECK = '/betriebs-check';
-
 /**
  * Querverweis auf die jeweils anderen Arbeitgebermodelle — als Textlinks, die
- * leiseste Aktion. Von einem Modell aus fuehrt ausserdem einer zum
- * Betriebs-Check; dort stehen umgekehrt die Modelle.
+ * leiseste Aktion.
  */
-export function AndereModelle({ aktuell }: { aktuell: (typeof MODELLE)[number]['href'] | typeof BETRIEBS_CHECK }) {
-  const imCheck = aktuell === BETRIEBS_CHECK;
+export function AndereModelle({ aktuell }: { aktuell: (typeof MODELLE)[number]['href'] }) {
   return (
     <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm print:hidden">
-      <span className="text-ui-schiefer">{imCheck ? 'Die Modelle im Einzelnen:' : 'Andere Modelle:'}</span>
+      <span className="text-ui-schiefer">Andere Modelle:</span>
       {MODELLE.filter((m) => m.href !== aktuell).map((m) => (
         <a key={m.href} href={m.href} className={LINK}>
           {m.text} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
         </a>
       ))}
-      {!imCheck && (
-        <>
-          <span className="text-ui-schiefer">Für den ganzen Betrieb:</span>
-          <a href={BETRIEBS_CHECK} className={LINK}>
-            Betriebs-Check mit Ihrer Belegschaft <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-          </a>
-        </>
-      )}
     </p>
   );
 }

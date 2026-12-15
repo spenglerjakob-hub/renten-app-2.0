@@ -33,7 +33,7 @@ import { BETREIBER } from './betreiber';
  * lib/nutzungsbedingungen.ts hochsetzen, damit jedes Konto neu zustimmt.
  */
 /** Stand der Datenschutzerklaerung — mit jeder inhaltlichen Aenderung hochsetzen. */
-const STAND = '7. Dezember 2026';
+const STAND = '15. Dezember 2026';
 
 const WIE_LIVE = import.meta.env.VITE_UMGEBUNG === 'live'
   || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('ansicht') === 'live');
@@ -291,12 +291,15 @@ function Datenschutz() {
         angelegt hat, und — gibt der Berater eine Firma für sein Büro frei — für die Mitglieder dieses Büros;
         gehört eine Firma zu einer Agentur, für deren Zugänge und die bAV-Verwaltung (beides siehe
         unten); das erzwingt die Datenbank selbst. Logos liegen in einem nicht öffentlichen Speicher bei Supabase in
-        der EU.
+        der EU. Lädt der Berater die Versorgungsordnung einer Firma als PDF hoch, liegt auch sie dort, mit Dateiname,
+        Größe, Prüfsumme und Zeitpunkt; lesen kann sie, wer die Firma sieht. Ihren Text liest der Browser des
+        Beraters aus, um Modell und Zuschuss vorzuschlagen — an einen anderen Dienst geht die Datei dafür nicht.
       </P>
       <P>
         Unterschreiben Mitarbeiter und Berater am Bildschirm oder per Link, speichern wir die Unterlagen so, wie sie
         unterschrieben wurden (Beratungsprotokoll und Vereinbarung oder Verzichtserklärung, mit den Zahlen darin), dazu
-        je Unterschrift den Linienzug, den Namen und den Zeitpunkt. Vom Linienzug speichern wir nur die Form — keine
+        je Unterschrift den Linienzug, den Namen und den Zeitpunkt — und, welche Fassung der Versorgungsordnung den
+        Unterlagen beilag. Vom Linienzug speichern wir nur die Form — keine
         Schreibdynamik wie Druck oder Tempo. Danach lässt sich die Beratung nicht mehr ändern, bis der Berater die
         Unterschriften aufhebt.
       </P>
@@ -304,8 +307,9 @@ function Datenschutz() {
         <strong>Unterschrift per Link.</strong> Der Mitarbeiter kann auch auf dem eigenen Gerät unterschreiben. Dafür
         erstellt der Berater einen Link und einen sechsstelligen Code; schon damit werden die Unterlagen festgeschrieben.
         Den Link schickt der Berater selbst, den Code nennt er getrennt davon — wir schicken dem Mitarbeiter nichts. Mit
-        Link und Code sieht der Mitarbeiter die festgeschriebenen Unterlagen, den Namen der Firma sowie Name, Telefon
-        und E-Mail des Beraters aus „Ihr Auftritt“, sonst nichts. Vom Link speichern wir nur eine Prüfsumme, dazu den
+        Link und Code sieht der Mitarbeiter die festgeschriebenen Unterlagen, die beiliegende Versorgungsordnung der
+        Firma (über einen Verweis, der eine Stunde gilt), den Namen der Firma sowie Name, Telefon und E-Mail des
+        Beraters aus „Ihr Auftritt“, sonst nichts. Vom Link speichern wir nur eine Prüfsumme, dazu den
         Code, wer den Link wann erstellt hat, wann er mit dem Code geöffnet wurde und wie oft der Code falsch war. Ein
         Link gilt 14 Tage und ist nach fünf falschen Codes gesperrt; gelöscht wird er mit Ablauf, nach der
         Unterschrift sofort. Unterschreibt der Mitarbeiter per Link, speichern wir als Nachweis zusätzlich die
@@ -375,7 +379,10 @@ function Datenschutz() {
         Unterschriften, Nachweisen und Links; diese auch dann, wenn er die Unterschriften aufhebt. Löschen kann eine Beratung, wer sie
         angelegt hat, und der Berater, der die Firma angelegt hat. Mit einer Firma werden ihre Beratungen, auch die
         der Kollegen, und ihr Logo gelöscht, mit dem Konto alles, was ihm gehört — Beratungen in Firmen von Kollegen
-        bleiben dort, freigegebene Firmen eines Büro-Mitglieds übernimmt, wer das Büro verwaltet.
+        bleiben dort, freigegebene Firmen eines Büro-Mitglieds übernimmt, wer das Büro verwaltet. Eine
+        Versorgungsordnung löschen wir in der Nacht, nachdem nichts mehr auf sie verweist: Die Firma ist gelöscht,
+        oder der Berater hat die Datei ersetzt oder entfernt und keine unterschriebenen Unterlagen tragen diese
+        Fassung mehr.
       </P>
 
       <H2>8. Vorsorge-Check</H2>
@@ -504,8 +511,8 @@ function Datenschutz() {
 
       <H2>13. Weitere Seiten</H2>
       <P>
-        Die Seite zum Altersvorsorgedepot und die Arbeitgeber-Seiten (Zuschuss-, Festbetrag-, Matching- und individuelles
-        Modell, Betriebs-Check, betriebliche Krankenversicherung) rechnen ausschließlich in Ihrem Browser. Gespeichert wird dort nur, was Sie
+        Die Seite zum Altersvorsorgedepot und die Arbeitgeber-Seiten (Zuschuss-, Festbetrag- und individuelles
+        Modell, betriebliche Krankenversicherung) rechnen ausschließlich in Ihrem Browser. Gespeichert wird dort nur, was Sie
         selbst in Ihr Konto legen: eine Firma, die Sie auf einer Arbeitgeber-Seite anlegen oder deren Logo Sie dort
         ergänzen, und ein Modell, das Sie mit „Für die Mitarbeiter-Beratung übernehmen“ übernehmen (Abschnitt 7).
         Für welche Firma Sie gerade rechnen, merkt sich nur der geöffnete Tab Ihres Browsers, bis Sie ihn schließen.
@@ -519,16 +526,6 @@ function Datenschutz() {
         die Seite keinen Empfänger. Als Berater gilt für Sie: Zu Ihrem Konto speichern wir für den Link einen
         zufälligen Code. Wer den Link kennt, kann darüber Ihren Namen und Ihre E-Mail-Adresse aus „Ihr Auftritt im
         Gutachten“ abrufen — fehlt dort die Adresse, die Ihres Kontos. Der Code wird mit dem Konto gelöscht.
-      </P>
-      <P>
-        Der Betriebs-Check rechnet mit der Belegschaft eines Betriebs als Gehaltsgruppen: Bezeichnung, Anzahl und
-        Jahresgehalt. Diese Angaben bleiben im Speicher Ihres Browsers auf Ihrem Gerät, getrennt je Firma, bis Sie
-        sie dort mit „Hier löschen“ entfernen oder die Daten Ihres Browsers löschen; in Ihr Konto und an uns werden
-        sie nicht übertragen. Eine eingefügte Lohnliste wird nur im Browser gelesen: Namen und Personalnummern
-        werden nicht übernommen, einzelne Gehälter auf volle 1.000 € gerundet und zu Gruppen zusammengefasst. Bei
-        kleinen Gruppen kann ein Gehalt trotzdem einer Person zuzuordnen sein — ob Sie die Angaben verwenden dürfen,
-        klären Sie mit dem Arbeitgeber.<Pruefen>Einordnung der Gehaltsgruppen als personenbezogene Daten und Hinweis
-        rechtlich prüfen lassen.</Pruefen>
       </P>
 
       <H2>14. Empfänger und Auftragsverarbeiter</H2>
@@ -608,7 +605,8 @@ function Datenschutz() {
         gültige, signierte Verweise. Ebenso liegen das Logo für Ihr Gutachten und die Firmenlogos der
         Mitarbeiterberatung in nicht öffentlichen Speichern, die nur Ihr Konto lesen kann — ein Firmenlogo auch die
         Kollegen, für deren Büro die Firma freigegeben ist, und bei einer Firma einer Agentur deren Zugänge und die
-        bAV-Verwaltung. Zahlungsdaten gibt
+        bAV-Verwaltung. Für die Versorgungsordnung einer Firma gilt dasselbe; der Mitarbeiter erreicht sie nur mit
+        Link und Code seiner Unterlagen. Zahlungsdaten gibt
         es bei uns nicht; Meldungen von Stripe über Ihr Abo nehmen wir nur mit gültiger Signatur an.
       </P>
     </>

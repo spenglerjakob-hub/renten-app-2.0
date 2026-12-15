@@ -1,6 +1,6 @@
 import { PKV_VORGABE } from '../src/social/pkv.js';
 import { describe, it, expect } from 'vitest';
-import { vertragsTuev, renteOderKapital, type TuevAnnahmen, type TuevKontext } from '../src/analyse/vertrags-tuev.js';
+import { vertragsTuev, renteOderKapital, tuevTeilKennzahlen, type TuevAnnahmen, type TuevKontext } from '../src/analyse/vertrags-tuev.js';
 import { parameterFuer } from '../src/params/registry.js';
 import { avdProfitabilitaet } from '../src/products/altersvorsorgedepot.js';
 import { projiziere } from '../src/projection/timeline.js';
@@ -1032,5 +1032,187 @@ describe('bAV: Arbeitgeberanteil geht bei den Freigrenzen vor', () => {
     const r = bav(stGrenze, svGrenze, {}, 'bavUkasse');
     expect(r.hinweise.some((h) => h.startsWith('Tipp'))).toBe(false);
     expect(r.svErsparnisMonat).toBeGreaterThan(60);   // AG-Anteil belegt dort nichts
+  });
+});
+
+describe('Dynamischer Vertrag: Anfangsbeitrag, Stichtag und die Teilung in bisher und künftig', () => {
+  /*
+    Der Fall aus der Beratung: Basisrente, 2017 mit 123 € begonnen, 2026 bei
+    183 €. Die Rente des Versicherers gilt für den HEUTIGEN Beitrag — also
+    ohne weitere Erhöhung. Rentenbeginn hier 2042.
+  */
+  const STAND = { jahr: 2026, monat: 12 };
+  const privat = vertrag({ typ: 'prvRente' });
+  const dyn = (over: Partial<TuevAnnahmen> = {}) => annahmen({
+    beitragMonat: 183, anfangsbeitragMonat: 123, beginnJahr: 2017, stand: STAND, ...over,
+  });
+
+  it('ohne Stichtag und ohne Anfangsbeitrag bleibt alles, wie es war', () => {
+    const alt = vertragsTuev(privat, annahmen({ beitragMonat: 183, dynamik: 0.03, beginnJahr: 2017 }), kontext(), szenario, p);
+    const mitStand = vertragsTuev(privat, annahmen({ beitragMonat: 183, dynamik: 0.03, beginnJahr: 2017, stand: STAND }), kontext(), szenario, p);
+    expect(alt.teilung).toBeUndefined();
+    // Der Stichtag allein ändert keine Zahl — er teilt nur.
+    const { teilung, ...rest } = mitStand;
+    expect(rest).toEqual(alt);
+    expect(teilung!.dynamikBisher).toBeNull();
+    expect(teilung!.bisher.aufwandSumme + teilung!.kuenftig.aufwandSumme).toBeCloseTo(alt.summeEinzahlung, 6);
+  });
+
+  it('der Beitrag steigt vom Anfangswert auf den heutigen und bleibt dann — ohne Dynamik — stehen', () => {
+    const r = vertragsTuev(privat, dyn(), kontext(), szenario, p);
+    const t = r.teilung!;
+    // 9 Erhöhungen von 123 auf 183: rund 4,5 % im Jahr
+    expect(t.dynamikBisher).toBeCloseTo(Math.pow(183 / 123, 1 / 9) - 1, 12);
+    expect(t.dynamikBisher!).toBeGreaterThan(0.044);
+    expect(t.dynamikBisher!).toBeLessThan(0.046);
+    // Aus versteuertem Geld: der Netto-Aufwand ist der Beitrag. 2017 = 12 × 123, 2026 = 12 × 183.
+    expect(t.bisher.einzahlungenJeJahr[0]).toBeCloseTo(12 * 123, 6);
+    expect(t.bisher.einzahlungenJeJahr[9]).toBeCloseTo(12 * 183, 6);
+    expect(t.bisher.einzahlungenJeJahr[10]).toBe(0);
+    // Danach jedes Jahr 12 × 183 — die Zukunft steigt nicht mit.
+    expect(t.kuenftig.einzahlungenJeJahr[9]).toBe(0);
+    expect(t.kuenftig.einzahlungenJeJahr[10]).toBeCloseTo(12 * 183, 6);
+    expect(t.kuenftig.einzahlungenJeJahr[24]).toBeCloseTo(12 * 183, 6);
+    expect(t.kuenftig.monate).toBe((2042 - 2027) * 12);
+    expect(t.kuenftig.beitragSumme).toBeCloseTo((2042 - 2027) * 12 * 183, 6);
+  });
+
+  it('bisher eingezahlt und der Durchschnitt: zwischen Anfangs- und heutigem Beitrag', () => {
+    const t = vertragsTuev(privat, dyn(), kontext(), szenario, p).teilung!;
+    expect(t.bisher.monate).toBe(120);
+    const q = Math.pow(183 / 123, 1 / 9);
+    const summe = 12 * 123 * (Math.pow(q, 10) - 1) / (q - 1);
+    expect(t.bisher.beitragSumme).toBeCloseTo(summe, 4);
+    expect(t.beitragSchnittMonat).toBeCloseTo(summe / 120, 6);
+    expect(t.beitragSchnittMonat).toBeGreaterThan(123);
+    expect(t.beitragSchnittMonat).toBeLessThan(183);
+    // Die Teile ergeben das Ganze — Summe, Monate und jedes einzelne Jahr.
+    const r = vertragsTuev(privat, dyn(), kontext(), szenario, p);
+    expect(t.bisher.aufwandSumme + t.kuenftig.aufwandSumme).toBeCloseTo(r.summeEinzahlung, 6);
+    expect(t.bisher.monate + t.kuenftig.monate).toBe(r.monateEinzahlung);
+    expect(t.bisher.einzahlungenJeJahr).toHaveLength(r.jahreEinzahlung);
+    expect(t.kuenftig.einzahlungenJeJahr).toHaveLength(r.jahreEinzahlung);
+  });
+
+  it('die Momentaufnahme zeigt den HEUTIGEN Beitrag, nicht den von 2017', () => {
+    const r = vertragsTuev(privat, dyn(), kontext(), szenario, p);
+    expect(r.beitragMonat).toBeCloseTo(183, 6);
+    expect(r.echterAufwandMonat).toBeCloseTo(183, 6);
+  });
+
+  it('die Dynamik gilt nur noch für die Zukunft — ab dem Jahr nach dem Stichtag', () => {
+    const t = vertragsTuev(privat, dyn({ dynamik: 0.05 }), kontext(), szenario, p).teilung!;
+    expect(t.bisher.einzahlungenJeJahr[9]).toBeCloseTo(12 * 183, 6);
+    expect(t.kuenftig.einzahlungenJeJahr[10]).toBeCloseTo(12 * 183 * 1.05, 6);
+    expect(t.kuenftig.einzahlungenJeJahr[11]).toBeCloseTo(12 * 183 * 1.05 * 1.05, 6);
+    // Die Vergangenheit bleibt davon unberührt.
+    expect(t.bisher.beitragSumme).toBeCloseTo(
+      vertragsTuev(privat, dyn(), kontext(), szenario, p).teilung!.bisher.beitragSumme, 6,
+    );
+  });
+
+  it('gegenüber „183 € seit 2017 mit Dynamik bis zur Rente“ sinkt der Aufwand — und die Rendite steigt', () => {
+    const alt = vertragsTuev(privat, annahmen({ beitragMonat: 123, dynamik: Math.pow(183 / 123, 1 / 9) - 1, beginnJahr: 2017 }), kontext(), szenario, p);
+    const neu = vertragsTuev(privat, dyn(), kontext(), szenario, p);
+    // Bis 2026 dieselben Beiträge, danach keine Erhöhung mehr.
+    expect(neu.summeEinzahlung).toBeLessThan(alt.summeEinzahlung);
+    expect(neu.rendite).toBeGreaterThan(alt.rendite);
+  });
+
+  it('der Stichtag mitten im Jahr teilt dieses Jahr nach bezahlten Monaten', () => {
+    const t = vertragsTuev(privat, dyn({ stand: { jahr: 2026, monat: 3 } }), kontext(), szenario, p).teilung!;
+    expect(t.bisher.einzahlungenJeJahr[9]).toBeCloseTo(3 * 183, 6);
+    expect(t.kuenftig.einzahlungenJeJahr[9]).toBeCloseTo(9 * 183, 6);
+    expect(t.bisher.monate).toBe(9 * 12 + 3);
+  });
+
+  it('Basisrente: der Netto-Aufwand der Teile ist nach Steuer gerechnet, wie das Ganze', () => {
+    const basis = vertrag({ typ: 'basis', schicht: 1 });
+    const r = vertragsTuev(basis, dyn(), kontext(), szenario, p);
+    const t = r.teilung!;
+    expect(r.steuerersparnisMonat).toBeGreaterThan(10);
+    expect(t.kuenftig.aufwandSumme).toBeLessThan(t.kuenftig.beitragSumme);
+    expect(t.bisher.aufwandSumme).toBeLessThan(t.bisher.beitragSumme);
+    expect(t.bisher.aufwandSumme + t.kuenftig.aufwandSumme).toBeCloseTo(r.summeEinzahlung, 6);
+  });
+
+  it('bAV: der Arbeitgeberanteil wächst im selben Verhältnis mit', () => {
+    const bav = vertrag({ typ: 'bav', schicht: 2 });
+    const r = vertragsTuev(bav, dyn({ beitragMonat: 200, anfangsbeitragMonat: 100, agZuschussMonat: 30 }), kontext(), szenario, p);
+    // Heute 200 € mit 30 € vom Arbeitgeber; 2017 waren es 100 € mit 15 €.
+    expect(r.beitragMonat).toBeCloseTo(200, 6);
+    expect(r.agZuschussMonat).toBeCloseTo(30, 6);
+    expect(r.teilung!.bisher.beitragSumme).toBeGreaterThan(120 * 100);
+    expect(r.teilung!.bisher.beitragSumme).toBeLessThan(120 * 200);
+  });
+
+  it('frühere Stufen bleiben fest; der Anfangsbeitrag gilt für den laufenden Beitrag danach', () => {
+    const r = vertragsTuev(privat, dyn({
+      fruehereBeitraege: [{ bisJahr: 2019, bisMonat: 12, beitragMonat: 50, agZuschussMonat: 0 }],
+    }), kontext(), szenario, p);
+    const e = r.teilung!.bisher.einzahlungenJeJahr;
+    expect(e[0]).toBeCloseTo(12 * 50, 6);
+    expect(e[2]).toBeCloseTo(12 * 50, 6);
+    // 2020 beginnt der laufende Beitrag mit 123 €, 2026 steht er bei 183 €.
+    expect(e[3]).toBeCloseTo(12 * 123, 6);
+    expect(e[9]).toBeCloseTo(12 * 183, 6);
+    expect(r.teilung!.dynamikBisher).toBeCloseTo(Math.pow(183 / 123, 1 / 6) - 1, 12);
+  });
+
+  it('beginnt der Vertrag erst im Jahr des Stichtags, wirkt der Anfangsbeitrag nicht', () => {
+    const ohne = vertragsTuev(privat, annahmen({ beitragMonat: 183, beginnJahr: 2026, stand: STAND }), kontext(), szenario, p);
+    const mit = vertragsTuev(privat, annahmen({ beitragMonat: 183, anfangsbeitragMonat: 123, beginnJahr: 2026, stand: STAND }), kontext(), szenario, p);
+    expect(mit).toEqual(ohne);
+  });
+
+  describe('bisher und künftig getrennt bewertet (beitragsfreie Rente)', () => {
+    // Netto 300 € bei Weiterzahlung; beitragsfrei blieben netto 120 €.
+    const r = vertragsTuev(privat, dyn(), kontext(), szenario, p);
+    const k = tuevTeilKennzahlen(r, { nettoRenteMonat: 120, nettoKapital: 0 })!;
+
+    it('bisher: das Eingezahlte gegen die beitragsfreie Rente', () => {
+      expect(k.bisher.summeEinzahlung).toBeCloseTo(r.teilung!.bisher.aufwandSumme, 6);
+      expect(k.bisher.summeAuszahlung).toBeCloseTo(120 * 12 * r.jahreAuszahlung, 6);
+    });
+
+    it('künftig: was noch fließt gegen die MEHR-Rente — die Zahl, an der sich ein neuer Vertrag misst', () => {
+      expect(k.kuenftig.summeEinzahlung).toBeCloseTo(r.teilung!.kuenftig.aufwandSumme, 6);
+      expect(k.kuenftig.summeAuszahlung).toBeCloseTo(180 * 12 * r.jahreAuszahlung, 6);
+      expect(k.kuenftig.nettoHebel).toBeCloseTo((180 * 12 * r.jahreAuszahlung) / (15 * 12 * 183), 6);
+    });
+
+    it('beide Teile ergeben zusammen die ganze Rechnung', () => {
+      expect(k.bisher.summeEinzahlung + k.kuenftig.summeEinzahlung).toBeCloseTo(r.summeEinzahlung, 6);
+      expect(k.bisher.summeAuszahlung + k.kuenftig.summeAuszahlung).toBeCloseTo(r.summeAuszahlung, 6);
+      expect(k.bisher.echterGewinn + k.kuenftig.echterGewinn).toBeCloseTo(r.echterGewinn, 6);
+    });
+
+    it('die Rendite des Ganzen liegt zwischen den Renditen der Teile', () => {
+      const [klein, gross] = [k.bisher.rendite, k.kuenftig.rendite].sort((a, b) => a - b);
+      expect(r.rendite).toBeGreaterThanOrEqual(klein! - 1e-9);
+      expect(r.rendite).toBeLessThanOrEqual(gross! + 1e-9);
+    });
+
+    it('bringt die Weiterzahlung nichts mehr, steht das da: Hebel 0 für die Zukunft', () => {
+      const nichts = tuevTeilKennzahlen(r, { nettoRenteMonat: 300, nettoKapital: 0 })!;
+      expect(nichts.kuenftig.summeAuszahlung).toBe(0);
+      expect(nichts.kuenftig.nettoHebel).toBe(0);
+      // Mehr als die volle Rente kann beitragsfrei nicht bleiben.
+      const zuviel = tuevTeilKennzahlen(r, { nettoRenteMonat: 999, nettoKapital: 0 })!;
+      expect(zuviel.bisher.summeAuszahlung).toBeCloseTo(r.summeAuszahlung, 6);
+    });
+
+    it('Kapitalauszahlung: dieselbe Teilung mit dem Einmalbetrag', () => {
+      const kap = vertragsTuev(vertrag({ strategie: 'kapital' }), dyn(),
+        kontext({ bruttoRenteMonat: 0, kvPvMonat: 0, steuerMonat: 0, nettoRenteMonat: 0, bruttoKapital: 80_000, nettoKapital: 70_000 }), szenario, p);
+      const t = tuevTeilKennzahlen(kap, { nettoRenteMonat: 0, nettoKapital: 30_000 })!;
+      expect(t.bisher.summeAuszahlung).toBe(30_000);
+      expect(t.kuenftig.summeAuszahlung).toBe(40_000);
+    });
+
+    it('ohne Stichtag gibt es keine Teilung', () => {
+      const ohne = vertragsTuev(privat, annahmen({ beginnJahr: 2017 }), kontext(), szenario, p);
+      expect(tuevTeilKennzahlen(ohne, { nettoRenteMonat: 120, nettoKapital: 0 })).toBeNull();
+    });
   });
 });

@@ -101,8 +101,9 @@ export {
   kvProfil, kvProfilVon, irgendwerPrivat, type KvProfil,
 } from './social/kv-profil.js';
 export {
-  vertragsTuev, renteOderKapital, svWirkung, SV_FREI_QUOTE, STEUER_FREI_QUOTE,
+  vertragsTuev, renteOderKapital, svWirkung, tuevTeilKennzahlen, SV_FREI_QUOTE, STEUER_FREI_QUOTE,
   type TuevAnnahmen, type TuevBeitragsstufe, type BavVorbelegung, type TuevKontext, type TuevErgebnis, type RenteOderKapital,
+  type TuevTeilung, type TuevAbschnitt,
   type SvKontext, type SvWirkung,
 } from './analyse/vertrags-tuev.js';
 export {
@@ -118,12 +119,6 @@ export {
   betriebUmstieg, type BetriebAngaben, type BetriebGruppe, type BetriebZeile, type BetriebErgebnis, type BetriebKopfVl,
   type ModellBasis, type ModellKosten,
 } from './analyse/matching-modell.js';
-export {
-  betriebsCheck, lohnlisteLesen,
-  type BelegschaftGruppe, type BetriebsModell, type BetriebsCheckEingaben, type BetriebsCheckKopf,
-  type BetriebsCheckGruppe, type BetriebsCheckSzenario, type BetriebsCheckVl, type BetriebsCheckErgebnis,
-  type LohnlisteErgebnis, type AnzahlSpalte,
-} from './analyse/betriebs-check.js';
 export {
   bavMitarbeiter, bavRahmenVoll, bavSteuerRahmenVoll, grvMinderung, zuschussDeckel, mitarbeiterHinweise,
   type FirmenModell, type MitarbeiterEingaben, type MitarbeiterBav, type MitarbeiterVertrag,

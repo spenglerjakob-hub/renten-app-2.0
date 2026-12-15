@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { CheckCircle2, Eraser, Lock, Mail, Maximize2, Minimize2, PenLine, Phone, Printer } from 'lucide-react';
+import { CheckCircle2, Eraser, ExternalLink, FileText, Lock, Mail, Maximize2, Minimize2, PenLine, Phone, Printer } from 'lucide-react';
 import { SeitenKopf } from '../components/SeitenKopf';
 import { RechtsLinks } from '../components/RechtsLinks';
 import { DruckBereich, useDrucken } from '../components/Druck';
 import { EINLEITUNG, FEHLER, KNOPF, KNOPF_KLEIN, KNOPF_ZWEIT, Karte, LINK, Titel } from '../components/stil';
 import type { UnterlagenArt, Unterschrift } from '../lib/bav-beratung';
+import { linkVersorgungsordnung } from '../lib/bav-versorgungsordnung';
 import {
   LINK_CODE, codeEingabe, linkOeffnen, linkUnterschreiben, spracheAusAdresse, tokenAusAdresse, type LinkInhalt, type LinkSperre,
 } from '../lib/unterschrift-link';
@@ -152,12 +153,21 @@ function Inhalt() {
   const [zustand, setZustand] = useState<Zustand>(
     token ? { art: 'code', meldung: null, laeuft: false } : { art: 'sperre', grund: 'ohne_link' },
   );
+  // Die Versorgungsordnung, die den Unterlagen beiliegt: Ihre Adresse gilt eine Stunde und bleibt auch nach dem
+  // Unterschreiben — dann oeffnet der Link nichts mehr.
+  const [vo, setVo] = useState<Beilage>(null);
 
   const oeffnen = async (code: string) => {
     if (!token) return;
     setZustand({ art: 'code', meldung: null, laeuft: true });
     const v = await linkOeffnen(token, code);
-    if (v.status === 'ok') setZustand({ art: 'lesen', inhalt: v, code });
+    if (v.status === 'ok') {
+      setZustand({ art: 'lesen', inhalt: v, code });
+      if (v.versorgungsordnung) {
+        setVo('laedt');
+        void linkVersorgungsordnung(token, code).then((x) => setVo(x ?? 'fehler'));
+      }
+    }
     else if (v.status === 'code_falsch') {
       setZustand({
         art: 'code', laeuft: false,
@@ -180,12 +190,12 @@ function Inhalt() {
       );
     case 'lesen':
       return (
-        <Lesen inhalt={zustand.inhalt} token={token ?? ''} code={zustand.code}
+        <Lesen inhalt={zustand.inhalt} token={token ?? ''} code={zustand.code} vo={vo}
           onSperre={(grund) => setZustand({ art: 'sperre', grund })}
           onFertig={(neu) => setZustand({ art: 'fertig', inhalt: zustand.inhalt, neu })} />
       );
     case 'fertig':
-      return <Fertig inhalt={zustand.inhalt} neu={zustand.neu} />;
+      return <Fertig inhalt={zustand.inhalt} neu={zustand.neu} vo={vo} />;
   }
 }
 
@@ -220,6 +230,42 @@ function CodeEingabe({ meldung, laeuft, onCode }: { meldung: string | null; laeu
         </button>
       </form>
     </>
+  );
+}
+
+/** Die beiliegende Versorgungsordnung: null — es liegt keine bei; sonst ihre Adresse, oder sie wird noch geholt. */
+type Beilage = null | 'laedt' | 'fehler' | { url: string; name: string };
+
+/**
+ * Die Versorgungsordnung der Firma, vor den Unterlagen: Im Protokoll
+ * bestaetigt der Mitarbeiter, sie erhalten zu haben — hier bekommt er sie.
+ * Ein Link in ein neues Fenster; dort liest, speichert und druckt der Browser
+ * die PDF selbst.
+ */
+function VersorgungsordnungBeilage({ vo, firma }: { vo: Beilage; firma: string }) {
+  const w = useW();
+  if (vo === null) return null;
+  return (
+    <Karte titel={w('Versorgungsordnung', 'Pension plan (Versorgungsordnung)')}>
+      <p className="text-sm leading-relaxed text-ui-tinte">
+        {w(`Die Versorgungsordnung von ${firma} liegt Ihren Unterlagen bei. Sie regelt die Betriebsrente Ihrer Firma — bitte lesen `
+          + 'Sie sie, bevor Sie unterschreiben, und speichern Sie sie für Ihre Unterlagen.',
+          `The pension plan of ${firma} is enclosed with your documents. It sets out your company’s pension scheme — please read it `
+          + 'before you sign and save a copy for your records. It is in German.')}
+      </p>
+      {vo === 'laedt' && <p role="status" className="mt-3 text-sm text-ui-schiefer">{w('Die Datei wird bereitgestellt …', 'Preparing the file …')}</p>}
+      {vo === 'fehler' && (
+        <p role="alert" className={`mt-3 ${FEHLER}`}>
+          {w('Die Versorgungsordnung ließ sich nicht laden. Bitte wenden Sie sich an Ihren Berater.',
+            'The pension plan could not be loaded. Please contact your adviser.')}
+        </p>
+      )}
+      {typeof vo === 'object' && (
+        <a href={vo.url} target="_blank" rel="noopener noreferrer" className={`mt-4 ${KNOPF_ZWEIT} max-w-full text-left`}>
+          <ExternalLink className="h-4 w-4 shrink-0" aria-hidden /> <span className="min-w-0 break-words">{vo.name}</span>
+        </a>
+      )}
+    </Karte>
   );
 }
 
@@ -264,8 +310,8 @@ function Kontakt({ berater }: { berater: LinkInhalt['berater'] }) {
   );
 }
 
-function Lesen({ inhalt, token, code, onSperre, onFertig }: {
-  inhalt: LinkInhalt; token: string; code: string;
+function Lesen({ inhalt, token, code, vo, onSperre, onFertig }: {
+  inhalt: LinkInhalt; token: string; code: string; vo: Beilage;
   onSperre: (grund: LinkSperre) => void;
   onFertig: (neu: Unterschrift) => void;
 }) {
@@ -334,6 +380,7 @@ function Lesen({ inhalt, token, code, onSperre, onFertig }: {
       <Kontakt berater={inhalt.berater} />
 
       <div className="mt-6 space-y-6">
+        <VersorgungsordnungBeilage vo={vo} firma={inhalt.firma} />
         {liste.map((a) => {
           const html = mitUnterschriften(inhalt.unterlagen[a] ?? '', inhalt.unterschriften, a);
           return (
@@ -388,7 +435,7 @@ function Lesen({ inhalt, token, code, onSperre, onFertig }: {
   );
 }
 
-function Fertig({ inhalt, neu }: { inhalt: LinkInhalt; neu: Unterschrift }) {
+function Fertig({ inhalt, neu, vo }: { inhalt: LinkInhalt; neu: Unterschrift; vo: Beilage }) {
   const drucken = useDrucken();
   const w = useW();
   const sprache = useSprache();
@@ -421,7 +468,14 @@ function Fertig({ inhalt, neu }: { inhalt: LinkInhalt; neu: Unterschrift }) {
             'Save the documents as a PDF now or print them — choose “Save as PDF” in the print dialog. '
             + 'After that the link will no longer open them.')}
         </p>
-        <div className="mt-4 flex flex-wrap gap-2">{knoepfe}</div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {knoepfe}
+          {typeof vo === 'object' && vo !== null && (
+            <a href={vo.url} target="_blank" rel="noopener noreferrer" className={`${KNOPF_ZWEIT} max-w-full text-left`}>
+              <FileText className="h-4 w-4 shrink-0" aria-hidden /> {w('Versorgungsordnung (PDF)', 'Pension plan (Versorgungsordnung, PDF)')}
+            </a>
+          )}
+        </div>
       </Karte>
       <Kontakt berater={inhalt.berater} />
       <div className="mt-6 space-y-6">

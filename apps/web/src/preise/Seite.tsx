@@ -49,7 +49,7 @@ const LEISTUNGEN: Record<PaketId, string[]> = {
     'Netto-Rente, Versorgungslücke und Sparrechner',
     'Vertrags-TÜV, Lösungsvorschlag und Prüfung Ihrer Angebote',
     'Gutachten als PDF und Vorsorge-Check per Kundenlink',
-    'Matching-, Zuschuss- und Festbetrag-Modell',
+    'Zuschuss-, Festbetrag- und individuelles Modell',
     'Betriebliche Krankenversicherung als Sachbezug',
     'Ein Zugang für die ganze Beratung — privat und Firmenkunden',
   ],
@@ -63,9 +63,9 @@ const LEISTUNGEN: Record<PaketId, string[]> = {
     'Szenarien sicher in Ihrem Konto speichern',
   ],
   ag: [
-    'Matching-Modell: Entgeltumwandlung plus Unterstützungskasse',
     'Zuschussmodell: 50 % Zuschuss in einem Vertrag',
     'Festbetrag-Modell für die ganze Belegschaft',
+    'Individuelles Modell: Stufen und Prozente frei kombiniert',
     'Betriebliche Krankenversicherung als steuerfreier Sachbezug',
   ],
 };
