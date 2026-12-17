@@ -125,6 +125,11 @@ export {
   type FirmenSaetze, type ArbeitgeberBelastung, type Mindestzuschuss,
 } from './analyse/bav-mitarbeiter.js';
 export {
+  gfVersorgung, unternehmenssteuer, koerperschaftsteuersatz,
+  GEWERBESTEUER_MESSZAHL, ERDIENBAR_BIS_ALTER, ERDIENBAR_JAHRE, ERDIENBAR_JAHRE_LANGJAEHRIG,
+  type GfEingaben, type GfSteuerOptionen, type GfErgebnis, type Unternehmenssteuer, type Erdienbarkeit,
+} from './analyse/gf-versorgung.js';
+export {
   bkvModell, SACHBEZUG_FREIGRENZE_MONAT, PAUSCHSTEUER_37B, PAUSCHAL_40_GRENZE_JAHR, PAUSCHAL_40_MINDEST_MA,
   type BkvEingaben, type BkvErgebnis, type BkvWeg, type BkvWegId, type BkvGehalt,
 } from './analyse/bkv.js';

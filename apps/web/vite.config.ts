@@ -66,6 +66,8 @@ export default defineConfig({
         // Das individuelle Modell: Stufen fester Zuschuesse und ein Anteil der Umwandlung, frei kombiniert.
         individuell: resolve(hier, 'individuelles-modell.html'),
         bkv: resolve(hier, 'bkv.html'),
+        // Die Versorgung des Gesellschafter-Geschaeftsfuehrers — mit Anmeldung, Paket Arbeitgeber-Vorsorgemodelle.
+        geschaeftsfuehrer: resolve(hier, 'geschaeftsfuehrer-versorgung.html'),
         impressum: resolve(hier, 'impressum.html'),
         datenschutz: resolve(hier, 'datenschutz.html'),
         nutzungsbedingungen: resolve(hier, 'nutzungsbedingungen.html'),

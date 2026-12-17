@@ -392,6 +392,50 @@ und bleibt aussen vor; Kinder zaehlen mit Kinderzulage ueber die ganze
 Laufzeit. Vorlage war ein eigenstaendiger Rechner des Betreibers — Rechnung
 und Texte sind von dort uebernommen, die Gestaltung folgt dem Stil der App.
 
+## Geschaeftsfuehrerversorgung
+
+`/geschaeftsfuehrer-versorgung` (`apps/web/src/gf/`, Rechenkern
+`packages/engine/src/analyse/gf-versorgung.ts`) rechnet die Betriebsrente des
+Gesellschafter-Geschaeftsfuehrers einer GmbH. Arbeitgeberseite: hinter der
+Anmeldung, Paket Arbeitgeber-Vorsorgemodelle, Ansprache per Sie, mit
+Firmenkunde und Ausdruck wie die anderen Arbeitgeberseiten.
+
+**Fuer wen:** den Geschaeftsfuehrer OHNE Sozialversicherungspflicht (in der
+Regel ab der Haelfte der Anteile oder mit Sperrminoritaet). Er ist steuerlich
+Arbeitnehmer, zahlt aber keine Renten- und Arbeitslosenversicherung und
+bekommt keinen Arbeitgeberanteil zur Krankenversicherung — im Rechenkern
+dieselbe Lage wie `beamter` in `erwerb/netto.ts`. Versicherungspflichtige
+Geschaeftsfuehrer gehoeren in die Mitarbeiterberatung; die Seite sagt das.
+
+**Was gerechnet wird** (Rechtsstand mindestens 2027):
+
+- Direktversicherung: steuerfrei bis 8 % der Beitragsbemessungsgrenze der
+  Rentenversicherung — 2027 sind das 708 EUR im Monat (§ 3 Nr. 63 EStG). Was
+  darueber liegt, ist Arbeitslohn. Bezahlt von der GmbH zusaetzlich zum Gehalt
+  oder vom Geschaeftsfuehrer aus dem Gehalt (Entgeltumwandlung).
+- Unterstuetzungskasse: Zuwendung der GmbH ohne Obergrenze, kein Arbeitslohn.
+- GmbH: Beitrag = Betriebsausgabe; Steuerersparnis aus Koerperschaftsteuer,
+  Soli und Gewerbesteuer (`unternehmenssteuer(hebesatz, jahr)`). Der
+  Koerperschaftsteuersatz folgt § 23 KStG: 15 % bis 2027, dann je Jahr ein
+  Punkt weniger bis 10 % ab 2032 (`koerperschaftsteuersatz`).
+- Dasselbe Geld auf drei Wegen: in die Betriebsrente, als Gehalt (nach
+  Lohnsteuer), als Ausschuettung (nach Unternehmens- und Abgeltungsteuer).
+- Kapital zum Rentenalter bei einer angenommenen Wertentwicklung — VOR Steuern
+  und Beitraegen im Alter.
+- Basisrente daneben: Mit einer Betriebsrente wird der Hoechstbetrag um den
+  fiktiven Gesamtbeitrag zur Rentenversicherung gekuerzt (§ 10 Abs. 3 S. 3
+  Nr. 1 Buchst. b EStG) — gleich, wer die Betriebsrente bezahlt.
+- Erdienbarkeit einer Zusage der GmbH: zehn Jahre bis zum Rentenalter, beim
+  beherrschenden Gesellschafter erteilt vor dem 60. Geburtstag. Eine
+  Entgeltumwandlung muss nicht erdient werden.
+
+**Was fehlt:** die Besteuerung und Verbeitragung der spaeteren Leistung, die
+Rueckstellung einer Pensionszusage (§ 6a EStG, braucht ein Gutachten) und der
+sozialversicherungspflichtige Geschaeftsfuehrer. Pensionszusage,
+Altersvorsorgedepot, Berufsunfaehigkeit und die Pruefpunkte des Finanzamts
+(Probezeit, Angemessenheit, Insolvenzschutz) stehen als Text auf der Seite.
+Die Aussagen sind nicht von einem Steuerberater geprueft.
+
 ## Entfernte Seiten
 
 **Matching-Modell (`/arbeitgeber`) und Betriebs-Check (`/betriebs-check`)** gibt

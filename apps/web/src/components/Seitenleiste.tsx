@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  Check, ClipboardList, Copy, ExternalLink, FileSearch, HandCoins, HeartPulse, Home, LineChart, Scale,
+  Briefcase, Check, ClipboardList, Copy, ExternalLink, FileSearch, HandCoins, HeartPulse, Home, LineChart, Scale,
   SlidersHorizontal, Users, X,
 } from 'lucide-react';
 import { RechtsLinks } from './RechtsLinks';
@@ -100,6 +100,10 @@ export const ARBEITGEBER: Seite[] = [
   {
     href: '/bkv', titel: 'Betriebliche Krankenversicherung', text: 'Gesundheit als steuerfreier Sachbezug',
     symbol: <HeartPulse className="h-4 w-4" aria-hidden />,
+  },
+  {
+    href: '/geschaeftsfuehrer-versorgung', titel: 'Geschäftsführerversorgung', text: 'Betriebsrente für den Gesellschafter-Geschäftsführer',
+    symbol: <Briefcase className="h-4 w-4" aria-hidden />,
   },
 ];
 

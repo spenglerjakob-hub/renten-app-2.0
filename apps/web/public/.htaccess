@@ -54,6 +54,8 @@ DirectoryIndex index.html
   RewriteRule ^individuelles-modell/?$ /individuelles-modell.html [NC,L]
   # Und die betriebliche Krankenversicherung.
   RewriteRule ^bkv/?$ /bkv.html [NC,L]
+  # Und die Versorgung des Gesellschafter-Geschaeftsfuehrers.
+  RewriteRule ^geschaeftsfuehrer-versorgung/?$ /geschaeftsfuehrer-versorgung.html [NC,L]
 
   # --- Impressum und Datenschutz ------------------------------------------
   # Pflichtseiten, von jeder Seite aus verlinkt. Ebenfalls VOR dem Auffangmuster.
@@ -139,6 +141,11 @@ DirectoryIndex index.html
 
   # Und der Vergleich Bausparvertrag oder Altersvorsorgedepot.
   <FilesMatch "^bausparen-oder-depot\.html$">
+    Header set X-Robots-Tag "noindex, nofollow"
+  </FilesMatch>
+
+  # Und die Geschaeftsfuehrerversorgung.
+  <FilesMatch "^geschaeftsfuehrer-versorgung\.html$">
     Header set X-Robots-Tag "noindex, nofollow"
   </FilesMatch>
 
