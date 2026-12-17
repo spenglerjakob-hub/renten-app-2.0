@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  Check, ClipboardList, Copy, ExternalLink, FileSearch, HandCoins, HeartPulse, LineChart, Scale, SlidersHorizontal,
-  Users, X,
+  Check, ClipboardList, Copy, ExternalLink, FileSearch, HandCoins, HeartPulse, Home, LineChart, Scale,
+  SlidersHorizontal, Users, X,
 } from 'lucide-react';
 import { RechtsLinks } from './RechtsLinks';
 import { beraterLink } from '../lib/berater-link';
@@ -73,6 +73,10 @@ export const KUNDEN: Seite[] = [
   {
     href: '/altersvorsorgedepot', titel: 'Altersvorsorgedepot', text: 'Zulagen und Kapital ab 2027', oeffentlich: true, persoenlich: true,
     symbol: <LineChart className="h-4 w-4" aria-hidden />,
+  },
+  {
+    href: '/bausparen-oder-depot', titel: 'Bausparen oder Depot', text: 'Ab wann das Depot den Bausparvertrag schlägt',
+    symbol: <Home className="h-4 w-4" aria-hidden />,
   },
 ];
 

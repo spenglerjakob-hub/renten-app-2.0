@@ -75,6 +75,8 @@ export default defineConfig({
         schnellrechnung: resolve(hier, 'schnellrechnung.html'),
         // Die Vertragspruefung — mit Anmeldung, Paket Rente: Vertraege und Kinderpolicen ohne Gutachten.
         vertragspruefung: resolve(hier, 'vertragspruefung.html'),
+        // Bausparvertrag oder Altersvorsorgedepot — mit Anmeldung, Paket Rente: der Vergleich der beiden gefoerderten Wege.
+        bausparen: resolve(hier, 'bausparen-oder-depot.html'),
         // Die Startseite — ENTWURF, nur auf der Testseite wirksam (src/start/main.tsx).
         start: resolve(hier, 'start.html'),
         // Die bAV-Mitarbeiterberatung — mit Anmeldung, Paket Arbeitgeber-Vorsorgemodelle.

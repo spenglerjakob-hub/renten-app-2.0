@@ -111,6 +111,14 @@ jobs:
           # Bis zum Start des Abos nicht in Suchmaschinen. Faellt beim Start mit weg.
           grep -q 'name="robots" content="noindex' apps/web/dist/preise.html \
             || { echo "Preisseite ohne noindex — sie soll vorerst nicht in Suchmaschinen"; exit 1; }
+          # Bausparvertrag oder Altersvorsorgedepot: eigene Seite vor dem Auffangmuster, hinter der
+          # Anmeldung und deshalb nie in Suchmaschinen. Nur die RewriteRule zaehlt — der Dateiname
+          # steht auch in der Kopfzeilen-Regel weiter unten.
+          test -f apps/web/dist/bausparen-oder-depot.html || { echo "Seite Bausparvertrag oder Depot fehlt"; exit 1; }
+          awk '/RewriteRule \^bausparen-oder-depot/ { a=NR } /RewriteRule \. \/index\.html/ { b=NR } END { exit !(a && b && a < b) }' apps/web/dist/.htaccess \
+            || { echo "Umschreibungsregel fuer /bausparen-oder-depot fehlt oder steht hinter dem Auffangmuster"; exit 1; }
+          grep -q 'name="robots" content="noindex' apps/web/dist/bausparen-oder-depot.html \
+            || { echo "Bausparvertrag oder Depot ohne noindex"; exit 1; }
           # Die Unterschrift per Link: eigene Seite vor dem Auffangmuster, nie in Suchmaschinen.
           test -f apps/web/dist/unterschrift.html || { echo "Seite der Unterschrift per Link fehlt"; exit 1; }
           awk '/RewriteRule \^unterschrift/ { a=NR } /RewriteRule \. \/index\.html/ { b=NR } END { exit !(a && b && a < b) }' apps/web/dist/.htaccess \

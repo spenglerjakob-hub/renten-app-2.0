@@ -78,6 +78,12 @@ DirectoryIndex index.html
   # Suchmaschinen (Kopfzeile unten, Meta-Tag im HTML).
   RewriteRule ^vertragspruefung/?$ /vertragspruefung.html [NC,L]
 
+  # --- Bausparvertrag oder Altersvorsorgedepot ----------------------------
+  # Eigene Seite mit Anmeldung (Paket Rente): der Vergleich der beiden
+  # gefoerderten Wege ins Eigenheim. VOR dem Auffangmuster; nie in
+  # Suchmaschinen (Kopfzeile unten, Meta-Tag im HTML).
+  RewriteRule ^bausparen-oder-depot/?$ /bausparen-oder-depot.html [NC,L]
+
   # --- Startseite (Entwurf) -----------------------------------------------
   # Alle Seiten auf einen Blick, nach Paketen getrennt. Hinter der Anmeldung;
   # vorerst nur auf der Testseite wirksam — die Live-Seite leitet zum Rechner
@@ -128,6 +134,11 @@ DirectoryIndex index.html
 
   # Ebenso die Vertragspruefung — ein Arbeitsbereich hinter der Anmeldung.
   <FilesMatch "^vertragspruefung\.html$">
+    Header set X-Robots-Tag "noindex, nofollow"
+  </FilesMatch>
+
+  # Und der Vergleich Bausparvertrag oder Altersvorsorgedepot.
+  <FilesMatch "^bausparen-oder-depot\.html$">
     Header set X-Robots-Tag "noindex, nofollow"
   </FilesMatch>
 
