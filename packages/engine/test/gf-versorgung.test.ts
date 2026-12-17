@@ -188,14 +188,20 @@ describe('Basisrente neben der Betriebsrente', () => {
     const r = gfVersorgung(eingaben(), steuer, p);
     expect(r.basisrente.hoechstbetrag).toBe(32_308);
     expect(r.basisrente.kuerzung).toBeCloseTo(0.186 * 106_200, 6);
+    // Die Seite nennt die Rechnung: Satz mal Grundlage
+    expect(r.basisrente.kuerzungSatz).toBe(0.186);
+    expect(r.basisrente.kuerzungGrundlage).toBe(106_200);
+    expect(r.basisrente.kuerzungSatz * r.basisrente.kuerzungGrundlage).toBeCloseTo(r.basisrente.kuerzung, 9);
     expect(r.basisrente.rahmenJahr).toBeCloseTo(32_308 - 19_753.2, 6);
     expect(r.basisrente.rahmenOhneBavJahr).toBe(32_308);
     expect(r.hinweise.join(' ')).toContain('Höchstbetrag für die Basisrente');
+    expect(r.hinweise.join(' ')).toContain('nicht um die Betriebsrente selbst');
   });
 
   it('unter der Bemessungsgrenze zählt das eigene Gehalt', () => {
     const r = gfVersorgung(eingaben({ jahresbrutto: 80_000 }), steuer, p);
     expect(r.basisrente.kuerzung).toBeCloseTo(0.186 * 80_000, 6);
+    expect(r.basisrente.kuerzungGrundlage).toBe(80_000);
   });
 
   it('ohne jede Betriebsrente bleibt der volle Rahmen', () => {

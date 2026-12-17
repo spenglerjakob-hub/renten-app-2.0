@@ -161,6 +161,10 @@ export interface GfErgebnis {
     hoechstbetrag: number;
     /** Fiktiver Gesamtbeitrag zur Rentenversicherung, um den gekuerzt wird — 0 ohne Betriebsrente */
     kuerzung: number;
+    /** Worauf der fiktive Beitrag gerechnet wird: das Gehalt, hoechstens die Beitragsbemessungsgrenze */
+    kuerzungGrundlage: number;
+    /** Der Satz dazu: Arbeitnehmer- und Arbeitgeberanteil zur Rentenversicherung zusammen */
+    kuerzungSatz: number;
     rahmenJahr: number;
     /** Was der Rahmen ohne jede Betriebsrente waere */
     rahmenOhneBavJahr: number;
@@ -275,7 +279,8 @@ export function gfVersorgung(e: GfEingaben, steuer: GfSteuerOptionen, p: LegalPa
     Betriebsrente bezahlt. Ohne Betriebsrente bleibt der volle Rahmen.
   */
   const hoechstbetrag = p.hoechstbetragAltersvorsorge * (steuer.verheiratet ? 2 : 1);
-  const kuerzung = vorsorgeMonat > 0 ? p.rvSatzGesamt * Math.min(brutto, p.bbgRvJahr) : 0;
+  const kuerzungGrundlage = Math.min(brutto, p.bbgRvJahr);
+  const kuerzung = vorsorgeMonat > 0 ? p.rvSatzGesamt * kuerzungGrundlage : 0;
   const rahmenJahr = Math.max(0, hoechstbetrag - kuerzung);
   const steuerersparnisBasis = steuerAuf(ohne.zve) - steuerAuf(Math.max(0, ohne.zve - rahmenJahr));
 
@@ -304,7 +309,8 @@ export function gfVersorgung(e: GfEingaben, steuer: GfSteuerOptionen, p: LegalPa
   }
   if (kuerzung > 0 && rahmenJahr < hoechstbetrag) {
     hinweise.push(
-      'Mit einer Betriebsrente sinkt der Höchstbetrag für die Basisrente um den fiktiven Beitrag zur Rentenversicherung — gleich, wie hoch die Betriebsrente ist.',
+      'Mit einer Betriebsrente sinkt der Höchstbetrag für die Basisrente — nicht um die Betriebsrente selbst, sondern um den Beitrag, '
+      + 'den ein Pflichtversicherter mit seinem Arbeitgeber in die Rentenversicherung zahlt. Das gilt ab dem ersten Euro Betriebsrente.',
     );
   }
 
@@ -338,6 +344,8 @@ export function gfVersorgung(e: GfEingaben, steuer: GfSteuerOptionen, p: LegalPa
     basisrente: {
       hoechstbetrag,
       kuerzung,
+      kuerzungGrundlage,
+      kuerzungSatz: p.rvSatzGesamt,
       rahmenJahr,
       rahmenOhneBavJahr: hoechstbetrag,
       steuerersparnisJahr: steuerersparnisBasis,

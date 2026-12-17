@@ -287,15 +287,31 @@ export function Seite() {
               </div>
               <div className={KARTE}>
                 <h2 className={KARTE_TITEL}>Basisrente daneben</h2>
+                {/*
+                  WOHER DIE KUERZUNG KOMMT, steht in der Zeile selbst: Satz mal Grundlage. Als blosses
+                  „Kürzung wegen Betriebsrente 19.753 €“ las sie sich wie die Hoehe der Betriebsrente.
+                */}
                 <dl className="mt-3 text-sm print:mt-1 print:text-xs">
                   <Zeile text={`Höchstbetrag ${p.jahr}${verheiratet ? ' (Ehepaar)' : ''}`} betrag={b.hoechstbetrag} />
-                  <Zeile text="− Kürzung wegen Betriebsrente" betrag={b.kuerzung} />
+                  {b.kuerzung > 0 && (
+                    <Zeile
+                      text={`− fiktiver Rentenbeitrag: ${prozent(b.kuerzungSatz)} von ${euro(b.kuerzungGrundlage)}`}
+                      betrag={b.kuerzung}
+                    />
+                  )}
                   <Zeile text="= Rahmen im Jahr" betrag={b.rahmenJahr} summe />
                 </dl>
                 <p className={FUSSNOTE}>
-                  {b.kuerzung > 0
-                    ? `Wer nicht rentenversicherungspflichtig ist und eine Betriebsrente hat, dem wird der Höchstbetrag gekürzt — um den Beitrag, den ein Pflichtversicherter mit seinem Arbeitgeber zahlt (${prozent(p.rvSatzGesamt)} des Gehalts bis zur Bemessungsgrenze). `
-                    : 'Ohne Betriebsrente bleibt der volle Höchstbetrag. '}
+                  {b.kuerzung > 0 ? (
+                    <>
+                      Der Abzug ist nicht die Betriebsrente und hängt nicht an ihrer Höhe. Wer nicht
+                      rentenversicherungspflichtig ist und eine Betriebsrente hat, dem zieht das Finanzamt den Beitrag ab,
+                      den ein Pflichtversicherter zusammen mit seinem Arbeitgeber in die Rentenversicherung zahlt:
+                      {' '}{prozent(b.kuerzungSatz)} {b.kuerzungGrundlage < brutto
+                        ? `der Beitragsbemessungsgrenze von ${euro(b.kuerzungGrundlage)}`
+                        : `des Gehalts von ${euro(b.kuerzungGrundlage)}`}. Ohne Betriebsrente bliebe der volle Höchstbetrag.{' '}
+                    </>
+                  ) : 'Ohne Betriebsrente gibt es keinen Abzug: Der volle Höchstbetrag steht für die Basisrente bereit. '}
                   Wer den Rahmen ausschöpft, spart rund {euro(b.steuerersparnisJahr)} Steuer im Jahr.
                 </p>
               </div>
