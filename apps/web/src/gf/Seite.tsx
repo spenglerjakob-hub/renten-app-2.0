@@ -4,12 +4,12 @@ import {
   gfVersorgung, parameterFuer, unternehmenssteuer, BUNDESLAENDER,
   ERDIENBAR_BIS_ALTER, ERDIENBAR_JAHRE, type GfEingaben,
 } from '@renten/engine';
-import { ZahlFeld, ProzentFeld, AuswahlFeld, Schalter, euro, prozent } from '../components/Feld';
+import { ZahlFeld, ProzentFeld, AuswahlFeld, Schalter, euro, euroGenau, prozent } from '../components/Feld';
 import { RechtsLinks } from '../components/RechtsLinks';
 import { EINLEITUNG, Hervor, KNOPF, KNOPF_KLEIN, Titel } from '../components/stil';
 import {
   Kopf, Kasten, Kachel, Bon, Zeile, Notiz, Balken, Hinweiszeilen, Punkte, Nachschlagen,
-  KARTE, KARTE_TITEL, ERKLAERUNG, FUSSNOTE,
+  KARTE, KARTE_TITEL, ERKLAERUNG, FUSSNOTE, TABELLE_KOPF, TABELLE_ZEILE, TABELLE_DRUCK, ZELLE, KOPFZELLE,
 } from '../arbeitgeber/bausteine';
 import { FirmenkundeWahl, firmenWerteSetzer, useFirmenkunde } from '../arbeitgeber/Firmenkunde';
 
@@ -35,6 +35,8 @@ const p = parameterFuer(Math.max(new Date().getFullYear(), 2027), { indexRate: 0
 /** Der Hebesatz, mit dem die Seite beginnt — der Wert, den die anderen Arbeitgeberseiten als „rund 30 %“ nennen. */
 const HEBESATZ_VORGABE = 400;
 const RAHMEN = Math.round((p.bbgRvJahr * 0.08) / 12);
+/** Betraege, mit denen sich die Unterstuetzungskasse mit einem Klick dazurechnen laesst */
+const UKASSE_SCHNELLWAHL = [500, 1000, 2000] as const;
 
 export function Seite() {
   const [brutto, setBrutto] = useState(120_000);
@@ -198,6 +200,15 @@ export function Seite() {
                 label="Unterstützungskasse im Monat" wert={ukasse} onChange={setUkasse} einheit="€" schritt={100} min={0}
                 hilfe="Für Beträge über dem Rahmen. Zahlt immer die GmbH; kein Arbeitslohn, keine Obergrenze."
               />
+              <div className="flex flex-wrap gap-1.5">
+                {UKASSE_SCHNELLWAHL.map((betrag) => (
+                  <button key={betrag} type="button" onClick={() => setUkasse(betrag)} className={KNOPF_KLEIN}
+                    aria-label={`Unterstützungskasse ${euro(betrag)} im Monat`}>
+                    {euro(betrag)}
+                  </button>
+                ))}
+                <button type="button" onClick={() => setUkasse(0)} className={KNOPF_KLEIN} aria-label="Ohne Unterstützungskasse">ohne</button>
+              </div>
               <ProzentFeld
                 label="Wertentwicklung nach Kosten" wert={rendite} onChange={setRendite} min={0} max={10}
                 hilfe="Annahme für das Kapital zum Rentenalter."
@@ -286,6 +297,81 @@ export function Seite() {
             </section>
 
             {/*
+              DIE BEIDEN WEGE NEBENEINANDER. Die Direktversicherung traegt den
+              steuerfreien Rahmen; was ein Geschaeftsfuehrer darueber hinaus
+              braucht, laeuft ueber die Unterstuetzungskasse. Die Karte steht immer
+              da — ohne Betrag laedt sie ein, einen dazuzurechnen: Als blosses Feld
+              in der Eingabespalte wurde die Kasse uebersehen.
+            */}
+            <section className={`${KARTE} print:break-inside-avoid`} data-karte="zwei-wege">
+              <h2 className={KARTE_TITEL}>Direktversicherung und Unterstützungskasse</h2>
+              <p className={ERKLAERUNG}>
+                Die Direktversicherung trägt den steuerfreien Rahmen von {euro(r.rahmenSteuerfreiMonat)} im Monat. Was
+                darüber hinaus fürs Alter gebraucht wird, läuft über die Unterstützungskasse — dort gibt es keine Obergrenze.
+              </p>
+              {r.ukasseMonat === 0 && (
+                <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ui-tinte print:hidden">
+                  <span>Noch ohne Unterstützungskasse gerechnet. Dazurechnen:</span>
+                  {UKASSE_SCHNELLWAHL.map((betrag) => (
+                    <button key={betrag} type="button" onClick={() => setUkasse(betrag)} className={KNOPF_KLEIN}
+                      aria-label={`${euro(betrag)} im Monat in die Unterstützungskasse`}>
+                      {euro(betrag)}
+                    </button>
+                  ))}
+                </p>
+              )}
+              <table className={`mt-3 w-full text-[13px] sm:text-sm print:mt-1 ${TABELLE_DRUCK}`}>
+                <thead>
+                  <tr className={TABELLE_KOPF}>
+                    <th className={`${KOPFZELLE} text-left font-normal`}><span className="sr-only">Posten</span></th>
+                    <th className={`${KOPFZELLE} text-right font-normal`}>
+                      <span className="sm:hidden print:hidden">Direktvers.</span><span className="hidden sm:inline print:inline">Direktversicherung</span>
+                    </th>
+                    <th className={`${KOPFZELLE} text-right font-normal`}>
+                      <span className="sm:hidden print:hidden">U-Kasse</span><span className="hidden sm:inline print:inline">Unterstützungskasse</span>
+                    </th>
+                    <th className={`${KOPFZELLE} text-right font-medium text-ui-tinte`}>Zusammen</th>
+                  </tr>
+                </thead>
+                <tbody className="text-ui-tinte">
+                  {([
+                    ['Beitrag im Monat', r.teile.direkt.beitragMonat, r.teile.ukasse.beitragMonat],
+                    ['GmbH wendet auf', r.teile.direkt.firmaAufwandMonat, r.teile.ukasse.firmaAufwandMonat],
+                    ['GmbH zahlt netto', r.teile.direkt.firmaNettoMonat, r.teile.ukasse.firmaNettoMonat],
+                    [`Kapital mit ${rentenalter}`, r.teile.direkt.kapital, r.teile.ukasse.kapital],
+                  ] as const).map(([text, direkt, kasse]) => (
+                    <tr key={text} className={TABELLE_ZEILE}>
+                      <th scope="row" className={`${ZELLE} pr-2 text-left font-normal`}>{text}</th>
+                      <td className={`${ZELLE} whitespace-nowrap text-right tabular-nums`}>{euro(direkt)}</td>
+                      <td className={`${ZELLE} whitespace-nowrap text-right tabular-nums`}>{euro(kasse)}</td>
+                      <td className={`${ZELLE} whitespace-nowrap text-right font-medium tabular-nums`}>{euro(direkt + kasse)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 print:mt-2 print:grid-cols-2 print:gap-3">
+                <div>
+                  <h3 className="text-sm font-medium text-ui-tinte print:text-[11px]">Direktversicherung</h3>
+                  <Punkte klasse="mt-2 print:mt-1">
+                    <li>Bis {euro(r.rahmenSteuerfreiMonat)} im Monat <strong>steuerfrei</strong>, darüber Arbeitslohn.</li>
+                    <li>Von der GmbH oder aus dem Gehalt; die Höhe lässt sich jedes Jahr ändern.</li>
+                    <li>Der Vertrag lässt sich beim Ausscheiden oder beim Verkauf der GmbH mitnehmen.</li>
+                    <li>Die Leistung im Alter ist voll zu versteuern.</li>
+                  </Punkte>
+                </div>
+                <div>
+                  <h3 className="text-sm font-medium text-ui-tinte print:text-[11px]">Unterstützungskasse</h3>
+                  <Punkte klasse="mt-2 print:mt-1">
+                    <li><strong>Keine Obergrenze:</strong> Die Zuwendung der GmbH ist kein Arbeitslohn.</li>
+                    <li>Betriebsausgabe nach § 4d EStG — nur bei gleichbleibenden oder steigenden Beiträgen; kürzen geht nicht ohne Weiteres.</li>
+                    <li>Eine Zusage der GmbH: Sie muss erdienbar und angemessen sein. Auch aus dem Gehalt möglich; hier ist sie von der GmbH bezahlt gerechnet.</li>
+                    <li>Die Leistung im Alter ist als Arbeitslohn zu versteuern; bei einer Kapitalauszahlung kommt die Fünftelregelung in Betracht.</li>
+                  </Punkte>
+                </div>
+              </div>
+            </section>
+
+            {/*
               DASSELBE GELD AUF DREI WEGEN — das Argument der Seite. Gemessen am
               Gewinn der GmbH vor Steuern: Was davon kommt an?
             */}
@@ -358,19 +444,13 @@ export function Seite() {
             <div className="space-y-4 print:space-y-2">
               <p className="ui-titel hidden text-lg text-ui-tinte print:block print:break-after-avoid">Weitere Wege und Umsetzung</p>
 
-              <section className={`${KARTE} print:break-inside-avoid`}>
-                <h2 className={KARTE_TITEL}>Über den Rahmen hinaus</h2>
+              <section className={`${KARTE} print:break-inside-avoid`} data-karte="weitere-wege">
+                <h2 className={KARTE_TITEL}>Weitere Wege für Geschäftsführer</h2>
                 <p className={ERKLAERUNG}>
-                  Die Direktversicherung endet steuerlich bei {euro(r.rahmenSteuerfreiMonat)} im Monat. Für eine Versorgung, die
-                  zum Gehalt eines Geschäftsführers passt, gibt es weitere Wege:
+                  Was es neben Direktversicherung und Unterstützungskasse gibt — und was davon für einen Geschäftsführer
+                  ohne Versicherungspflicht trägt:
                 </p>
                 <Punkte klasse="mt-3 print:mt-1">
-                  <li>
-                    <strong>Unterstützungskasse.</strong> Die Zuwendung der GmbH ist kein Arbeitslohn; eine Obergrenze wie bei
-                    der Direktversicherung gibt es nicht. Die GmbH zieht sie als Betriebsausgabe ab (§ 4d EStG), wenn die
-                    Beiträge gleich bleiben oder steigen. Versteuert wird erst die Leistung, als Arbeitslohn. Oben im Feld
-                    „Unterstützungskasse“ mitrechnen.
-                  </li>
                   <li>
                     <strong>Pensionszusage.</strong> Die GmbH sagt die Rente selbst zu und bildet dafür Rückstellungen
                     (§ 6a EStG); meist sichert sie sich über eine Rückdeckungsversicherung ab. Die Höhe ist frei, die
@@ -378,8 +458,23 @@ export function Seite() {
                     Gutachter — diese Seite nicht.
                   </li>
                   <li>
+                    <strong>Pensionskasse und Pensionsfonds.</strong> Sie teilen sich den steuerfreien Rahmen von
+                    {' '}{euro(r.rahmenSteuerfreiMonat)} mit der Direktversicherung — einen zweiten Rahmen gibt es nicht. Der
+                    Pensionsfonds dient häufig dazu, eine bestehende Pensionszusage auszulagern.
+                  </li>
+                  <li>
+                    <strong>Einmalzahlung beim Ausscheiden.</strong> Aus Anlass des Ausscheidens kann die GmbH zusätzlich
+                    steuerfrei einzahlen: 4 % der Beitragsbemessungsgrenze je Dienstjahr, höchstens zehn Jahre
+                    (§ 3 Nr. 63 Satz 3 EStG) — {p.jahr} also bis {euro(p.bbgRvJahr * 0.04 * 10)}, etwa aus einer Abfindung.
+                  </li>
+                  <li>
                     <strong>Basisrente.</strong> Privat, als Sonderausgabe abziehbar — neben einer Betriebsrente aber nur noch
                     im gekürzten Rahmen von {euro(b.rahmenJahr)} im Jahr (ohne Betriebsrente {euro(b.rahmenOhneBavJahr)}).
+                  </li>
+                  <li>
+                    <strong>Freiwillige Beiträge zur gesetzlichen Rente.</strong> Wer nicht versicherungspflichtig ist, kann
+                    freiwillig einzahlen — {p.jahr} bis {euroGenau(r.freiwilligeRenteMaxMonat)} im Monat. Steuerlich zählen
+                    die Beiträge in denselben gekürzten Rahmen wie die Basisrente.
                   </li>
                   <li>
                     <strong>Altersvorsorgedepot.</strong> Die Zulagenförderung ab 2027 steht Geschäftsführern, die nicht
@@ -387,8 +482,38 @@ export function Seite() {
                     sie über einen förderberechtigten Ehepartner. Im Einzelfall prüfen.
                   </li>
                   <li>
-                    <strong>Berufsunfähigkeit und Hinterbliebene.</strong> Beides lässt sich in die Betriebsrente einschließen;
-                    die Beiträge sind dann ebenfalls Betriebsausgabe. Für die Gesundheit:{' '}
+                    <strong>Zeitwertkonto.</strong> Gehalt ansparen und später als bezahlte Freistellung nehmen: Für
+                    Fremdgeschäftsführer und Minderheitsgesellschafter erkennt die Finanzverwaltung das an, beim
+                    beherrschenden Gesellschafter sieht sie eine verdeckte Gewinnausschüttung.
+                  </li>
+                  <li>
+                    <strong>Vermögen in der GmbH.</strong> Gewinne in der GmbH lassen und dort anlegen: Es fällt zunächst nur
+                    die Unternehmenssteuer an, die Abgeltungsteuer erst bei der Ausschüttung. Ob das günstiger ist als die
+                    Betriebsrente, hängt an Anlage und Zeitpunkt — mit dem Steuerberater rechnen.
+                  </li>
+                </Punkte>
+              </section>
+
+              <section className={`${KARTE} print:break-inside-avoid`} data-karte="absicherung">
+                <h2 className={KARTE_TITEL}>Absicherung neben der Rente</h2>
+                <Punkte klasse="mt-3 print:mt-1">
+                  <li>
+                    <strong>Berufsunfähigkeit.</strong> Über die Betriebsrente (der Beitrag ist Betriebsausgabe, die Rente
+                    voll steuerpflichtig) oder privat aus dem Netto (die Rente wird dann nur mit dem Ertragsanteil besteuert).
+                  </li>
+                  <li>
+                    <strong>Hinterbliebene.</strong> Witwen-, Witwer- und Waisenrente lassen sich in die Zusage einschließen.
+                  </li>
+                  <li>
+                    <strong>Krankheit.</strong> Gehaltsfortzahlung steht dem Geschäftsführer nur zu, soweit der
+                    Anstellungsvertrag sie regelt; danach braucht es ein Krankentagegeld.
+                  </li>
+                  <li>
+                    <strong>Ausfall für die GmbH.</strong> Fällt der Geschäftsführer aus, trifft es auch die Firma. Eine
+                    Absicherung der Schlüsselkraft zahlt an die GmbH.
+                  </li>
+                  <li>
+                    <strong>Gesundheit.</strong>{' '}
                     <a href="/bkv" className="inline-flex items-center gap-1 font-medium text-ui-tinte underline underline-offset-2 print:no-underline">
                       betriebliche Krankenversicherung <ArrowRight className="h-3.5 w-3.5 print:hidden" aria-hidden />
                     </a>

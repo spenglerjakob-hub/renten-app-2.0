@@ -113,6 +113,16 @@ export interface GfSteuerOptionen {
   kirchensteuerpflichtig: boolean;
 }
 
+/** Ein Durchfuehrungsweg fuer sich. */
+export interface GfTeil {
+  beitragMonat: number;
+  /** Was die GmbH dafuer zusaetzlich aufwendet — 0 bei einer Entgeltumwandlung */
+  firmaAufwandMonat: number;
+  firmaNettoMonat: number;
+  /** Kapital zum Rentenalter aus diesem Weg */
+  kapital: number;
+}
+
 /** Laesst sich eine Zusage der GmbH noch erdienen? */
 export type Erdienbarkeit = 'erfuellt' | 'pruefen' | 'kritisch';
 
@@ -189,6 +199,14 @@ export interface GfErgebnis {
     /** Kapital zum Rentenalter, vor Steuern und Abgaben im Alter */
     zumRentenalter: number;
   };
+  /**
+   * DIE BEIDEN WEGE NEBENEINANDER — Direktversicherung und
+   * Unterstuetzungskasse je fuer sich: was hineinfliesst, was die GmbH dafuer
+   * aufwendet und was daraus wird. Die Summen stehen in `firma` und `kapital`.
+   */
+  teile: { direkt: GfTeil; ukasse: GfTeil };
+  /** Hoechstbeitrag fuer freiwillige Beitraege zur gesetzlichen Rentenversicherung, Monat */
+  freiwilligeRenteMaxMonat: number;
   basisrente: {
     hoechstbetrag: number;
     /** Fiktiver Gesamtbeitrag zur Rentenversicherung, um den gekuerzt wird — 0 ohne Betriebsrente */
@@ -346,7 +364,14 @@ export function gfVersorgung(e: GfEingaben, steuer: GfSteuerOptionen, p: LegalPa
   const vorsorgeMonat = beitrag + ukasse;
   const monat = Math.pow(1 + e.rendite, 1 / 12) - 1;
   const monate = jahreBisRente * 12;
-  const zumRentenalter = vorsorgeMonat * (Math.abs(monat) < 1e-10 ? monate : (Math.pow(1 + monat, monate) - 1) / monat);
+  const endwertFaktor = Math.abs(monat) < 1e-10 ? monate : (Math.pow(1 + monat, monate) - 1) / monat;
+  const zumRentenalter = vorsorgeMonat * endwertFaktor;
+  const teil = (beitragMonat: number, firmaAufwandMonat: number): GfTeil => ({
+    beitragMonat,
+    firmaAufwandMonat,
+    firmaNettoMonat: firmaAufwandMonat * (1 - t),
+    kapital: beitragMonat * endwertFaktor,
+  });
 
   /*
     BASISRENTE. Wer nicht rentenversicherungspflichtig ist und eine
@@ -426,6 +451,11 @@ export function gfVersorgung(e: GfEingaben, steuer: GfSteuerOptionen, p: LegalPa
       ausschuettungNettoMonat,
     },
     kapital: { jahre: jahreBisRente, eingezahlt: vorsorgeMonat * monate, zumRentenalter },
+    teile: {
+      direkt: teil(beitrag, e.finanzierung === 'firma' ? beitrag : 0),
+      ukasse: teil(ukasse, ukasse),
+    },
+    freiwilligeRenteMaxMonat: (p.rvSatzGesamt * p.bbgRvJahr) / 12,
     basisrente: {
       hoechstbetrag,
       kuerzung,

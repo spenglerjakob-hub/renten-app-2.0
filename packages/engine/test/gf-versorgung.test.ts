@@ -328,3 +328,35 @@ describe('Anteil der GmbH an der Krankenversicherung: privat statt gesetzlich', 
     expect(r.kv.wenigerDurchUmwandlungMonat).toBeCloseTo(354 * satzHalb, 6);
   });
 });
+
+describe('Direktversicherung und Unterstützungskasse nebeneinander', () => {
+  const t = unternehmenssteuer(400, 2027, p).gesamt;
+
+  it('jeder Weg für sich: Beitrag, Aufwand der GmbH, Kapital — zusammen die Summen', () => {
+    const r = gfVersorgung(eingaben({ ukasseMonat: 1000 }), steuer, p);
+    expect(r.teile.direkt.beitragMonat).toBe(708);
+    expect(r.teile.ukasse.beitragMonat).toBe(1000);
+    expect(r.teile.direkt.firmaNettoMonat).toBeCloseTo(708 * (1 - t), 9);
+    expect(r.teile.ukasse.firmaNettoMonat).toBeCloseTo(1000 * (1 - t), 9);
+    expect(r.teile.direkt.firmaAufwandMonat + r.teile.ukasse.firmaAufwandMonat).toBeCloseTo(r.firma.aufwandMonat, 9);
+    expect(r.teile.direkt.firmaNettoMonat + r.teile.ukasse.firmaNettoMonat).toBeCloseTo(r.firma.nettoMonat, 9);
+    expect(r.teile.direkt.kapital + r.teile.ukasse.kapital).toBeCloseTo(r.kapital.zumRentenalter, 6);
+    expect(r.teile.ukasse.kapital / r.teile.direkt.kapital).toBeCloseTo(1000 / 708, 9);
+  });
+
+  it('bei Entgeltumwandlung wendet die GmbH für die Direktversicherung nichts auf, für die Kasse schon', () => {
+    const r = gfVersorgung(eingaben({ finanzierung: 'umwandlung', ukasseMonat: 500 }), steuer, p);
+    expect(r.teile.direkt.firmaAufwandMonat).toBe(0);
+    expect(r.teile.direkt.firmaNettoMonat).toBe(0);
+    expect(r.teile.direkt.kapital).toBeGreaterThan(0);
+    expect(r.teile.ukasse.firmaAufwandMonat).toBe(500);
+  });
+
+  it('ohne Unterstützungskasse steht ihr Teil auf null', () => {
+    expect(gfVersorgung(eingaben(), steuer, p).teile.ukasse).toEqual({ beitragMonat: 0, firmaAufwandMonat: 0, firmaNettoMonat: 0, kapital: 0 });
+  });
+
+  it('freiwillige Rentenbeiträge: höchstens 18,6 % der Bemessungsgrenze — 2027 sind das 1.646,10 € im Monat', () => {
+    expect(gfVersorgung(eingaben(), steuer, p).freiwilligeRenteMaxMonat).toBeCloseTo(1646.1, 6);
+  });
+});

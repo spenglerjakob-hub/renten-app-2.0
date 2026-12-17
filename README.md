@@ -414,6 +414,9 @@ Geschaeftsfuehrer gehoeren in die Mitarbeiterberatung; die Seite sagt das.
   darueber liegt, ist Arbeitslohn. Bezahlt von der GmbH zusaetzlich zum Gehalt
   oder vom Geschaeftsfuehrer aus dem Gehalt (Entgeltumwandlung).
 - Unterstuetzungskasse: Zuwendung der GmbH ohne Obergrenze, kein Arbeitslohn.
+  Auf der Seite steht sie in einer eigenen Karte neben der Direktversicherung
+  (`teile` im Ergebnis: Beitrag, Aufwand und Nettokosten der GmbH, Kapital je
+  Weg); ohne Betrag laedt die Karte ein, einen dazuzurechnen.
 - GmbH: Beitrag = Betriebsausgabe; Steuerersparnis aus Koerperschaftsteuer,
   Soli und Gewerbesteuer (`unternehmenssteuer(hebesatz, jahr)`). Der
   Koerperschaftsteuersatz folgt § 23 KStG: 15 % bis 2027, dann je Jahr ein
@@ -439,9 +442,12 @@ Geschaeftsfuehrer gehoeren in die Mitarbeiterberatung; die Seite sagt das.
 
 **Was fehlt:** die Besteuerung und Verbeitragung der spaeteren Leistung, die
 Rueckstellung einer Pensionszusage (§ 6a EStG, braucht ein Gutachten) und der
-sozialversicherungspflichtige Geschaeftsfuehrer. Pensionszusage,
-Altersvorsorgedepot, Berufsunfaehigkeit und die Pruefpunkte des Finanzamts
-(Probezeit, Angemessenheit, Insolvenzschutz) stehen als Text auf der Seite.
+sozialversicherungspflichtige Geschaeftsfuehrer. Als Text auf der Seite
+stehen die weiteren Wege (Pensionszusage, Pensionskasse und Pensionsfonds,
+Einmalzahlung beim Ausscheiden nach § 3 Nr. 63 Satz 3 EStG, freiwillige
+Rentenbeitraege, Altersvorsorgedepot, Zeitwertkonto, Vermoegen in der GmbH),
+die Absicherung (Berufsunfaehigkeit, Hinterbliebene, Krankheit, Schluesselkraft)
+und die Pruefpunkte des Finanzamts (Probezeit, Angemessenheit, Insolvenzschutz).
 Die Aussagen sind nicht von einem Steuerberater geprueft.
 
 ## Entfernte Seiten
