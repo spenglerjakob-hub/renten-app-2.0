@@ -8,7 +8,8 @@ import type { Vergleich } from './vergleich';
 
 /* Geschuetztes Leerzeichen und echtes Minus — ueber den Zeichencode, damit die Quelldatei keine unsichtbaren Zeichen traegt. */
 const FEST = String.fromCharCode(160);
-const MINUS = String.fromCharCode(8722);
+/** Das echte Minuszeichen — fuer Rechnungen in Erklaertexten */
+export const MINUS = String.fromCharCode(8722);
 
 /** Bis zu dieser Laufzeit sucht die Seite den Kipppunkt — zehn Jahre ueber den Regler hinaus. */
 export const KIPPPUNKT_BIS = 40;

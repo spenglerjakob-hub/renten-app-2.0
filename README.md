@@ -375,6 +375,12 @@ Annahmen an Reglern.
   auf der Seite zum Altersvorsorgedepot.
 - `eingaben.ts` haelt Spanne, Schritt und Vorgabe der 14 Regler, `texte.ts` das
   Ergebnis in Worten. Alle drei sind mit Tests belegt.
+- `rechenweg.ts` erklaert die Posten der Aufstellung Schritt fuer Schritt, mit
+  den Zahlen des Falls: Zulagen, Zinsen und Ertraege, Abschlussgebuehr samt
+  Zinsverlust, Bausparsumme und Darlehen, Steuer als Barwert, Zinsvorteil. Auf
+  der Seite stehen sie zugeklappt unter der Aufstellung. Wo ein Schritt zwei
+  gerundete Betraege und ihre Differenz nennt, ist der dritte aus den
+  gerundeten gebildet — die Rechnung im Text geht immer auf.
 - `KipppunktKarte.tsx` zeichnet die Break-even-Rendite je Laufzeit als SVG. Ein
   Klick setzt Laufzeit und Rendite, mit Fokus gehen die Pfeiltasten; die Werte
   gibt es als Tabelle.

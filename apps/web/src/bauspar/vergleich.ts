@@ -77,10 +77,18 @@ export interface Weg {
 export interface BausparWeg extends Weg {
   /** Abschlussgebuehr samt der Zinsen, die auf sie entgangen sind */
   gebuehr: number;
+  /** Die Abschlussgebuehr selbst: ihr Satz mal die Bausparsumme */
+  abschlussgebuehr: number;
+  /** Die Zinsen, die das Guthaben ohne die Gebuehr bis zur Verwendung gebracht haette */
+  zinsverlust: number;
   bausparsumme: number;
   darlehen: number;
   /** Monatsrate des Bauspardarlehens */
   rate: number;
+  /** So viel Darlehen gaebe es am Markt fuer dieselbe Monatsrate und Laufzeit */
+  darlehenAmMarkt: number;
+  /** Monatsrate eines Marktdarlehens gleicher Hoehe und Laufzeit */
+  rateAmMarkt: number;
   /** Barwert der ersparten Zinsen gegenueber einem Marktdarlehen */
   zinsvorteil: number;
 }
@@ -133,8 +141,11 @@ export function zinsvorteil(darlehen: number, sollzins: number, marktzins: numbe
   const jB = sollzins / 12;
   const jM = marktzins / 12;
   const rate = jB === 0 ? darlehen / monate : (darlehen * jB) / (1 - Math.pow(1 + jB, -monate));
+  // Was die Raten des Bauspardarlehens am Markt wert sind: so viel Darlehen gaebe es dort fuer dieselbe Rate.
   const barwert = jM === 0 ? rate * monate : (rate * (1 - Math.pow(1 + jM, -monate))) / jM;
-  return { rate, vorteil: Math.max(0, darlehen - barwert) };
+  // Zum Vergleich in den Erklaertexten: die Rate, die ein Marktdarlehen gleicher Hoehe kostete.
+  const rateMarkt = jM === 0 ? darlehen / monate : (darlehen * jM) / (1 - Math.pow(1 + jM, -monate));
+  return { rate, rateMarkt, barwert, vorteil: Math.max(0, darlehen - barwert) };
 }
 
 /**
@@ -146,6 +157,23 @@ export function steuerFaktor(steuersatz: number, alter: number, jahre: number): 
   let barwert = 0;
   for (let k = 1; k <= STEUER_RATEN; k++) barwert += Math.pow(1 + KALKULATIONSZINS, -(bisRente + k));
   return (steuersatz * barwert) / STEUER_RATEN;
+}
+
+/**
+ * Dieselbe Steuer in Zahlen zum Nachrechnen: was auf das entnommene Kapital
+ * insgesamt anfaellt, die einzelne Jahresrate und wann die erste und die
+ * letzte faellig sind — in Jahren ab der Entnahme.
+ */
+export function steuerRaten(kapital: number, steuersatz: number, alter: number, jahre: number) {
+  const bisRente = Math.max(0, RENTENBEGINN - alter - jahre);
+  const nominal = kapital * steuersatz;
+  return {
+    nominal,
+    rate: nominal / STEUER_RATEN,
+    ersteNachJahren: bisRente + 1,
+    letzteNachJahren: bisRente + STEUER_RATEN,
+    barwert: kapital * steuerFaktor(steuersatz, alter, jahre),
+  };
 }
 
 /**
@@ -174,11 +202,15 @@ export function vergleiche(a: Annahmen, p: AvdParameter, renditeNetto?: number):
     zulagen: sparplanB.zulagen,
     ertrag: sparplanB.wert - sparplanB.eigen - sparplanB.zulagen,
     gebuehr: sparplanB.wert - kapitalB,
+    abschlussgebuehr: a.abschlussgebuehr * bausparsumme,
+    zinsverlust: sparplanB.wert - kapitalB - a.abschlussgebuehr * bausparsumme,
     kapital: kapitalB,
     steuer: kapitalB * steuer,
     bausparsumme,
     darlehen,
     rate: zv.rate,
+    darlehenAmMarkt: zv.barwert,
+    rateAmMarkt: zv.rateMarkt,
     zinsvorteil: zv.vorteil,
     gesamt: kapitalB * (1 - steuer) + zv.vorteil,
   };

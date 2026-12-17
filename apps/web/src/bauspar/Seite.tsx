@@ -1,7 +1,7 @@
 import {
   useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode,
 } from 'react';
-import { Minus, Plus, RotateCcw } from 'lucide-react';
+import { ChevronDown, Minus, Plus, RotateCcw } from 'lucide-react';
 import { parameterFuer } from '@renten/engine';
 import { SeitenKopf } from '../components/SeitenKopf';
 import { RechtsLinks } from '../components/RechtsLinks';
@@ -17,6 +17,7 @@ import {
 import {
   KIPPPUNKT_BIS, ergebnisTexte, euroMitVorzeichen, jahreText, prozentText, type Sieger,
 } from './texte';
+import { rechenwege } from './rechenweg';
 import { KALKULATIONSZINS, RENTENBEGINN, kipppunkt, laufzeiten, vergleiche, zulage } from './vergleich';
 
 /** Der Rechner duzt — der Spruch der Kopfzeile folgt dem. Die Seite selbst spricht niemanden an. */
@@ -141,6 +142,7 @@ export function Seite() {
   const reihe = useMemo(() => laufzeiten(a, p, REGLER.jahre.max), [a, p]);
   const kipp = useMemo(() => kipppunkt(a, p, KIPPPUNKT_BIS), [a, p]);
   const t = ergebnisTexte(v, reihe[a.jahre - 1]!.breakEven, kipp, a.jahre);
+  const wege = useMemo(() => rechenwege(a, v, p), [a, v, p]);
   const B = v.bauspar;
   const D = v.depot;
   const max = Math.max(B.gesamt, D.gesamt, 1);
@@ -428,6 +430,32 @@ export function Seite() {
                   Bausparsumme {euro(B.bausparsumme)}, davon {euro(B.darlehen)} Darlehen mit {euro(B.rate)} Monatsrate
                   über {jahreText(e.darlehenJahre)}.
                 </p>
+
+                {/*
+                  DER RECHENWEG: wie jeder Posten der Aufstellung zustande kommt, mit den Zahlen von
+                  oben (`rechenweg.ts`). Zugeklappt — wer nur das Ergebnis will, liest darueber hinweg;
+                  wer dem Kunden den Zinsvorteil erklaeren muss, klappt ihn auf.
+                */}
+                <div className="mt-6 border-t border-ui-linie pt-5">
+                  <h3 className="text-base font-medium text-ui-tinte">Rechenweg</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-ui-schiefer">
+                    Wie die Posten der Aufstellung zustande kommen — Schritt für Schritt, mit den Zahlen von oben.
+                  </p>
+                  <div className="mt-3 divide-y divide-ui-linie border-y border-ui-linie">
+                    {wege.map((w) => (
+                      <details key={w.id} data-rechenweg={w.id} className="group">
+                        <summary className="flex cursor-pointer list-none items-center gap-3 py-2.5 text-sm text-ui-tinte [&::-webkit-details-marker]:hidden">
+                          <ChevronDown className="h-4 w-4 shrink-0 text-ui-schiefer transition-transform group-open:rotate-180" aria-hidden />
+                          <span className="min-w-0 flex-1 font-medium">{w.titel}</span>
+                          <span className="whitespace-nowrap tabular-nums text-ui-schiefer">{w.wert}</span>
+                        </summary>
+                        <ol className="list-decimal space-y-1.5 pb-4 pl-11 pr-1 text-sm leading-relaxed text-ui-schiefer marker:text-ui-asche">
+                          {w.schritte.map((schritt) => <li key={schritt} className="pl-1">{schritt}</li>)}
+                        </ol>
+                      </details>
+                    ))}
+                  </div>
+                </div>
               </Karte>
             </div>
           </div>
