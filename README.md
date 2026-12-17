@@ -356,6 +356,36 @@ eines Kontos). Dieselbe Funktion gibt dem Mitarbeiter ohne Konto eine Adresse,
 die eine Stunde gilt — geprueft mit Token und Code wie beim Oeffnen der
 Unterlagen. Die Live-Seite kennt die neuen Spalten nicht und laesst sie stehen.
 
+## Bausparvertrag oder Altersvorsorgedepot
+
+`/bausparen-oder-depot` (`apps/web/src/bauspar/`) vergleicht die beiden ab 2027
+gleich gefoerderten Wege ins Eigenheim: den Altersvorsorge-Bausparvertrag
+(Eigenheimrente) und das Altersvorsorgedepot. Die Seite zeigt, welche
+Depotrendite nach Kosten noetig ist, damit das Depot den Bausparvertrag samt
+Darlehensvorteil einholt (Break-even), und ab welcher Laufzeit der Vergleich
+kippt. Hinter der Anmeldung, Paket Rentenplanung; in der Uebersicht unter
+„Fuer Kunden". Gespeichert wird nichts — die Seite hat keinen Fall, nur
+Annahmen an Reglern.
+
+- `vergleich.ts` ist der Rechenkern, ohne Oberflaeche: Sparplan mit Zulage,
+  Bausparsumme aus der Ansparquote, Abschlussgebuehr, Barwert des Zinsvorteils
+  gegenueber einem Marktdarlehen, Steuer aufs Wohnfoerderkonto als Barwert
+  (fuenf Jahresraten ab dem Jahr nach Rentenbeginn mit 67, 2 % Abzinsung). Die
+  Saetze der Zulage kommen aus dem Rechtsstand (`AvdParameter`) — dieselben wie
+  auf der Seite zum Altersvorsorgedepot.
+- `eingaben.ts` haelt Spanne, Schritt und Vorgabe der 14 Regler, `texte.ts` das
+  Ergebnis in Worten. Alle drei sind mit Tests belegt.
+- `KipppunktKarte.tsx` zeichnet die Break-even-Rendite je Laufzeit als SVG. Ein
+  Klick setzt Laufzeit und Rendite, mit Fokus gehen die Pfeiltasten; die Werte
+  gibt es als Tabelle.
+
+Was das Modell weglaesst, steht auf der Seite unter „So rechnet das Modell":
+Kontogebuehren, Beitraege nach der Entnahme, der Fall ohne Immobilienkauf und
+eine spaetere Zuteilung. Der Sonderausgabenabzug ist in beiden Wegen gleich
+und bleibt aussen vor; Kinder zaehlen mit Kinderzulage ueber die ganze
+Laufzeit. Vorlage war ein eigenstaendiger Rechner des Betreibers — Rechnung
+und Texte sind von dort uebernommen, die Gestaltung folgt dem Stil der App.
+
 ## Entfernte Seiten
 
 **Matching-Modell (`/arbeitgeber`) und Betriebs-Check (`/betriebs-check`)** gibt
