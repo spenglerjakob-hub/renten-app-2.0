@@ -125,7 +125,7 @@ export {
   type FirmenSaetze, type ArbeitgeberBelastung, type Mindestzuschuss,
 } from './analyse/bav-mitarbeiter.js';
 export {
-  gfVersorgung, unternehmenssteuer, koerperschaftsteuersatz,
+  gfVersorgung, unternehmenssteuer, koerperschaftsteuersatz, arbeitgeberanteilGesetzlich,
   GEWERBESTEUER_MESSZAHL, ERDIENBAR_BIS_ALTER, ERDIENBAR_JAHRE, ERDIENBAR_JAHRE_LANGJAEHRIG,
   type GfEingaben, type GfSteuerOptionen, type GfErgebnis, type Unternehmenssteuer, type Erdienbarkeit,
 } from './analyse/gf-versorgung.js';

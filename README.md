@@ -420,6 +420,14 @@ Geschaeftsfuehrer gehoeren in die Mitarbeiterberatung; die Seite sagt das.
   Punkt weniger bis 10 % ab 2032 (`koerperschaftsteuersatz`).
 - Dasselbe Geld auf drei Wegen: in die Betriebsrente, als Gehalt (nach
   Lohnsteuer), als Ausschuettung (nach Unternehmens- und Abgeltungsteuer).
+- Krankenversicherung, privat statt gesetzlich: Zahlt die GmbH die Haelfte der
+  Kranken- und Pflegeversicherung (Schalter; beim nicht versicherungspflichtigen
+  Geschaeftsfuehrer eine Vereinbarung im Anstellungsvertrag und Arbeitslohn),
+  traegt sie zur privaten Versicherung die halbe Praemie, hoechstens den
+  gesetzlichen Anteil (`arbeitgeberanteilGesetzlich`). Die Differenz zum
+  gesetzlichen Anteil ist ihre Ersparnis; nach Steuern geht sie von den Kosten
+  der Betriebsrente ab. Die Ersparnis entsteht durch die private Versicherung,
+  nicht durch die Betriebsrente — die Seite sagt das.
 - Kapital zum Rentenalter bei einer angenommenen Wertentwicklung — VOR Steuern
   und Beitraegen im Alter.
 - Basisrente daneben: Mit einer Betriebsrente wird der Hoechstbetrag um den

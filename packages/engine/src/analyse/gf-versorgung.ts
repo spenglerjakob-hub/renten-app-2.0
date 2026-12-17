@@ -89,6 +89,13 @@ export interface GfEingaben {
   /** PKV-Praemie im Monat; bei freiwillig gesetzlich Versicherten ohne Bedeutung */
   pkvPraemieMonat: number;
   kinder: KinderStatus;
+  /**
+   * Die GmbH traegt die Haelfte der Kranken- und Pflegeversicherung, wie bei
+   * Arbeitnehmern. Fuer den nicht versicherungspflichtigen Geschaeftsfuehrer
+   * ist das eine Vereinbarung im Anstellungsvertrag, kein gesetzlicher
+   * Anspruch — und der Zuschuss Arbeitslohn (§ 3 Nr. 62 EStG greift nicht).
+   */
+  kvZuschuss: boolean;
   /** Steuersatz der GmbH auf ihren Gewinn (Koerperschaftsteuer, Soli, Gewerbesteuer) */
   unternehmensSteuersatz: number;
   alter: number;
@@ -128,6 +135,31 @@ export interface GfErgebnis {
     betriebsausgabeJahr: number;
     steuerersparnisMonat: number;
     nettoMonat: number;
+    /**
+     * Die Kosten der Versorgung abzueglich dessen, was die GmbH am Anteil zur
+     * Krankenversicherung spart, weil der Geschaeftsfuehrer privat versichert
+     * ist (`kv.ersparnisNettoMonat`). Kann negativ werden.
+     */
+    nettoNachKvMonat: number;
+  };
+  /**
+   * DER ANTEIL DER GMBH AN DER KRANKEN- UND PFLEGEVERSICHERUNG — und was sie
+   * spart, weil der Geschaeftsfuehrer privat statt gesetzlich versichert ist.
+   * Die Ersparnis entsteht durch die private Versicherung, nicht durch die
+   * Betriebsrente; sie ist das Geld, aus dem sich die Betriebsrente bezahlen
+   * laesst. Alles 0 ohne `kvZuschuss`.
+   */
+  kv: {
+    /** Was die GmbH zur Versicherung beitraegt, Monat: die halbe Praemie, hoechstens der gesetzliche Anteil */
+    anteilMonat: number;
+    /** Was sie bei gesetzlicher Versicherung mit diesem Gehalt beitragen wuerde */
+    anteilGesetzlichMonat: number;
+    /** Die Differenz, vor Steuern */
+    ersparnisMonat: number;
+    /** Dieselbe Ersparnis nach Unternehmenssteuer — der Anteil waere Betriebsausgabe gewesen */
+    ersparnisNettoMonat: number;
+    /** Um so viel sinkt der Anteil durch eine Entgeltumwandlung (nur unter der Bemessungsgrenze) */
+    wenigerDurchUmwandlungMonat: number;
   };
   gf: {
     nettoOhneMonat: number;
@@ -180,6 +212,20 @@ export interface GfErgebnis {
   hinweise: string[];
 }
 
+/**
+ * Was ein Arbeitgeber fuer einen GESETZLICH Versicherten mit diesem Gehalt zur
+ * Kranken- und Pflegeversicherung beitraegt, im Monat: die Haelfte von
+ * allgemeinem Satz, durchschnittlichem Zusatzbeitrag und Pflegesatz, bis zur
+ * Beitragsbemessungsgrenze. In Sachsen traegt der Arbeitgeber einen halben
+ * Punkt weniger Pflegeversicherung. Zugleich der Hoechstbetrag fuer den
+ * Zuschuss zu einer privaten Versicherung (§ 257 SGB V, § 61 SGB XI).
+ */
+export function arbeitgeberanteilGesetzlich(jahresbrutto: number, bundesland: string, p: LegalParameters): number {
+  const bemessungMonat = Math.min(Math.max(0, jahresbrutto), p.bbgKvJahr) / 12;
+  const sachsen = bundesland === 'Sachsen' ? p.pv.arbeitnehmerAnteilSachsenAufschlag : 0;
+  return bemessungMonat * ((p.kv.allgemeinerSatz + p.kv.zusatzbeitrag) / 2 + p.pv.satz / 2 - sachsen);
+}
+
 /** Ab diesem Alter gilt eine Zusage an den beherrschenden Gesellschafter als nicht mehr erdienbar. */
 export const ERDIENBAR_BIS_ALTER = 60;
 /** So viele Jahre muessen zwischen Zusage und Rentenalter liegen. */
@@ -212,7 +258,22 @@ export function gfVersorgung(e: GfEingaben, steuer: GfSteuerOptionen, p: LegalPa
     privatVersichert: e.privatVersichert,
     pkvPraemieMonat: e.privatVersichert ? Math.max(0, e.pkvPraemieMonat) : 0,
   };
-  const netto = (jahresbrutto: number) => bruttoZuNetto(jahresbrutto, opt, p);
+  const praemie = e.privatVersichert ? Math.max(0, e.pkvPraemieMonat) : 0;
+  /** Der Anteil der GmbH an der Versicherung, im Monat — er haengt am beitragspflichtigen Gehalt. */
+  const kvAnteil = (beitragsBrutto: number) => {
+    if (!e.kvZuschuss) return 0;
+    const gesetzlich = arbeitgeberanteilGesetzlich(beitragsBrutto, steuer.bundesland, p);
+    return e.privatVersichert ? Math.min(praemie / 2, gesetzlich) : gesetzlich;
+  };
+  /*
+    Der Zuschuss kommt als Arbeitslohn obendrauf: Der Geschaeftsfuehrer zahlt
+    seine Versicherung weiter ganz selbst (so rechnet `beamter`) und bekommt
+    den Anteil der GmbH ausgezahlt und versteuert. `beitragsBrutto`: das
+    Gehalt, an dem der Zuschuss haengt — bei einer Entgeltumwandlung ein
+    anderes als das steuerliche.
+  */
+  const netto = (steuerBrutto: number, beitragsBrutto = steuerBrutto) =>
+    bruttoZuNetto(steuerBrutto + kvAnteil(beitragsBrutto) * 12, opt, p);
   const ohne = netto(brutto);
   /** Einkommensteuer mit Soli und Kirchensteuer auf ein zu versteuerndes Einkommen */
   const steuerAuf = (zve: number) => {
@@ -241,9 +302,10 @@ export function gfVersorgung(e: GfEingaben, steuer: GfSteuerOptionen, p: LegalPa
       Ersparnis sonst zu hoch gerechnet. Der hoehere Kassenbeitrag ist
       seinerseits abziehbar (zu 96 %, ohne den Anteil fuers Krankengeld).
     */
-    const steuerlich = netto(Math.max(0, brutto - steuerfrei * 12));
     const svFrei = Math.min(steuerfrei, (p.bbgRvJahr * SV_FREI_QUOTE) / 12);
-    const beitragsrechtlich = netto(Math.max(0, brutto - svFrei * 12));
+    const beitragsBrutto = Math.max(0, brutto - svFrei * 12);
+    const steuerlich = netto(Math.max(0, brutto - steuerfrei * 12), beitragsBrutto);
+    const beitragsrechtlich = netto(beitragsBrutto);
     const mehrBeitrag = Math.max(0, beitragsrechtlich.sv - steuerlich.sv);
     nettoMitJahr = steuerlich.jahresnetto - mehrBeitrag * (1 - 0.96 * grenzsteuersatz) - steuerpflichtig * 12;
   }
@@ -252,6 +314,21 @@ export function gfVersorgung(e: GfEingaben, steuer: GfSteuerOptionen, p: LegalPa
   const aufwandMonat = (e.finanzierung === 'firma' ? beitrag : 0) + ukasse;
   const t = Math.min(1, Math.max(0, e.unternehmensSteuersatz));
   const steuerersparnisMonat = aufwandMonat * t;
+
+  /*
+    PRIVAT STATT GESETZLICH. Fuer einen gesetzlich Versicherten truege die
+    GmbH die Haelfte des Beitrags bis zur Bemessungsgrenze; zur privaten
+    Versicherung zahlt sie die halbe Praemie, hoechstens denselben Betrag.
+    Die Differenz ist Aufwand, den sie nicht hat — nach Steuern weniger, weil
+    er Betriebsausgabe gewesen waere.
+  */
+  const kvAnteilMonat = kvAnteil(brutto);
+  const kvGesetzlichMonat = e.kvZuschuss ? arbeitgeberanteilGesetzlich(brutto, steuer.bundesland, p) : 0;
+  const kvErsparnisMonat = Math.max(0, kvGesetzlichMonat - kvAnteilMonat);
+  const kvErsparnisNettoMonat = kvErsparnisMonat * (1 - t);
+  const kvNachUmwandlungMonat = e.finanzierung === 'umwandlung'
+    ? kvAnteil(Math.max(0, brutto - Math.min(steuerfrei, (p.bbgRvJahr * SV_FREI_QUOTE) / 12) * 12))
+    : kvAnteilMonat;
 
   /*
     DREI WEGE FUER DASSELBE GELD — gemessen am Gewinn der GmbH vor Steuern.
@@ -325,6 +402,14 @@ export function gfVersorgung(e: GfEingaben, steuer: GfSteuerOptionen, p: LegalPa
       betriebsausgabeJahr: aufwandMonat * 12,
       steuerersparnisMonat,
       nettoMonat: aufwandMonat - steuerersparnisMonat,
+      nettoNachKvMonat: aufwandMonat - steuerersparnisMonat - kvErsparnisNettoMonat,
+    },
+    kv: {
+      anteilMonat: kvAnteilMonat,
+      anteilGesetzlichMonat: kvGesetzlichMonat,
+      ersparnisMonat: kvErsparnisMonat,
+      ersparnisNettoMonat: kvErsparnisNettoMonat,
+      wenigerDurchUmwandlungMonat: Math.max(0, kvAnteilMonat - kvNachUmwandlungMonat),
     },
     gf: {
       nettoOhneMonat: ohne.jahresnetto / 12,

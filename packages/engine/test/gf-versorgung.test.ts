@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  gfVersorgung, unternehmenssteuer, koerperschaftsteuersatz, type GfEingaben,
+  gfVersorgung, unternehmenssteuer, koerperschaftsteuersatz, arbeitgeberanteilGesetzlich, type GfEingaben,
 } from '../src/analyse/gf-versorgung.js';
 import { bruttoZuNetto } from '../src/erwerb/netto.js';
 import { parameterFuer } from '../src/params/registry.js';
@@ -16,6 +16,7 @@ const eingaben = (over: Partial<GfEingaben> = {}): GfEingaben => ({
   privatVersichert: true,
   pkvPraemieMonat: 750,
   kinder: { hatKinder: true, kinderUnter25: 0 },
+  kvZuschuss: false,
   unternehmensSteuersatz: unternehmenssteuer(400, 2027, p).gesamt,
   alter: 45,
   rentenalter: 67,
@@ -248,5 +249,82 @@ describe('Erdienbarkeit einer Zusage der GmbH', () => {
     expect(gfVersorgung(eingaben({ beherrschend: false, alter: 62, rentenalter: 72 }), steuer, p).erdienbarkeit.stand).toBe('erfuellt');
     expect(gfVersorgung(eingaben({ beherrschend: false, alter: 65 }), steuer, p).erdienbarkeit.stand).toBe('kritisch');
     expect(gfVersorgung(eingaben({ beherrschend: false, alter: 61 }), steuer, p).hinweise.join(' ')).toContain('mindestens zwölf Jahre angehört');
+  });
+});
+
+describe('Anteil der GmbH an der Krankenversicherung: privat statt gesetzlich', () => {
+  const gesetzlich = arbeitgeberanteilGesetzlich(120_000, 'Baden-Württemberg', p);
+  const t = unternehmenssteuer(400, 2027, p).gesamt;
+
+  it('gesetzlich: die Hälfte von Kranken- und Pflegebeitrag auf die Bemessungsgrenze', () => {
+    expect(gesetzlich).toBeCloseTo((p.bbgKvJahr / 12) * ((p.kv.allgemeinerSatz + p.kv.zusatzbeitrag) / 2 + p.pv.satz / 2), 9);
+    // unter der Grenze zählt das Gehalt, in Sachsen trägt der Arbeitgeber einen halben Punkt weniger Pflege
+    expect(arbeitgeberanteilGesetzlich(60_000, 'Bayern', p)).toBeCloseTo(gesetzlich * (60_000 / p.bbgKvJahr), 9);
+    expect(gesetzlich - arbeitgeberanteilGesetzlich(120_000, 'Sachsen', p)).toBeCloseTo((p.bbgKvJahr / 12) * 0.005, 9);
+  });
+
+  it('privat zahlt die GmbH die halbe Prämie — die Differenz zum gesetzlichen Anteil spart sie', () => {
+    const r = gfVersorgung(eingaben({ kvZuschuss: true }), steuer, p);
+    expect(r.kv.anteilMonat).toBe(375);
+    expect(r.kv.anteilGesetzlichMonat).toBeCloseTo(gesetzlich, 9);
+    expect(r.kv.ersparnisMonat).toBeCloseTo(gesetzlich - 375, 9);
+    expect(r.kv.ersparnisMonat).toBeGreaterThan(250);
+    // Der Anteil wäre Betriebsausgabe gewesen: Nach Steuern bleibt von der Ersparnis weniger.
+    expect(r.kv.ersparnisNettoMonat).toBeCloseTo((gesetzlich - 375) * (1 - t), 9);
+  });
+
+  it('die Ersparnis geht von den Kosten der Betriebsrente ab', () => {
+    const r = gfVersorgung(eingaben({ kvZuschuss: true }), steuer, p);
+    expect(r.firma.nettoMonat).toBeCloseTo(708 * (1 - t), 9);
+    expect(r.firma.nettoNachKvMonat).toBeCloseTo(708 * (1 - t) - (gesetzlich - 375) * (1 - t), 9);
+    expect(r.firma.nettoNachKvMonat).toBeCloseTo((708 - (gesetzlich - 375)) * (1 - t), 9);
+  });
+
+  it('eine teure Prämie ist am gesetzlichen Anteil gedeckelt — dann spart die GmbH nichts', () => {
+    const r = gfVersorgung(eingaben({ kvZuschuss: true, pkvPraemieMonat: 1600 }), steuer, p);
+    expect(r.kv.anteilMonat).toBeCloseTo(gesetzlich, 9);
+    expect(r.kv.ersparnisMonat).toBe(0);
+    expect(r.firma.nettoNachKvMonat).toBeCloseTo(r.firma.nettoMonat, 9);
+  });
+
+  it('freiwillig gesetzlich versichert gibt es keine Differenz', () => {
+    const r = gfVersorgung(eingaben({ kvZuschuss: true, privatVersichert: false }), steuer, p);
+    expect(r.kv.anteilMonat).toBeCloseTo(gesetzlich, 9);
+    expect(r.kv.ersparnisMonat).toBe(0);
+  });
+
+  it('ohne Zuschuss der GmbH steht überall null', () => {
+    const r = gfVersorgung(eingaben(), steuer, p);
+    expect(r.kv).toEqual({ anteilMonat: 0, anteilGesetzlichMonat: 0, ersparnisMonat: 0, ersparnisNettoMonat: 0, wenigerDurchUmwandlungMonat: 0 });
+    expect(r.firma.nettoNachKvMonat).toBeCloseTo(r.firma.nettoMonat, 9);
+  });
+
+  it('der Zuschuss ist für den Geschäftsführer Arbeitslohn: Sein Netto steigt um weniger als den Zuschuss', () => {
+    const mit = gfVersorgung(eingaben({ kvZuschuss: true }), steuer, p);
+    const ohne = gfVersorgung(eingaben(), steuer, p);
+    const mehr = mit.gf.nettoOhneMonat - ohne.gf.nettoOhneMonat;
+    expect(mehr).toBeGreaterThan(375 * 0.5);
+    expect(mehr).toBeLessThan(375 * 0.6);
+    const n = bruttoZuNetto(120_000 + 375 * 12, { ...steuer, kinder: { hatKinder: true, kinderUnter25: 0 }, beamter: true, privatVersichert: true, pkvPraemieMonat: 750 }, p);
+    expect(mit.gf.nettoOhneMonat).toBeCloseTo(n.jahresnetto / 12, 8);
+  });
+
+  it('an dem, was die Betriebsrente kostet und bringt, ändert der Zuschuss nichts', () => {
+    const mit = gfVersorgung(eingaben({ kvZuschuss: true }), steuer, p);
+    const ohne = gfVersorgung(eingaben(), steuer, p);
+    expect(mit.firma.nettoMonat).toBe(ohne.firma.nettoMonat);
+    expect(mit.gf.nettoAufwandMonat).toBe(0);
+    expect(mit.kapital).toEqual(ohne.kapital);
+  });
+
+  it('über der Bemessungsgrenze ändert eine Entgeltumwandlung den Anteil nicht', () => {
+    const r = gfVersorgung(eingaben({ kvZuschuss: true, finanzierung: 'umwandlung', privatVersichert: false }), steuer, p);
+    expect(r.kv.wenigerDurchUmwandlungMonat).toBe(0);
+  });
+
+  it('darunter sinkt er um die Hälfte der Beiträge auf den beitragsfreien Teil (4 % der Grenze)', () => {
+    const r = gfVersorgung(eingaben({ kvZuschuss: true, finanzierung: 'umwandlung', privatVersichert: false, jahresbrutto: 70_000 }), steuer, p);
+    const satzHalb = (p.kv.allgemeinerSatz + p.kv.zusatzbeitrag) / 2 + p.pv.satz / 2;
+    expect(r.kv.wenigerDurchUmwandlungMonat).toBeCloseTo(354 * satzHalb, 6);
   });
 });

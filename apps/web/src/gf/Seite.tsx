@@ -43,6 +43,7 @@ export function Seite() {
   const [beherrschend, setBeherrschend] = useState(true);
   const [privat, setPrivat] = useState(true);
   const [praemie, setPraemie] = useState(750);
+  const [kvZuschuss, setKvZuschuss] = useState(true);
   const [bundesland, setBundesland] = useState<string>('Baden-Württemberg');
   const [verheiratet, setVerheiratet] = useState(false);
   const [kirchensteuer, setKirchensteuer] = useState(false);
@@ -68,12 +69,13 @@ export function Seite() {
     privatVersichert: privat,
     pkvPraemieMonat: privat ? praemie : 0,
     kinder: { hatKinder: false, kinderUnter25: 0 },
+    kvZuschuss,
     unternehmensSteuersatz: steuersatz,
     alter,
     rentenalter,
     rendite,
     beherrschend,
-  }), [brutto, beitrag, finanzierung, ukasse, privat, praemie, steuersatz, alter, rentenalter, rendite, beherrschend]);
+  }), [brutto, beitrag, finanzierung, ukasse, privat, praemie, kvZuschuss, steuersatz, alter, rentenalter, rendite, beherrschend]);
   const steuerOpt = useMemo(
     () => ({ verheiratet, bundesland, kirchensteuerpflichtig: kirchensteuer }), [verheiratet, bundesland, kirchensteuer],
   );
@@ -86,9 +88,21 @@ export function Seite() {
   const g = r.gf;
   const w = r.wege;
   const b = r.basisrente;
+  const kv = r.kv;
   const umwandlung = finanzierung === 'umwandlung';
   const zahltFirma = f.aufwandMonat > 0;
   const wegMax = Math.max(w.betriebsrenteMonat, 1);
+  /*
+    PRIVAT STATT GESETZLICH: Was die GmbH am Anteil zur Krankenversicherung
+    spart, geht von den Kosten der Betriebsrente ab — aus diesem Geld laesst
+    sie sich bezahlen. Gegengerechnet wird nur, wo die GmbH fuer die
+    Versorgung auch etwas aufwendet.
+  */
+  const kvSpart = kv.ersparnisNettoMonat > 0.5;
+  const gegenrechnen = zahltFirma && kvSpart;
+  const kvHerleitung = `Die GmbH trägt die halbe Prämie: ${euro(kv.anteilMonat)} im Monat. Für einen gesetzlich Versicherten wären es `
+    + `${euro(kv.anteilGesetzlichMonat)} — die Hälfte des Beitrags auf ${euro(Math.min(brutto, p.bbgKvJahr) / 12)} Gehalt. `
+    + `Das sind ${euro(kv.ersparnisMonat)} weniger Aufwand, nach ${prozent(steuersatz)} Steuern ${euro(kv.ersparnisNettoMonat)}.`;
 
   return (
     <div className="min-h-screen bg-ui-flaeche text-ui-tinte print:min-h-0 print:bg-white">
@@ -109,7 +123,8 @@ export function Seite() {
         <p className="mt-2 hidden text-xs leading-snug text-ui-schiefer print:block print:text-[10px]">
           Annahmen: Bruttogehalt {euro(brutto)} im Jahr, {alter} Jahre, Versorgung ab {rentenalter},
           {' '}{beherrschend ? 'beherrschender' : 'nicht beherrschender'} Gesellschafter, nicht sozialversicherungspflichtig,
-          {' '}{privat ? `privat versichert (${euro(praemie)} Prämie)` : 'freiwillig gesetzlich versichert'}, {bundesland},
+          {' '}{privat ? `privat versichert (${euro(praemie)} Prämie)` : 'freiwillig gesetzlich versichert'}
+          {kvZuschuss ? ', die GmbH trägt die Hälfte der Krankenversicherung' : ''}, {bundesland},
           {' '}{verheiratet ? 'verheiratet' : 'ledig'}, {kirchensteuer ? 'mit' : 'ohne'} Kirchensteuer. Direktversicherung
           {' '}{euro(beitrag)} im Monat ({umwandlung ? 'aus dem Gehalt' : 'von der GmbH'})
           {ukasse > 0 ? `, Unterstützungskasse ${euro(ukasse)}` : ''}. Unternehmenssteuer {prozent(steuersatz)},
@@ -144,6 +159,10 @@ export function Seite() {
               {privat && (
                 <ZahlFeld label="PKV-Prämie im Monat" wert={praemie} onChange={setPraemie} einheit="€" schritt={10} min={0} />
               )}
+              <Schalter
+                label="GmbH zahlt die Hälfte der Kranken- und Pflegeversicherung" wert={kvZuschuss} onChange={setKvZuschuss}
+                info="Wie bei Arbeitnehmern: die halbe Prämie, höchstens der Anteil, den sie für einen gesetzlich Versicherten trüge. Für Geschäftsführer ohne Versicherungspflicht ist das eine Vereinbarung im Anstellungsvertrag; der Zuschuss ist dann steuerpflichtiger Arbeitslohn."
+              />
               <AuswahlFeld
                 label="Bundesland" wert={bundesland} onChange={setBundesland}
                 optionen={BUNDESLAENDER.filter((l) => l !== 'Bund').map((l) => ({ wert: l as string, text: l }))}
@@ -204,8 +223,10 @@ export function Seite() {
           <div className="space-y-4 lg:col-span-8 print:space-y-2">
             <section className="grid gap-3 sm:grid-cols-3 print:grid-cols-3 print:gap-2">
               <Kachel
-                titel="GmbH zahlt netto" betrag={f.nettoMonat}
-                unten={zahltFirma ? `für ${euro(f.aufwandMonat)} Beitrag im Monat` : 'nichts zusätzlich'}
+                titel="GmbH zahlt netto" betrag={gegenrechnen ? f.nettoNachKvMonat : f.nettoMonat}
+                unten={!zahltFirma ? 'nichts zusätzlich'
+                  : gegenrechnen ? `${euro(f.nettoMonat)} für den Beitrag, abzüglich ${euro(kv.ersparnisNettoMonat)} gesparter Krankenversicherung`
+                    : `für ${euro(f.aufwandMonat)} Beitrag im Monat`}
               />
               <Kachel
                 titel="Geschäftsführer verzichtet netto auf" betrag={g.nettoAufwandMonat}
@@ -214,7 +235,7 @@ export function Seite() {
               <Kachel titel="In die Versorgung" betrag={r.vorsorgeMonat} unten={`${euro(r.vorsorgeMonat * 12)} im Jahr`} akzent />
             </section>
 
-            <section className="grid gap-3 sm:grid-cols-2 print:grid-cols-2 print:gap-2">
+            <section className="grid gap-3 sm:grid-cols-2 print:grid-cols-2 print:gap-2 print:break-inside-avoid">
               <Bon titel="GmbH">
                 {!umwandlung && r.direkt.beitragMonat > 0 && <Zeile text="Beitrag Direktversicherung" betrag={r.direkt.beitragMonat} />}
                 {r.ukasseMonat > 0 && <Zeile text="Zuwendung Unterstützungskasse" betrag={r.ukasseMonat} />}
@@ -227,11 +248,24 @@ export function Seite() {
                       Körperschaft- und Gewerbesteuer um {euro(f.steuerersparnisMonat * 12)}.
                     </Notiz>
                     <Zeile text="= kostet netto" betrag={f.nettoMonat} summe />
+                    {gegenrechnen && (
+                      <>
+                        <Zeile text="− gespart bei der Krankenversicherung, nach Steuern" betrag={kv.ersparnisNettoMonat} />
+                        <Notiz klasse="pb-1 pl-3 text-xs leading-snug text-ui-schiefer print:pb-0 print:text-[9px]">
+                          Privat statt gesetzlich versichert. {kvHerleitung} Die Ersparnis entsteht durch die private
+                          Versicherung, nicht durch die Betriebsrente — aus ihr lässt sich die Betriebsrente bezahlen.
+                        </Notiz>
+                        <Zeile text="= Betriebsrente abzüglich dieser Ersparnis" betrag={f.nettoNachKvMonat} summe />
+                      </>
+                    )}
                   </>
                 ) : (
                   <Notiz klasse="text-sm leading-relaxed text-ui-schiefer print:text-[10px]">
                     Die GmbH wendet nichts zusätzlich auf: Der Beitrag kommt aus dem vereinbarten Gehalt. Betriebsausgabe
                     ist er wie das Gehalt, an dessen Stelle er tritt.
+                    {kvSpart && ` Unabhängig davon spart sie bei der Krankenversicherung: privat statt gesetzlich versichert. ${kvHerleitung}`}
+                    {kv.wenigerDurchUmwandlungMonat > 0.5
+                      && ` Durch die Umwandlung sinkt ihr Anteil zur Krankenversicherung um ${euro(kv.wenigerDurchUmwandlungMonat)} im Monat.`}
                   </Notiz>
                 )}
               </Bon>
@@ -246,6 +280,7 @@ export function Seite() {
                       ? `Bis ${euro(r.rahmenSteuerfreiMonat)} ist der Beitrag der GmbH für ihn steuerfrei; auf die ${euro(r.direkt.steuerpflichtigMonat)} darüber zahlt er Steuer.`
                       : 'Der Beitrag der GmbH ist für ihn steuerfrei (§ 3 Nr. 63 EStG); die Zuwendung an die Unterstützungskasse ist kein Arbeitslohn.'}
                   {' '}Sein Steuersatz auf den nächsten Euro: <span className="whitespace-nowrap">{prozent(g.grenzsteuersatz)}</span>.
+                  {kv.anteilMonat > 0.5 && ` Im Netto enthalten: der Zuschuss der GmbH zur Krankenversicherung von ${euro(kv.anteilMonat)}, versteuert.`}
                 </Notiz>
               </Bon>
             </section>
@@ -272,7 +307,7 @@ export function Seite() {
               </p>
             </section>
 
-            <section className="grid gap-3 sm:grid-cols-2 print:grid-cols-2 print:gap-2">
+            <section className="grid gap-3 sm:grid-cols-2 print:grid-cols-2 print:gap-2 print:break-inside-avoid">
               <div className={KARTE}>
                 <h2 className={KARTE_TITEL}>Kapital mit {rentenalter}</h2>
                 <dl className="mt-3 text-sm print:mt-1 print:text-xs">
@@ -319,8 +354,9 @@ export function Seite() {
 
             <Hinweiszeilen hinweise={r.hinweise} />
 
-            <div className="space-y-4 print:break-before-page print:space-y-2">
-              <p className="ui-titel hidden text-lg text-ui-tinte print:block">Weitere Wege und Umsetzung</p>
+            {/* Im Druck fliesst der Rest weiter, ohne erzwungenen Seitenwechsel — so bleibt es bei zwei Seiten. */}
+            <div className="space-y-4 print:space-y-2">
+              <p className="ui-titel hidden text-lg text-ui-tinte print:block print:break-after-avoid">Weitere Wege und Umsetzung</p>
 
               <section className={`${KARTE} print:break-inside-avoid`}>
                 <h2 className={KARTE_TITEL}>Über den Rahmen hinaus</h2>
