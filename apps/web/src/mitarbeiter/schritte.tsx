@@ -852,11 +852,26 @@ function AbrechnungsZeile({ text, ohne, mit, art = 'normal', zusatz, gespart }: 
   );
 }
 
-/** Der Monat ohne und mit Betriebsrente — wie eine Gehaltsabrechnung. */
+/**
+ * Der Monat ohne und mit Betriebsrente — wie eine Gehaltsabrechnung.
+ *
+ * DIE LEISTE UNTER DEM GESAMTBEITRAG zeigt, woraus er besteht: was der
+ * Mitarbeiter netto traegt (Tinte), was er an Steuern und an Sozialabgaben
+ * spart (Blau, wie „gespart“ in der Tabelle darueber) und was der Arbeitgeber
+ * gibt (Grau). Die Ersparnisse sind die der Rechnung — dieselben Betraege wie
+ * in der Tabelle. Ein Teil ohne Betrag faellt weg, wie dort die Zeile
+ * „gespart“. Die vier Betraege sind jeder fuer sich gerundet; ihre Summe kann
+ * deshalb um einen Cent neben dem Gesamtbeitrag liegen.
+ */
 export function ProbeabrechnungKarte({ a }: { a: Probeabrechnung }) {
   const w = useW();
   const s = useSprache();
-  const anteil = a.gesamtMonat > 0 ? Math.min(1, a.eigenbeteiligungMonat / a.gesamtMonat) : 0;
+  const teile = [
+    { text: w('Eigenbeteiligung', 'Your share'), wert: a.eigenbeteiligungMonat, farbe: 'bg-ui-tinte' },
+    { text: w('Gesparte Steuern', 'Tax saved'), wert: a.steuern.ohne - a.steuern.mit, farbe: 'bg-ui-neu' },
+    { text: w('Gesparte Sozialabgaben', 'Social security saved'), wert: a.sv.ohne - a.sv.mit, farbe: 'bg-ui-neu/50' },
+    { text: w('Beitrag des Arbeitgebers', 'Employer contribution'), wert: a.arbeitgeberMonat, farbe: 'bg-ui-daten-3' },
+  ].filter((t) => t.wert > 0.004);
   return (
     /* Wie ein Gehaltszettel, der ueber der Seite liegt — das schwebende Artefakt dieses Schritts. */
     <section className={`${SCHWEBEND} p-5 sm:p-7`}>
@@ -895,9 +910,9 @@ export function ProbeabrechnungKarte({ a }: { a: Probeabrechnung }) {
             <span className="block text-2xl font-medium tabular-nums text-ui-tinte">{euroGenau(a.gesamtMonat)}</span>
           </p>
         </div>
-        <div className="mt-3 h-1.5 rounded-full bg-ui-luecke" aria-hidden>
-          <div className="h-1.5 rounded-full bg-ui-tinte" style={{ width: `${anteil * 100}%` }} />
-        </div>
+        {teile.length > 0
+          ? <div data-beitragsteile><Anteile teile={teile} format={euroGenau} /></div>
+          : <div className="mt-3 h-3 rounded-full bg-ui-luecke" aria-hidden />}
       </div>
       <p className="mt-3 text-pretty text-xs leading-relaxed text-ui-schiefer">
         ¹ {lohnsteuerHinweis(a.steuerklasse, s)}

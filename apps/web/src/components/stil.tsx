@@ -279,7 +279,7 @@ export function Anteile({ teile, format }: {
       <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
         {teile.map((t) => (
           <div key={t.text} className="flex items-center justify-between gap-3">
-            <dt className="flex items-center gap-2 text-ui-schiefer"><span className={`h-2.5 w-2.5 rounded-full ${t.farbe}`} aria-hidden />{t.text}</dt>
+            <dt className="flex items-center gap-2 text-ui-schiefer"><span className={`h-2.5 w-2.5 shrink-0 rounded-full ${t.farbe}`} aria-hidden />{t.text}</dt>
             <dd className="tabular-nums text-ui-tinte">{format(t.wert)}</dd>
           </div>
         ))}
