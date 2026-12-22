@@ -450,6 +450,68 @@ die Absicherung (Berufsunfaehigkeit, Hinterbliebene, Krankheit, Schluesselkraft)
 und die Pruefpunkte des Finanzamts (Probezeit, Angemessenheit, Insolvenzschutz).
 Die Aussagen sind nicht von einem Steuerberater geprueft.
 
+## Terminbuchung
+
+`/termin/` (`apps/web/public/termin/`): Jeder Berater mit Konto richtet sich
+eine eigene Buchungsseite ein (Buerozeiten, Termindauer, Pause, Vorlauf,
+Terminarten, Buchungszeitraum, Sperrzeiten) und bekommt einen Link samt
+QR-Code. Kunden buchen ohne Anmeldung.
+
+- `/termin/` — Bereich der Berater (Anmeldung mit dem Konto des Rentenplaners;
+  wer im selben Browser schon angemeldet ist, ist es auch hier)
+- `/termin/?b=<kennung>` — Buchungsseite fuer Kunden
+- `/termin/?absage=<code>` — Absage-Link des Kunden
+
+**Ohne Build.** Die Seite ist eine einzelne `index.html` mit eigenem Stil und
+Skript; Vite kopiert den Ordner unveraendert nach `dist/termin/`, Apache
+liefert ihn als Verzeichnis aus (keine Umschreibungsregel). Sie ist deshalb
+nicht hinter der Zugangsschranke und haengt an keinem Paket. Was sonst der
+Build sicherstellt, prueft `src/termin/dateien.test.ts`; das Deployment prueft,
+dass Seite, Bibliothek und `noindex` im Bundle stehen. Auf der Testseite setzt
+die Seite das Band "Testversion" selbst (Adresse beginnt mit `test.`).
+
+**Die Bibliothek** (`lib.<summe>.js`, nur im Bereich der Berater geladen) ist
+`@supabase/supabase-js` 2.121.0 und `qrcode-generator` 2.0.4 in einer Datei.
+Nachbauen, Byte fuer Byte gleich, mit esbuild 0.28.2:
+
+```
+// eingang.js
+import { createClient } from '@supabase/supabase-js';
+import qrcode from 'qrcode-generator';
+window.TerminLib = { createClient, qrcode };
+
+esbuild eingang.js --bundle --minify --format=iife --platform=browser --outfile=lib.js
+```
+
+Der Server haelt `.js`-Dateien ein Jahr im Cache (`.htaccess`). Der Dateiname
+traegt deshalb die ersten acht Zeichen der SHA-256-Summe; wer die Datei
+aendert, benennt sie um und traegt den Namen in `index.html` ein
+(`BIBLIOTHEK`). Der Test schlaegt sonst fehl.
+
+**Datenbank** (Migration `terminbuchung`): Tabellen `termin_seiten`,
+`termin_sperren`, `termin_buchungen`. Kunden lesen keine Tabelle — alles laeuft
+ueber `termin_seite`, `termin_freie_zeiten`, `termin_buchen`,
+`termin_absage_ansehen` und `termin_absagen`. Doppelbuchungen verhindert ein
+Ausschluss-Constraint. Gegen Missbrauch: 40 Buchungen je Stunde und Seite, zwei
+offene Termine je Kontakt, ein verstecktes Feld gegen Programme.
+`supabase/tests/terminbuchung-nachweis.sql` belegt das in 36 Schritten (laeuft
+in einem Block, der am Ende alles zurueckrollt).
+
+**Benachrichtigung** (Edge Function `termin-benachrichtigung`, aufgerufen vom
+Trigger ueber pg_net): Der Berater bekommt eine E-Mail bei Buchung und bei
+Absage durch den Kunden — mit Tag, Uhrzeit und Terminart, ohne Angaben des
+Kunden. Kunden bekommen keine E-Mail; Bestaetigung, Kalenderdatei und
+Absage-Link stehen auf der Seite. Der Link in der Mail ist `<APP_URL>/termin/`
+(Secret `TERMIN_URL` ueberschreibt ihn) — solange die Seite nur auf der
+Testseite liegt, fuehrt er also zum Rechner der Live-Seite statt zur
+Terminuebersicht.
+
+**Offen vor dem Livegang:** die Datenschutzerklaerung nennt die Terminbuchung
+noch nicht; alte Buchungen werden nicht automatisch geloescht (Vorschlag:
+taeglicher Job wie `antraege-aufraeumen`, 90 Tage nach dem Termin); es gibt
+noch keinen Eintrag in der Seitenleiste; kein Abgleich mit Outlook oder Google
+(vorhandene Termine als Sperrzeit eintragen).
+
 ## Entfernte Seiten
 
 **Matching-Modell (`/arbeitgeber`) und Betriebs-Check (`/betriebs-check`)** gibt
