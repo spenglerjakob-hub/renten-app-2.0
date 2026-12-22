@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  Briefcase, Check, ClipboardList, Copy, ExternalLink, FileSearch, HandCoins, HeartPulse, Home, LineChart, Scale,
+  Briefcase, CalendarDays, Check, ClipboardList, Copy, ExternalLink, FileSearch, HandCoins, HeartPulse, Home, LineChart, Scale,
   SlidersHorizontal, Users, X,
 } from 'lucide-react';
 import { RechtsLinks } from './RechtsLinks';
@@ -79,6 +79,20 @@ export const KUNDEN: Seite[] = [
     symbol: <Home className="h-4 w-4" aria-hidden />,
   },
 ];
+
+/**
+ * DIE TERMINBUCHUNG (`public/termin/`) steht bei den Seiten fuer Kunden, aber
+ * NICHT in `KUNDEN`: Die Liste sagt auch, was ein Paket enthaelt (Sperrseite,
+ * Startseite) — die Terminbuchung haengt an keinem Paket, jedes Konto richtet
+ * sich seine Buchungsseite ein. Der Schraegstrich am Ende gehoert dazu: Die
+ * Seite ist ein Ordner, kein Eintrag bei den Umschreibungsregeln.
+ * Kein „Link kopieren“: Was der Berater weitergibt, ist sein eigener
+ * Buchungslink — der steht auf der Seite selbst.
+ */
+export const TERMINBUCHUNG: Seite = {
+  href: '/termin/', titel: 'Terminbuchung', text: 'Kunden buchen über Ihren eigenen Link',
+  symbol: <CalendarDays className="h-4 w-4" aria-hidden />,
+};
 
 export const ARBEITGEBER: Seite[] = [
   {
@@ -237,6 +251,7 @@ export function Seitenleiste(props: {
 
         <Gruppe titel="Für Kunden">
           {KUNDEN.map((s) => <SeitenLink key={s.href} seite={s} fokussierbar={offen} />)}
+          <SeitenLink seite={TERMINBUCHUNG} fokussierbar={offen} />
         </Gruppe>
 
         <Gruppe titel="Für Arbeitgeber">
@@ -245,7 +260,8 @@ export function Seitenleiste(props: {
 
         <p className="mt-auto px-4 pb-2 pt-6 text-xs leading-relaxed text-ui-schiefer">
           Die Seiten öffnen in einem neuen Tab — der Rechner bleibt mit allen Eingaben offen. Ohne Konto
-          erreichbar sind nur das Altersvorsorgedepot und der persönliche Link aus den Check-Anfragen.
+          erreichbar sind nur das Altersvorsorgedepot, der persönliche Link aus den Check-Anfragen und Ihr
+          Buchungslink aus der Terminbuchung.
         </p>
         <RechtsLinks klasse="px-4 pb-4" />
       </nav>

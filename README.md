@@ -494,8 +494,22 @@ ueber `termin_seite`, `termin_freie_zeiten`, `termin_buchen`,
 `termin_absage_ansehen` und `termin_absagen`. Doppelbuchungen verhindert ein
 Ausschluss-Constraint. Gegen Missbrauch: 40 Buchungen je Stunde und Seite, zwei
 offene Termine je Kontakt, ein verstecktes Feld gegen Programme.
-`supabase/tests/terminbuchung-nachweis.sql` belegt das in 36 Schritten (laeuft
+`supabase/tests/terminbuchung-nachweis.sql` belegt das in 39 Schritten (laeuft
 in einem Block, der am Ende alles zurueckrollt).
+
+**Loeschfrist** (Migration `terminbuchung_loeschfrist`): Der Job
+`termin-aufraeumen` loescht taeglich um 03:43 Uhr (UTC) Buchungen, deren Termin
+vor mehr als 90 Tagen zu Ende war, und Sperrzeiten, die vor mehr als 90 Tagen
+abgelaufen sind. Die Buchungsseite nennt die Frist dem Kunden (unter dem
+Formular) und dem Berater (unter seinen Terminen, mit dem Hinweis auf die
+Excel-Tabelle); die Datenschutzerklaerung nennt sie in Abschnitt 13 und 15.
+Die 90 steht damit an drei Stellen — `src/termin/loeschfrist.test.ts` haelt sie
+zusammen.
+
+**Wo sie verlinkt ist:** in der Seitenleiste des Rechners bei den Seiten fuer
+Kunden und auf der Startseite unter "Konto und Buero" (`TERMINBUCHUNG` in
+`components/Seitenleiste.tsx`). Bewusst nicht in der Liste `KUNDEN`: Die sagt
+auch, was ein Paket enthaelt.
 
 **Benachrichtigung** (Edge Function `termin-benachrichtigung`, aufgerufen vom
 Trigger ueber pg_net): Der Berater bekommt eine E-Mail bei Buchung und bei
@@ -506,11 +520,19 @@ Absage-Link stehen auf der Seite. Der Link in der Mail ist `<APP_URL>/termin/`
 Testseite liegt, fuehrt er also zum Rechner der Live-Seite statt zur
 Terminuebersicht.
 
-**Offen vor dem Livegang:** die Datenschutzerklaerung nennt die Terminbuchung
-noch nicht; alte Buchungen werden nicht automatisch geloescht (Vorschlag:
-taeglicher Job wie `antraege-aufraeumen`, 90 Tage nach dem Termin); es gibt
-noch keinen Eintrag in der Seitenleiste; kein Abgleich mit Outlook oder Google
-(vorhandene Termine als Sperrzeit eintragen).
+**Rechtstexte:** Die Datenschutzerklaerung beschreibt die Terminbuchung in
+Abschnitt 13 (Sprungziel `/datenschutz#terminbuchung`, dorthin fuehrt der
+Verweis in der Fusszeile der Buchungsseite) und nennt sie in den Abschnitten 2,
+10, 15 und 17. Die Nummern der Abschnitte sind dabei gleich geblieben, weil die
+Nutzungsbedingungen auf 7, 15 und 17 verweisen. Die Nutzungsbedingungen selbst
+sind NICHT geaendert: "Daten, die Sie ueber Ihre Links erhalten" und die Anlage
+zur Auftragsverarbeitung (Namen, Kontaktdaten; Kunden und Interessenten) decken
+die Buchungen dem Wortlaut nach, nennen die Terminbuchung aber nicht
+ausdruecklich. Das steht als Pruefhinweis in der Ansicht der Testseite; wer es
+ergaenzt, braucht eine neue Fassung, der jedes Konto neu zustimmt.
+
+**Bewusst nicht gebaut:** kein Abgleich mit Outlook oder Google (vorhandene
+Termine als Sperrzeit eintragen); keine E-Mail an den Kunden.
 
 ## Entfernte Seiten
 

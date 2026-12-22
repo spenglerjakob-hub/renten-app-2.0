@@ -275,6 +275,10 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
   // geaenderte Datei braucht deshalb einen neuen Namen (src/termin/dateien.test.ts).
   const BIBLIOTHEK = 'lib.c48fe7d5.js';
   const ZONE = 'Europe/Berlin';
+  // So viele Tage nach dem Termin loescht die Datenbank eine Buchung von selbst
+  // (Migration terminbuchung_loeschfrist). Dieselbe Zahl steht in der
+  // Datenschutzerklaerung — src/termin/loeschfrist.test.ts haelt sie zusammen.
+  const LOESCHFRIST_TAGE = 90;
   const BASIS = location.origin + location.pathname.replace(/index\.html$/, '');
 
   const ARTEN = {
@@ -530,7 +534,7 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
     const links = [];
     if (seite && seite.impressum_url) links.push(['Impressum', seite.impressum_url]);
     if (seite && seite.datenschutz_url) links.push(['Datenschutz', seite.datenschutz_url]);
-    links.push(['Terminbuchung über JS-Rentenplaner', APP_URL + '/datenschutz']);
+    links.push(['Terminbuchung über JS-Rentenplaner', APP_URL + '/datenschutz#terminbuchung']);
     fuss(links);
   }
 
@@ -829,7 +833,7 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
                 $formFehler,
                 $senden,
                 h('p', { class: 'leise klein', style: 'margin:12px 0 0;text-align:center' },
-                  `Die Angaben gehen nur an ${wer} und dienen der Terminabstimmung.`,
+                  `Die Angaben gehen nur an ${wer} und dienen der Terminabstimmung. Sie werden spätestens ${LOESCHFRIST_TAGE} Tage nach dem Termin gelöscht.`,
                   seite.datenschutz_url ? [' ', h('a', { href: seite.datenschutz_url, target: '_blank', rel: 'noopener noreferrer' }, 'Datenschutz')] : null))),
           ],
     );
@@ -1251,7 +1255,7 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
             h('div', { class: 'zwei' }, feld('Erster Tag', fVon, null, true), feld('Letzter Tag', fBis, null, true))),
           h('div', { class: 'abschnitt' },
             h('h2', null, 'Rechtliches'),
-            h('p', { class: 'leise' }, 'Links zu Ihrem Impressum und Ihrer Datenschutzerklärung – sie stehen unten auf der Buchungsseite.'),
+            h('p', { class: 'leise' }, 'Für die Angaben Ihrer Kunden sind Sie verantwortlich. Die Links zu Ihrem Impressum und Ihrer Datenschutzerklärung stehen unten auf der Buchungsseite – so können Kunden sie vor der Buchung lesen.'),
             h('div', { class: 'zwei' }, feld('Datenschutzerklärung', fDs, null, true), feld('Impressum', fImp, null, true))),
           h('div', { class: 'abschnitt' },
             h('label', { class: 'haken' }, fAktiv, h('span', null, h('strong', { style: 'font-weight:600' }, 'Buchungsseite ist online'), h('br'),
@@ -1283,6 +1287,10 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
           } }, 'Aktualisieren'),
           h('button', { class: 'kn schmal', type: 'button', disabled: !B.buchungen.length, onclick: tabelle }, bild('runter', 16), 'Excel-Tabelle')));
 
+      // Die Frist steht da, bevor sie greift: Wer Termine laenger braucht, sichert sie vorher.
+      const frist = h('p', { class: 'leise klein', style: 'margin:16px 0 0' },
+        `Termine werden ${LOESCHFRIST_TAGE} Tage nach dem Termin automatisch gelöscht. Wer sie länger braucht, sichert sie vorher als Excel-Tabelle.`);
+
       if (!liste.length) {
         setze($ziel, kopfzeile, h('div', { class: 'karte leer' },
           B.ansicht === 'kommend'
@@ -1290,7 +1298,7 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
                h('p', { style: 'margin:0' }, B.seite && B.seite.aktiv
                  ? 'Sobald jemand bucht, steht der Termin hier – und Sie bekommen eine E-Mail.'
                  : 'Die Buchungsseite ist noch ein Entwurf. Unter „Einrichtung“ schalten Sie sie online.')]
-            : h('p', { style: 'margin:0' }, 'Hier ist nichts.')));
+            : h('p', { style: 'margin:0' }, 'Hier ist nichts.')), frist);
         return;
       }
 
@@ -1346,7 +1354,7 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
           b.nachricht ? h('p', { class: 'text' }, b.nachricht) : null,
           $aktion));
       }
-      setze($ziel, ...kinder);
+      setze($ziel, ...kinder, frist);
     }
 
     function tabelle() {

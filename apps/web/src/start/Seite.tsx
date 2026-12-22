@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, Lock, LogOut, Tag, Users } from 'lucide-react';
 import { PAKETE, type PaketId } from '@renten/schema/preise';
 import { SeitenKopf } from '../components/SeitenKopf';
+import { TERMINBUCHUNG } from '../components/Seitenleiste';
 import { RechtsLinks } from '../components/RechtsLinks';
 import { EINLEITUNG, ETIKETT, KNOPF_KLEIN, KNOPF_KLEIN_HAUPT, Stand, Titel, Vermerk } from '../components/stil';
 import { useAuth } from '../store/auth';
@@ -210,7 +211,7 @@ function VerriegelteZeile({ seite, warum }: { seite: StartSeite; warum: string }
   );
 }
 
-/** Abo, Team und Preise — was nicht zu einem der beiden Bereiche gehoert. */
+/** Terminbuchung, Abo, Team und Preise — was nicht zu einem der beiden Bereiche gehoert und an keinem Paket haengt. */
 function KontoKarte({ zusatz, onAbo }: { zusatz: string | null; onAbo: (() => void) | null }) {
   return (
     <section aria-labelledby="bereich-konto" className="ui-karte overflow-hidden">
@@ -218,6 +219,7 @@ function KontoKarte({ zusatz, onAbo }: { zusatz: string | null; onAbo: (() => vo
         <h2 id="bereich-konto" className="text-lg font-medium tracking-[-0.01em] text-ui-tinte sm:text-xl">Konto und Büro</h2>
       </div>
       <ul className="divide-y divide-ui-linie border-t border-ui-linie">
+        <li><OffeneZeile seite={TERMINBUCHUNG} trotzRiegel={false} /></li>
         {onAbo && (
           <li>
             <button type="button" onClick={onAbo} className={`group w-full text-left ${ZEILE} hover:bg-ui-innen`}>

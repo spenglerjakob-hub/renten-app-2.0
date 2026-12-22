@@ -1,4 +1,4 @@
--- Nachweis der Terminbuchung (Migration terminbuchung).
+-- Nachweis der Terminbuchung (Migrationen terminbuchung und terminbuchung_loeschfrist).
 --
 -- Laeuft in EINEM Block, der am Ende absichtlich mit einem Fehler abbricht:
 -- Die Datenbank rollt dadurch alles zurueck — Testkonten, Buchungsseite,
@@ -283,13 +283,44 @@ begin
   begin perform public.termin_buchen(kennung, (tag + 2 + time '09:00') at time zone 'Europe/Berlin', 'telefon', 'Hans Muster', '', '0172 1111111'); exception when others then get stacked diagnostics hinweis = pg_exception_hint; end;
   ergebnis := ergebnis || E'\n' || case when hinweis = 'limit' then 'OK' else 'FEHLER (' || hinweis || ')' end || ' 35 nach 40 Buchungen in einer Stunde ist Schluss';
 
+  -- ------------------------------------------------------------------------
+  -- Loeschfrist (Migration terminbuchung_loeschfrist): 90 Tage nach dem Termin
+  -- ------------------------------------------------------------------------
+  perform set_config('role', 'postgres', true);
+  insert into public.termin_buchungen (besitzer, beginn, ende, art, name, telefon, status, abgesagt_am, abgesagt_von) values
+    (a, now() - interval '91 days 1 hour', now() - interval '91 days', 'telefon', 'Frist alt', '0173 0000001', 'gebucht', null, null),
+    (a, now() - interval '95 days 1 hour', now() - interval '95 days', 'telefon', 'Frist alt abgesagt', '0173 0000002', 'abgesagt', now() - interval '96 days', 'kunde'),
+    (a, now() - interval '89 days 1 hour', now() - interval '89 days', 'telefon', 'Frist jung', '0173 0000003', 'gebucht', null, null);
+  insert into public.termin_sperren (besitzer, von, bis, notiz) values
+    (a, now() - interval '100 days', now() - interval '91 days', 'Frist alt'),
+    (a, now() - interval '100 days', now() - interval '89 days', 'Frist jung');
+  select count(*) into vorher from public.termin_buchungen t where t.besitzer = a and t.ende > now();
+  n := privat.termin_aufraeumen();
+  select count(*) into nachher from public.termin_buchungen t where t.besitzer = a and t.ende > now();
+  select count(*) into m from public.termin_buchungen t where t.besitzer = a and t.name like 'Frist%';
+  select string_agg(x.notiz, ',' order by x.notiz) into eintrag from public.termin_sperren x where x.besitzer = a;
+  -- n zaehlt alles Geloeschte, auch echte alte Buchungen anderer Konten: mindestens die drei von hier.
+  ergebnis := ergebnis || E'\n' || case when n >= 3 and m = 1 and nachher = vorher and vorher > 0
+      and exists (select 1 from public.termin_buchungen t where t.besitzer = a and t.name = 'Frist jung')
+    then 'OK' else 'FEHLER (' || n || '/' || m || '/' || vorher || '/' || nachher || ')' end
+    || ' 36 Loeschfrist: Buchungen sind 90 Tage nach dem Termin weg, juengere und kommende bleiben';
+  ergebnis := ergebnis || E'\n' || case when eintrag = 'Frist jung,Urlaub' then 'OK' else 'FEHLER (' || coalesce(eintrag, '') || ')' end
+    || ' 37 Loeschfrist: abgelaufene Sperrzeiten ebenso, laufende und kommende bleiben';
+  perform set_config('role', 'authenticated', true);
+  begin
+    perform privat.termin_aufraeumen();
+    ergebnis := ergebnis || E'\nFEHLER 38 ein Berater ruft das Aufraeumen auf';
+  exception when insufficient_privilege then
+    ergebnis := ergebnis || E'\nOK 38 das Aufraeumen ruft nur der taegliche Job auf';
+  end;
+
   -- Mit dem Konto verschwindet alles
   perform set_config('role', 'postgres', true);
   delete from auth.users where id = a;
   select (select count(*) from public.termin_seiten where besitzer = a)
        + (select count(*) from public.termin_buchungen where besitzer = a)
        + (select count(*) from public.termin_sperren where besitzer = a) into n;
-  ergebnis := ergebnis || E'\n' || case when n = 0 then 'OK' else 'FEHLER (' || n || ')' end || ' 36 mit dem Konto verschwinden Seite, Buchungen und Sperrzeiten';
+  ergebnis := ergebnis || E'\n' || case when n = 0 then 'OK' else 'FEHLER (' || n || ')' end || ' 39 mit dem Konto verschwinden Seite, Buchungen und Sperrzeiten';
 
   raise exception E'NACHWEIS (zurueckgerollt):%', ergebnis;
 end $$;

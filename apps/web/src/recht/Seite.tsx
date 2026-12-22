@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { SeitenKopf } from '../components/SeitenKopf';
 import { RechtsLinks } from '../components/RechtsLinks';
@@ -33,7 +33,7 @@ import { BETREIBER } from './betreiber';
  * lib/nutzungsbedingungen.ts hochsetzen, damit jedes Konto neu zustimmt.
  */
 /** Stand der Datenschutzerklaerung — mit jeder inhaltlichen Aenderung hochsetzen. */
-const STAND = '15. Dezember 2026';
+const STAND = '22. Dezember 2026';
 
 const WIE_LIVE = import.meta.env.VITE_UMGEBUNG === 'live'
   || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('ansicht') === 'live');
@@ -58,6 +58,18 @@ export type RechtsSeite = 'impressum' | 'datenschutz' | 'nutzungsbedingungen';
  * in den Texten selbst.
  */
 export function Seite({ seite }: { seite: RechtsSeite }) {
+  /*
+    SPRUNGZIELE (etwa /datenschutz#terminbuchung von der Buchungsseite): Der
+    Text entsteht erst hier im Browser — beim Laden gibt es das Ziel noch
+    nicht, und der Browser bleibt oben stehen. Deshalb einmal nachholen,
+    sobald der Text steht.
+  */
+  useEffect(() => {
+    let ziel = window.location.hash.slice(1);
+    try { ziel = decodeURIComponent(ziel); } catch { /* kaputt kodiert: so nehmen, wie es dasteht */ }
+    if (ziel) document.getElementById(ziel)?.scrollIntoView();
+  }, []);
+
   return (
     <div className="min-h-screen bg-ui-flaeche text-ui-tinte">
       <SeitenKopf breite="max-w-3xl" verlinkt />
@@ -98,8 +110,8 @@ function H1({ children }: { children: ReactNode }) {
 function H2({ children }: { children: ReactNode }) {
   return <h2 className="ui-titel mt-10 text-[22px] font-normal leading-snug text-ui-tinte sm:text-2xl">{children}</h2>;
 }
-function P({ children }: { children: ReactNode }) {
-  return <p className="mt-3 text-[15px] leading-[1.7] text-ui-tinte/80">{children}</p>;
+function P({ children, id }: { children: ReactNode; /** Sprungziel, etwa /datenschutz#terminbuchung */ id?: string }) {
+  return <p id={id} className={`mt-3 text-[15px] leading-[1.7] text-ui-tinte/80${id ? ' scroll-mt-24' : ''}`}>{children}</p>;
 }
 function Liste({ children }: { children: ReactNode }) {
   return (
@@ -196,7 +208,8 @@ function Datenschutz() {
         Der JS-Rentenplaner rechnet Altersvorsorge durch — Renten, Steuern, Sozialabgaben und Verträge. Die
         Berechnung läuft vollständig in Ihrem Browser. Auf unseren Server gelangen Daten nur, wenn Sie ein
         Konto nutzen, ein Szenario oder eine Mitarbeiterberatung in Ihrem Konto speichern, einen Vorsorge-Check
-        an Ihren Berater senden, uns eine Rückmeldung schicken oder ein Abo buchen.
+        an Ihren Berater senden, über die Buchungsseite eines Beraters einen Termin buchen, uns eine Rückmeldung
+        schicken oder ein Abo buchen.
         Wir setzen keine Analyse-, Tracking- oder Werbedienste ein und laden keine Inhalte von Drittanbietern
         (etwa Schriftarten) nach.
       </P>
@@ -440,7 +453,9 @@ function Datenschutz() {
         Namen, den der Berater selbst beim Erstellen des Links eingetragen hat, keine Angaben des Kunden. Ebenso,
         wenn ein Mitarbeiter per Link unterschrieben hat: Die E-Mail an den Berater, der den Link erstellt hat,
         nennt Mitarbeiter und Firma, wie der Berater sie eingetragen hat, und den Zeitpunkt — keine Inhalte der
-        Unterlagen. Versandt wird über unser Postfach bei Hostinger.
+        Unterlagen. Und wenn über die Buchungsseite eines Beraters ein Termin gebucht oder vom Kunden abgesagt
+        wird: Die E-Mail nennt Tag, Uhrzeit und Art des Termins — keine Angaben des Kunden. Versandt wird über
+        unser Postfach bei Hostinger.
       </P>
 
       <H2>11. Rückmeldungen und Anfragen als Early Adopter</H2>
@@ -509,7 +524,36 @@ function Datenschutz() {
         acht Jahre (§ 147 AO, § 257 HGB).<Pruefen>Fristen prüfen lassen.</Pruefen>
       </P>
 
-      <H2>13. Weitere Seiten</H2>
+      <H2>13. Terminbuchung und weitere Seiten</H2>
+      <P id="terminbuchung">
+        <strong>Terminbuchung.</strong> Berater können eine eigene Buchungsseite einrichten und ihren Link
+        weitergeben. Buchen Sie darüber einen Termin, speichern wir Ihren Namen, Ihre Telefonnummer oder
+        E-Mail-Adresse (eines genügt), Ihre Nachricht, wenn Sie eine schreiben, die gewählte Art des Termins,
+        Tag und Uhrzeit sowie den Zeitpunkt der Buchung. Abrufen kann diese Angaben nur der Berater, dem die
+        Buchungsseite gehört. Er ist für sie verantwortlich; wir verarbeiten sie in seinem Auftrag (Art. 28
+        DSGVO). Rechtsgrundlage ist die Vereinbarung des Termins auf Ihre Anfrage (Art. 6 Abs. 1 lit. b
+        DSGVO).<Pruefen>Rechtsgrundlage prüfen lassen. Die Anlage zur Auftragsverarbeitung in den
+        Nutzungsbedingungen nennt die Terminbuchung nicht ausdrücklich — mit der nächsten Fassung
+        ergänzen.</Pruefen> Von uns erhalten Sie keine E-Mail: Bestätigung, Kalenderdatei und der Link zum
+        Absagen stehen nach der Buchung auf der Seite; die Kalenderdatei entsteht in Ihrem Browser.
+      </P>
+      <P>
+        Über den Link zum Absagen lässt sich der Termin absagen — von jedem, der den Link kennt. Er zeigt Tag,
+        Uhrzeit und Art des Termins und die Angaben des Beraters, nicht Ihre. Sagen Sie ab, speichern wir den
+        Zeitpunkt. Gelöscht wird eine Buchung, sobald der Berater sie löscht,{' '}
+        <strong>spätestens 90 Tage nach dem Termin</strong>, und mit dem Konto des Beraters.
+      </P>
+      <P>
+        Als Berater gilt für Sie: Zu Ihrer Buchungsseite speichern wir die Kennung im Link, Name und Firma,
+        Überschrift und Begrüßung, Telefonnummer und E-Mail-Adresse für Rückfragen, die Terminarten mit Adresse
+        und Hinweis zum Videogespräch, Termindauer, Pause, Vorlauf, Buchungszeitraum und Bürozeiten, die Links
+        zu Ihrem Impressum und Ihrer Datenschutzerklärung sowie Ihre Sperrzeiten mit Notiz. Wer den Link kennt,
+        sieht die Angaben der Seite, die freien Zeiten und die Farbe aus „Ihr Auftritt“ — nicht Ihre
+        Sperrzeiten, deren Notizen oder die Buchungen anderer. Solange die Seite nicht online geschaltet ist,
+        sehen nur Sie sie. Rechtsgrundlage ist der Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO). Die
+        Buchungsseite bleibt gespeichert, bis Sie Ihr Konto löschen; Sperrzeiten, bis Sie sie entfernen,
+        längstens 90 Tage nach ihrem Ablauf.
+      </P>
       <P>
         Die Seite zum Altersvorsorgedepot und die Arbeitgeber-Seiten (Zuschuss-, Festbetrag- und individuelles
         Modell, betriebliche Krankenversicherung) rechnen ausschließlich in Ihrem Browser. Gespeichert wird dort nur, was Sie
@@ -571,6 +615,10 @@ function Datenschutz() {
           90 Tage; Unterlagen eines nicht abgesendeten Checks bis zum Ablauf des Links.
         </li>
         <li>
+          Terminbuchung: Buchungen höchstens 90 Tage nach dem Termin, abgelaufene Sperrzeiten 90 Tage; die
+          Buchungsseite bis zur Löschung des Kontos.
+        </li>
+        <li>
           Unterschrift per Link: offene Links höchstens 14 Tage, nach der Unterschrift keinen Tag länger; der
           Nachweis einer Unterschrift so lange wie die Unterschrift selbst.
         </li>
@@ -597,8 +645,9 @@ function Datenschutz() {
       <H2>17. Datensicherheit</H2>
       <P>
         Alle Verbindungen sind verschlüsselt (TLS). Gespeicherte Daten sind je Konto durch Zugriffsregeln der
-        Datenbank getrennt; Kunden, die einen Vorsorge-Check senden, können nichts lesen — auch ihre eigenen
-        Angaben nicht mehr, sobald sie abgeschickt sind. Ein Link zur Unterschrift öffnet nur mit dem getrennt
+        Datenbank getrennt; Kunden, die einen Vorsorge-Check senden oder einen Termin buchen, können nichts
+        lesen — auch ihre eigenen Angaben nicht mehr, sobald sie abgeschickt sind. Ein Link zum Absagen eines
+        Termins zeigt nur den Termin selbst. Ein Link zur Unterschrift öffnet nur mit dem getrennt
         genannten Code und nur die Unterlagen dieser einen Beratung; nach fünf falschen Codes ist er gesperrt.
         Hochgeladene Unterlagen liegen in einem nicht
         öffentlichen Speicher; abrufen kann sie nur der Berater, dem der Link gehört, und nur über kurz
