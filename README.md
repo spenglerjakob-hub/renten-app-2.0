@@ -1,7 +1,11 @@
-# JS-Rentenplaner
+# Zuvo
 
 Rechnet die Rente in Deutschland vom Brutto ins Netto — nach den Regeln des
 Einkommensteuergesetzes und der Sozialversicherung.
+
+Bis Dezember 2026 hiess das Programm JS-Rentenplaner und lag unter
+js-rentenplaner.de. Was der neue Name umfasst und was mit Absicht beim alten
+bleibt, steht unter „Name und Marke: Zuvo" weiter unten.
 
 ## Aufbau
 
@@ -216,8 +220,8 @@ ausgelieferten Startseite).
 
 ### Adresse der Seite: Umzug auf zuvo-vorsorge.de (Dezember 2026)
 
-Die Seite ist von `js-rentenplaner.de` auf `zuvo-vorsorge.de` umgezogen. **Nur
-die Adresse** — der Name JS-Rentenplaner und die Postfaecher
+Die Seite ist von `js-rentenplaner.de` auf `zuvo-vorsorge.de` umgezogen. Der
+Name ist kurz darauf mitgezogen (naechster Abschnitt); die Postfaecher
 (`info@js-rentenplaner.de`) bleiben. Die Adresse steht in
 `apps/web/src/lib/adressen.ts`; `adressen.test.ts` haelt die Stellen zusammen,
 an die TypeScript nicht hinreicht: canonical in den HTML-Einstiegen, der
@@ -266,6 +270,53 @@ verschickt sind, fuehren ueber die Weiterleitung ans Ziel.
 die neue Adresse), und wenn `js-rentenplaner.de` aufgegeben wird, die drei
 Schritte zur frueheren Adresse aus dem Lauf nehmen — „Weiterleitung pruefen"
 schluege sonst bei jeder Auslieferung fehl.
+
+### Name und Marke: Zuvo (Dezember 2026)
+
+Das Programm heisst **Zuvo**; vorher JS-Rentenplaner. Der Name steht in
+`apps/web/src/lib/marke.ts`, ohne Artikel („mit Zuvo", „Rechte an Zuvo").
+`marke.test.tsx` haelt fest, was nicht aus dieser Datei kommt (Titel der
+HTML-Einstiege, Terminbuchung, Favicon), und dass der fruehere Name nur noch in
+dem einen Satz steht, der Bestandsnutzern die Umbenennung erklaert (vor der
+Anmeldung, bei der erneuten Zustimmung, im Geltungsbereich der
+Nutzungsbedingungen).
+
+**Die Marke** (`components/Logo.tsx`): drei Schichten, die zusammen das Z
+bilden — oben Tinte, in der Mitte die schraege Schicht im Cyan der Knoepfe,
+unten dasselbe Cyan zurueckgenommen. `Wortmarke` ist das ganze Wort (die
+Bildmarke ist das Z, u/v/o sind gezeichnet), `Logo` die Bildmarke allein. In
+den Kopfzeilen steht die Wortmarke statt Bild plus gesetztem Namen. Das
+Favicon traegt die dunkle Fassung; nach einer Aenderung die Versionsnummer in
+den HTML-Einstiegen hochzaehlen (`/favicon.svg?v=…`), sonst haelt der
+Zwischenspeicher das alte Bild.
+
+**Mit Absicht nicht umbenannt:**
+
+- „Rentenplaner" als Name des BEREICHS (der Rechner mit der Beratungsstrecke).
+- Die Schluessel im Speicher des Browsers (`rentenplaner.szenario.v1` …) — ein
+  neuer Name liesse gespeicherte Faelle verschwinden. Die Datenschutzerklaerung
+  nennt sie so.
+- Unterschriebene Unterlagen der Mitarbeiterberatung: Sie liegen als HTML in
+  der Datenbank und zeigen Namen und Logo vom Tag der Unterschrift.
+- Die Paketnamen im Code (`@renten/…`).
+
+**Neue Fassung der Nutzungsbedingungen (23. Dezember 2026):** neuer Name, neue
+Adresse, und die Anlage zur Auftragsverarbeitung nennt die Terminbuchung. Jedes
+Konto stimmt einmal neu zu — auf der Testseite ab sofort, auf der Live-Seite
+mit der Freigabe. Wer auf der Testseite zugestimmt hat, wird auf der Live-Seite
+nicht noch einmal gefragt (`hatZugestimmt` nimmt jede Fassung ab der eigenen).
+
+**Noch beim alten Namen, bis die Live-Seite umzieht** — Test und Live teilen
+Datenbank, Edge Functions und Mailvorlagen, eine Aenderung dort gaelte sofort
+auch live:
+
+- Edge Functions: Absendername (`MAIL_ABSENDER`, Vorgabe im Code) und die
+  Grusszeile der Benachrichtigungen; `abo-preise` (Ueberschrift des
+  Stripe-Kundenportals).
+- `supabase/auth-vorlagen/` (Bestaetigung, Passwort, Adressaenderung) samt
+  Betreff und Absendername im Supabase-Dashboard.
+- Stripe: Produktnamen, Firmenname auf Rechnungen und Kontoauszug.
+- `marketing/werbevideo/`.
 
 ### Von Hand hochladen
 
@@ -513,7 +564,7 @@ eine eigene Buchungsseite ein (Buerozeiten, Termindauer, Pause, Vorlauf,
 Terminarten, Buchungszeitraum, Sperrzeiten) und bekommt einen Link samt
 QR-Code. Kunden buchen ohne Anmeldung.
 
-- `/termin/` — Bereich der Berater (Anmeldung mit dem Konto des Rentenplaners;
+- `/termin/` — Bereich der Berater (Anmeldung mit dem Zuvo-Konto;
   wer im selben Browser schon angemeldet ist, ist es auch hier)
 - `/termin/?b=<kennung>` — Buchungsseite fuer Kunden
 - `/termin/?absage=<code>` — Absage-Link des Kunden
@@ -786,7 +837,7 @@ Zurueck in den Testmodus: Schritte 4 und 8 umkehren.
 ## Rechtstexte
 
 Impressum, Datenschutzerklaerung und Nutzungsbedingungen stehen in
-`apps/web/src/recht/Seite.tsx`; wer den JS-Rentenplaner betreibt, in
+`apps/web/src/recht/Seite.tsx`; wer Zuvo betreibt, in
 `recht/betreiber.ts` (eine Stelle fuer alle drei Seiten). Anwaltlich geprueft
 sind die Texte nicht.
 

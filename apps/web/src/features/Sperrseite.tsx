@@ -93,7 +93,7 @@ function PaketWaehlen({ z, vorschau }: { z: Zugang; vorschau: boolean }) {
   const text = aboBeendet
     ? 'Wählen Sie ein Paket, um weiterzuarbeiten. Ihre gespeicherten Szenarien und Ihr Team sind noch da.'
     : fruehstarter
-      ? `Danke, dass Sie den JS-Rentenplaner von Anfang an begleitet haben! Ihre ${FRUEHSTART_MONATE} kostenlosen `
+      ? `Danke, dass Sie Zuvo von Anfang an begleitet haben! Ihre ${FRUEHSTART_MONATE} kostenlosen `
         + `Monate endeten am ${datum(z.fruehstartBis)}. Als Dankeschön erhalten Sie ${FRUEHSTART_RABATT_PROZENT} % `
         + 'Rabatt auf das erste Jahr, wenn Sie jetzt ein Paket wählen — Ihre gespeicherten Szenarien sind noch da.'
     : `${z.testBis ? `Ihre kostenlose Testphase endete am ${datum(z.testBis)}. ` : ''}`
@@ -287,7 +287,7 @@ function AgenturZugang({ z }: { z: Zugang }) {
         <Titel gross klasse="mt-1">Die Rentenplanung gehört nicht zu Ihrem Zugang</Titel>
         <p className={`mt-3 ${EINLEITUNG}`}>
           {agentur
-            ? 'Ihre Agentur nutzt den JS-Rentenplaner für die betriebliche Altersversorgung ihrer Firmenkunden. '
+            ? 'Ihre Agentur nutzt Zuvo für die betriebliche Altersversorgung ihrer Firmenkunden. '
             : 'Ihr Konto gehört zur bAV-Verwaltung. '}
           Enthalten sind die Arbeitgeber-Vorsorgemodelle und die bAV-Mitarbeiterberatung — ohne Abo. Für die
           Rentenplanung mit Gutachten brauchen Sie ein eigenes Paket.
@@ -328,11 +328,11 @@ function SzenarienSichern() {
       .order('geaendert_am', { ascending: false });
     if (error) { setStand('fehler'); return; }
     if (!data?.length) { setStand('leer'); return; }
-    const datei = { herkunft: 'JS-Rentenplaner', exportiertAm: new Date().toISOString(), szenarien: data };
+    const datei = { herkunft: 'Zuvo', exportiertAm: new Date().toISOString(), szenarien: data };
     const url = URL.createObjectURL(new Blob([JSON.stringify(datei, null, 2)], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = `rentenplaner-szenarien-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `zuvo-szenarien-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
     setStand('fertig');

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FileCheck, LogOut } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { FRUEHERER_NAME, MARKE } from '../lib/marke';
 import { UNTERNEHMER_SATZ, zustimmungDaten } from '../lib/nutzungsbedingungen';
 import { useAuth } from '../store/auth';
 import { Rahmen } from './Anmeldung';
@@ -38,9 +39,14 @@ export function Zustimmung({ onFertig }: { onFertig: () => void }) {
       {/* Wie die Anmeldung: Titel und Einleitung ueber der Karte, in der Karte nur, was zu tun ist. */}
       <Titel>Nutzungsbedingungen</Titel>
       <p className={`mt-2 ${EINLEITUNG}`}>
-        Für den JS-Rentenplaner gelten Nutzungsbedingungen. Zu ihnen gehört die Vereinbarung zur
+        Für {MARKE} gelten Nutzungsbedingungen. Zu ihnen gehört die Vereinbarung zur
         Auftragsverarbeitung für die Daten Ihrer Kunden. Bitte lesen Sie sie und stimmen Sie zu — danach
         geht es direkt weiter. Gibt es eine neue Fassung, fragen wir einmal erneut.
+      </p>
+      {/* Zur Fassung vom Dezember 2026 (neuer Name). Mit der naechsten Fassung faellt der Satz weg. */}
+      <p className={`mt-2 ${EINLEITUNG}`} data-umbenannt="">
+        Der {FRUEHERER_NAME} heißt jetzt {MARKE} und ist unter einer neuen Adresse erreichbar — deshalb gibt es
+        eine neue Fassung. An Ihrem Konto und Ihren Daten ändert sich nichts.
       </p>
       <div className="ui-karte mt-6 p-6 sm:p-7">
         <a

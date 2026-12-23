@@ -44,7 +44,7 @@ function fehlertext(e: unknown): string {
     */
     if (code === 'PGRST205' || code === '42P01' || m.includes('schema cache')) {
       return 'Der Vorsorge-Check ist in der Datenbank noch nicht eingerichtet. '
-        + 'Bitte wenden Sie sich an den Betreiber des Rentenplaners.';
+        + 'Bitte wenden Sie sich an den Betreiber von Zuvo.';
     }
     if (code === '42501' || m.includes('row-level security')) return 'Keine Berechtigung für diese Anfrage.';
     if (m.includes('Failed to fetch')) return 'Keine Verbindung zum Server — bitte später erneut versuchen.';

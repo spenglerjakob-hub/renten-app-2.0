@@ -27,7 +27,7 @@ export function RechtsLinks({ klasse = '' }: { klasse?: string }) {
       <span aria-hidden className="text-ui-asche">·</span>
       <a href="/nutzungsbedingungen" className={link}>Nutzungsbedingungen</a>
       {/* Ohne Trennpunkt davor: Bricht die Zeile hier um, stuende er allein am Ende. */}
-      <span className="text-ui-schiefer">© {new Date().getFullYear()} JS-Rentenplaner</span>
+      <span className="text-ui-schiefer">© {new Date().getFullYear()} Zuvo</span>
     </nav>
   );
 }

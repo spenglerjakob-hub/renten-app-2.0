@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Logo } from '../components/Logo';
+import { Logo, Wortmarke } from '../components/Logo';
 import { euro } from '../components/Feld';
 import { auftrittSichtbar, kontaktZeile, type Auftritt } from '../features/auftritt';
 import { Untertitel } from './Bausteine';
@@ -21,10 +21,9 @@ import { useAnsprache } from '../components/Ansprache';
 export const PAPIER = 'bg-white text-ui-tinte [&_strong]:font-medium';
 
 /**
- * Der Kopf. Ohne Auftritt wie bisher: Logo, Name und Leitsatz des
- * Rentenplaners. Mit Auftritt steht der Berater vorn; „erstellt mit dem
- * JS-Rentenplaner“ bleibt klein dabei — der Mandant soll sehen, womit
- * gerechnet wurde.
+ * Der Kopf. Ohne Auftritt: die Wortmarke und der Leitsatz. Mit Auftritt
+ * steht der Berater vorn; „erstellt mit Zuvo“ bleibt klein dabei — der
+ * Mandant soll sehen, womit gerechnet wurde.
  *
  * Der Balken nimmt die Akzentfarbe (`--akzent-linie`), sonst Tinte wie die
  * Trendlinie im Logo — 2 px wie die Linie unter jedem Seitentitel.
@@ -34,12 +33,9 @@ export function DeckblattKopf({ auftritt }: { auftritt?: Auftritt | null }) {
   const balken = 'border-b-2 border-[color:var(--akzent-linie,rgb(var(--ui-tinte)))] pb-5';
   if (!auftritt || !auftrittSichtbar(auftritt)) {
     return (
-      <div className={`flex items-center gap-5 ${balken}`}>
-        <Logo klasse="h-20 w-20" />
-        <div>
-          <div className="ui-titel text-2xl font-medium text-ui-tinte">JS-Rentenplaner</div>
-          <div className="text-sm text-ui-schiefer">{an.Dein('e')} Zukunft. Heute smart geplant.</div>
-        </div>
+      <div className={balken}>
+        <Wortmarke klasse="block h-12" />
+        <div className="mt-3 text-sm text-ui-schiefer">{an.Dein('e')} Zukunft. Heute smart geplant.</div>
       </div>
     );
   }
@@ -49,7 +45,7 @@ export function DeckblattKopf({ auftritt }: { auftritt?: Auftritt | null }) {
   const kontakt = kontaktZeile(a);
   /*
     Wie ein Briefkopf: Logo links, daneben Firma, Name und Kontakt — jede
-    Angabe in ihrer eigenen Zeile. „erstellt mit dem JS-Rentenplaner“ steht
+    Angabe in ihrer eigenen Zeile. „erstellt mit Zuvo“ steht
     klein unter dem Balken; neben dem Logo nahm es dem Text die Breite.
   */
   return (
@@ -73,7 +69,7 @@ export function DeckblattKopf({ auftritt }: { auftritt?: Auftritt | null }) {
         </div>
       </div>
       <div className="mt-1 flex items-center justify-end gap-1.5 text-[10px] text-ui-schiefer">
-        <Logo klasse="h-3.5 w-3.5" /> erstellt mit dem JS-Rentenplaner
+        <Logo klasse="h-3.5 w-3.5" /> erstellt mit Zuvo
       </div>
     </>
   );

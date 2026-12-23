@@ -61,7 +61,7 @@ import { Gutachten, useGutachtenSeiten } from './druck/Gutachten';
 import { ALLES, gewaehlt, type DruckAuswahl } from './druck/druckauswahl';
 import { DruckAuswahlFenster } from './features/DruckAuswahl';
 import { EhepartnerDialog } from './features/EhepartnerDialog';
-import { Logo } from './components/Logo';
+import { Wortmarke } from './components/Logo';
 import { KaufkraftSchalter } from './components/KaufkraftSchalter';
 import { Seitenleiste, type Abschnitt, type Werkzeug } from './components/Seitenleiste';
 import { Dialog } from './components/Dialog';
@@ -630,7 +630,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `rentenplaner-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `zuvo-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -1296,11 +1296,11 @@ export default function App() {
                   </span>
                 )}
               </button>
-              <Logo klasse="h-9 w-9" />
               <div className="min-w-0 text-left">
-                <h1 className="text-sm font-medium tracking-tight">JS-Rentenplaner</h1>
+                {/* Die Wortmarke ist die Ueberschrift der Seite; ihr Name fuer Vorlesegeraete steht im Bild (aria-label). */}
+                <h1><Wortmarke klasse="block h-[22px]" /></h1>
                 {/* Am Telefon nur der Name — der Spruch braeche dort in zwei Zeilen und machte den Kopf hoch. */}
-                <p className="hidden text-xs text-ui-schiefer sm:block">Ihre Zukunft. Smart geplant.</p>
+                <p className="mt-1 hidden text-xs text-ui-schiefer sm:block">Ihre Zukunft. Smart geplant.</p>
               </div>
             </div>
 

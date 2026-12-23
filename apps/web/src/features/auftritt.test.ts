@@ -108,7 +108,7 @@ describe('Fusszeile', () => {
     const css = fusszeileCss(muster);
     expect(css).toContain('@media print { @page {');
     expect(css).toContain('@bottom-left { content: "Muster Finanz GmbH · Max Mustermann · 0711 123456";');
-    expect(css).toContain('"erstellt mit dem JS-Rentenplaner · Seite " counter(page) " von " counter(pages)');
+    expect(css).toContain('"erstellt mit Zuvo · Seite " counter(page) " von " counter(pages)');
   });
 
   it('nur ein Logo: rechts die Seitenzahl, links nichts', () => {

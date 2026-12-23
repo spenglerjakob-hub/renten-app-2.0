@@ -4,8 +4,7 @@ import { Seite } from './Seite';
 import '../index.css';
 
 /*
-  OHNE KONTO, NUR MIT LINK UND CODE. Der Mitarbeiter hat kein Konto beim
-  JS-Rentenplaner — die Seite steht ohne Zugangsschranke. Was er sehen und
+  OHNE KONTO, NUR MIT LINK UND CODE. Der Mitarbeiter hat kein Konto bei Zuvo — die Seite steht ohne Zugangsschranke. Was er sehen und
   unterschreiben darf, entscheidet allein die Datenbank anhand von Token und
   Code (bav_link_oeffnen, bav_link_unterschreiben).
 */

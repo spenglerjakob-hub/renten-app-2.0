@@ -9,17 +9,17 @@
  * Neue Fassung: Datum hochsetzen. Dann fragt die Zugangsschranke jedes Konto
  * beim naechsten Besuch einmal erneut.
  */
-export const NUTZUNGSBEDINGUNGEN_FASSUNG = '2026-12-07';
+export const NUTZUNGSBEDINGUNGEN_FASSUNG = '2026-12-23';
 
 /**
- * Was dazu gehoert: die Bestaetigung, den JS-Rentenplaner BERUFLICH zu nutzen
+ * Was dazu gehoert: die Bestaetigung, Zuvo BERUFLICH zu nutzen
  * — als Unternehmer (§ 14 BGB) oder fuer ein Unternehmen, nicht als
  * Verbraucher. Das Angebot gilt nur fuer Unternehmer (Nutzungsbedingungen,
  * Abschnitt 1); der Haken steht bei der Registrierung und bei jeder erneuten
  * Zustimmung neben dem zu den Bedingungen, und beide werden zusammen
  * gespeichert. Dieser Satz steht an beiden Stellen woertlich gleich.
  */
-export const UNTERNEHMER_SATZ = 'Ich nutze den JS-Rentenplaner beruflich — als Unternehmer (§ 14 BGB) oder für ein '
+export const UNTERNEHMER_SATZ = 'Ich nutze Zuvo beruflich — als Unternehmer (§ 14 BGB) oder für ein '
   + 'Unternehmen, nicht als Verbraucher.';
 
 export function zustimmungDaten() {

@@ -75,13 +75,13 @@ function Status({ z }: { z: Zugang }) {
   if (z.quelle === 'vorab' && z.fruehstart && !z.freizugang) {
     titel = 'Early Adopter';
     text = z.aboPflichtAb
-      ? `Ab dem ${datum(z.aboPflichtAb)} gibt es den JS-Rentenplaner im Abo — Sie nutzen ihn danach noch `
+      ? `Ab dem ${datum(z.aboPflichtAb)} gibt es Zuvo im Abo — Sie nutzen es danach noch `
         + `${FRUEHSTART_MONATE} Monate kostenlos, bis zum ${datum(z.fruehstartBis)}.`
       : `Sobald das Abo startet, nutzen Sie alle Funktionen noch ${FRUEHSTART_MONATE} Monate kostenlos. `
         + 'Bis dahin bleibt alles wie bisher.';
   } else if (z.quelle === 'vorab') {
     titel = z.aboPflichtAb ? `Abo ab dem ${datum(z.aboPflichtAb)}` : 'Noch ohne Abo-Pflicht';
-    text = !z.aboPflichtAb ? 'Alle Konten nutzen den JS-Rentenplaner wie bisher.'
+    text = !z.aboPflichtAb ? 'Alle Konten nutzen Zuvo wie bisher.'
       : z.freizugang ? 'Ihr Konto bleibt kostenlos — Sie müssen nichts tun.'
       : z.testBis ? `Danach testen Sie bis zum ${datum(z.testBis)} kostenlos weiter.`
       : 'Bis dahin bleibt alles wie bisher.';
@@ -133,7 +133,7 @@ function IhreRueckmeldungen({ z }: { z: Zugang }) {
   return (
     <Abschnitt titel="Ihre Rückmeldungen">
       <p className="text-sm leading-relaxed text-ui-schiefer">
-        Als Early Adopter helfen Sie mit Ihren Rückmeldungen, den JS-Rentenplaner besser zu machen — wir bitten
+        Als Early Adopter helfen Sie mit Ihren Rückmeldungen, Zuvo besser zu machen — wir bitten
         etwa alle vier Wochen darum.{' '}
         {z.letzteRueckmeldung
           ? <>Ihre letzte kam am <span className="font-medium text-ui-tinte">{datum(z.letzteRueckmeldung)}</span>.</>

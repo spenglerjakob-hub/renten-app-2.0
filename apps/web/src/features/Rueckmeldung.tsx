@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { CheckCircle2, ImagePlus, Send, Star, X } from 'lucide-react';
 import { rueckmeldungSenden } from '../lib/fruehstart';
 import { falldatenLesen, falldatenVorhanden } from '../lib/falldaten';
+import { MARKE } from '../lib/marke';
 import { BILD_MELDUNG, bildFuerRueckmeldung } from '../lib/rueckmeldung-bild';
 import { useZugang } from '../store/zugang';
 import { FEHLER, KNOPF, KNOPF_KLEIN, KNOPF_ZWEIT } from '../components/stil';
@@ -25,7 +26,8 @@ import { FEHLER, KNOPF, KNOPF_KLEIN, KNOPF_ZWEIT } from '../components/stil';
 
 /** Wo man gerade ist, ohne Zusaetze: "Zuschussmodell (/zuschussmodell)". */
 function seiteJetzt(): string {
-  const titel = document.title.replace(/^\[Test\] /, '').replace(/ \| JS-Rentenplaner$/, '');
+  const mitName = document.title.replace(/^\[Test\] /, '');
+  const titel = mitName.endsWith(` | ${MARKE}`) ? mitName.slice(0, -` | ${MARKE}`.length) : mitName;
   return `${titel} (${window.location.pathname})`.slice(0, 200);
 }
 
@@ -100,7 +102,7 @@ export function Rueckmeldung() {
   return (
     <form onSubmit={(e) => void senden(e)} onPaste={einfuegen} className="space-y-4">
       <fieldset>
-        <legend className="text-sm font-medium text-ui-tinte">Wie gefällt Ihnen der JS-Rentenplaner?</legend>
+        <legend className="text-sm font-medium text-ui-tinte">Wie gefällt Ihnen Zuvo?</legend>
         <div role="radiogroup" aria-label="Bewertung" className="mt-1.5 flex gap-1">
           {[1, 2, 3, 4, 5].map((n) => (
             <button

@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#f8f8f6">
 <title>Termin vereinbaren</title>
 <style>
-/* Terminbuchung — Formensprache des JS-Rentenplaners: warmer heller Grund,
+/* Terminbuchung — Formensprache von Zuvo: warmer heller Grund,
    weisse Karten mit feiner Linie, leichte grosse Ueberschriften, blaue
    Hauptaktion als Pille. Die Akzentfarbe kommt aus dem Auftritt des Beraters. */
 :root {
@@ -483,7 +483,7 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
       return teile.join('\r\n');
     };
     const zeilen = [
-      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//JS-Rentenplaner//Terminbuchung//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Zuvo//Terminbuchung//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
       'BEGIN:VEVENT', `UID:${uid}@termin.js-rentenplaner.de`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(beginn)}`, `DTEND:${z(ende)}`,
       `SUMMARY:${sicher(titel)}`, ort ? `LOCATION:${sicher(ort)}` : null, text ? `DESCRIPTION:${sicher(text)}` : null,
       'END:VEVENT', 'END:VCALENDAR',
@@ -534,7 +534,7 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
     const links = [];
     if (seite && seite.impressum_url) links.push(['Impressum', seite.impressum_url]);
     if (seite && seite.datenschutz_url) links.push(['Datenschutz', seite.datenschutz_url]);
-    links.push(['Terminbuchung über JS-Rentenplaner', APP_URL + '/datenschutz#terminbuchung']);
+    links.push(['Terminbuchung über Zuvo', APP_URL + '/datenschutz#terminbuchung']);
     fuss(links);
   }
 
@@ -924,8 +924,8 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
   async function bereichBerater() {
     document.title = 'Terminbuchung einrichten';
     document.body.classList.add('breit');
-    kopf('JS-Rentenplaner', 'Terminbuchung');
-    fuss([['Impressum', APP_URL + '/impressum'], ['Datenschutz', APP_URL + '/datenschutz'], ['Zum Rentenplaner', APP_URL]]);
+    kopf('Zuvo', 'Terminbuchung');
+    fuss([['Impressum', APP_URL + '/impressum'], ['Datenschutz', APP_URL + '/datenschutz'], ['Zu Zuvo', APP_URL]]);
     zeigeLaden();
 
     let lib;
@@ -950,14 +950,14 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
     /* --- Anmeldung --------------------------------------------------- */
     function anmeldung() {
       B.ungespeichert = false;
-      kopf('JS-Rentenplaner', 'Terminbuchung');
+      kopf('Zuvo', 'Terminbuchung');
       const fMail = h('input', { class: 'eingabe', id: 'a-mail', type: 'email', name: 'email', inputmode: 'email', autocomplete: 'email', spellcheck: 'false', required: true, placeholder: 'ihre@adresse.de' });
       const fPass = h('input', { class: 'eingabe', id: 'a-pass', type: 'password', name: 'password', autocomplete: 'current-password', required: true });
       const $fehler = h('div', { role: 'alert' });
       const $kn = h('button', { class: 'kn haupt voll', type: 'submit' }, bild('rein'), 'Anmelden');
       zeige(
         h('h1', null, 'Terminbuchung ', h('span', { class: 'mark' }, 'einrichten')),
-        h('p', { class: 'unter' }, 'Mit dem Konto des JS-Rentenplaners anmelden – dann Bürozeiten, Termindauer und Terminarten festlegen und den eigenen Buchungslink an Kunden geben.'),
+        h('p', { class: 'unter' }, 'Mit dem Zuvo-Konto anmelden – dann Bürozeiten, Termindauer und Terminarten festlegen und den eigenen Buchungslink an Kunden geben.'),
         h('form', { class: 'karte', style: 'max-width:440px', onsubmit: async (ev) => {
           ev.preventDefault();
           $fehler.textContent = '';
@@ -976,7 +976,7 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
           $fehler, $kn,
           h('p', { class: 'klein', style: 'margin:16px 0 0;padding-top:14px;border-top:1px solid var(--linie)' },
             h('a', { href: APP_URL + '/preise', style: 'font-weight:600' }, 'Noch kein Konto? 30 Tage kostenlos testen'), h('br'),
-            h('a', { href: APP_URL, class: 'leise' }, 'Passwort vergessen? Im Rentenplaner zurücksetzen'))),
+            h('a', { href: APP_URL, class: 'leise' }, 'Passwort vergessen? In Zuvo zurücksetzen'))),
       );
     }
 
@@ -995,7 +995,7 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
     }
     async function starten() {
       zeigeLaden();
-      kopf('JS-Rentenplaner', 'Terminbuchung',
+      kopf('Zuvo', 'Terminbuchung',
         h('button', { class: 'kn still schmal', type: 'button', onclick: async () => {
           if (B.ungespeichert && !confirm('Es gibt ungespeicherte Änderungen. Trotzdem abmelden?')) return;
           B.ungespeichert = false;

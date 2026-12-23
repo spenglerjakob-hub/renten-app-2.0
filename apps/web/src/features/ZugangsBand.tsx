@@ -174,7 +174,7 @@ function baenderFuer(z: Zugang): BandInhalt[] {
     liste.push({
       schluessel: `rentenplaner.band.rueckmeldung.${z.letzteRueckmeldung ?? z.fruehstartSeit}`, ton: 'info',
       knopf: { text: 'Feedback geben', ziel: 'feedback' },
-      text: <><strong>{z.letzteRueckmeldung ? 'Wie läuft es mit dem JS-Rentenplaner?' : 'Wie gefällt Ihnen der JS-Rentenplaner bisher?'}</strong>{' '}
+      text: <><strong>{z.letzteRueckmeldung ? 'Wie läuft es mit Zuvo?' : 'Wie gefällt Ihnen Zuvo bisher?'}</strong>{' '}
         Als Early Adopter helfen Sie uns mit Ihrer Rückmeldung — ein paar Sätze genügen.</>,
     });
   }
@@ -189,20 +189,20 @@ function ankuendigungFuer(z: Zugang): BandInhalt | null {
   if (z.freizugang) {
     return {
       schluessel, ton: 'gut', dauerhaft: true,
-      text: <>Ab dem {ab} gibt es den JS-Rentenplaner im Abo. <strong>Ihr Konto bleibt kostenlos</strong> — Sie müssen nichts tun.</>,
+      text: <>Ab dem {ab} gibt es Zuvo im Abo. <strong>Ihr Konto bleibt kostenlos</strong> — Sie müssen nichts tun.</>,
     };
   }
   if (z.fruehstart) {
     return {
       schluessel, ton: 'gut', dauerhaft: true,
-      text: <>Ab dem {ab} gibt es den JS-Rentenplaner im Abo. <strong>Als Early Adopter nutzen Sie ihn danach noch
+      text: <>Ab dem {ab} gibt es Zuvo im Abo. <strong>Als Early Adopter nutzen Sie es danach noch
         {' '}{FRUEHSTART_MONATE} Monate kostenlos</strong>{z.fruehstartBis ? <> — bis zum {datum(z.fruehstartBis)}</> : null}.</>,
     };
   }
   if (z.abo) return null;
   return {
     schluessel, ton: 'info', knopf: zumAbo('Pakete ansehen'),
-    text: <>Ab dem <strong>{ab}</strong> braucht der JS-Rentenplaner ein Abo{z.testBis ? <> — bis zum {datum(z.testBis)} testen Sie kostenlos weiter</> : null}.</>,
+    text: <>Ab dem <strong>{ab}</strong> ist für Zuvo ein Abo nötig{z.testBis ? <> — bis zum {datum(z.testBis)} testen Sie kostenlos weiter</> : null}.</>,
   };
 }
 

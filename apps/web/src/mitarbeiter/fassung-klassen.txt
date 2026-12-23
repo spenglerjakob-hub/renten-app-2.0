@@ -355,3 +355,4 @@ tracking-[0.06em]
 tracking-[0.1em]
 text-[color:var(--ui-hervor-schrift)]
 text-[color:var(--ui-marke-schrift)]
+h-6

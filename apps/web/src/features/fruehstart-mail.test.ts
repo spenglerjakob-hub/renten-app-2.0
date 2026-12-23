@@ -19,7 +19,7 @@ describe('Vorbereitete E-Mails zur Early-Adopter-Anfrage', () => {
   it('Zusage: an den Interessenten, mit Anrede, Link und den Bedingungen', () => {
     const m = lesen(zusageMail({ name: '  Max   Muster ', email: 'max.muster@example.de' }, TOKEN));
     expect(m.an).toBe('max.muster@example.de');
-    expect(m.betreff).toBe('Ihr Zugang als Early Adopter beim JS-Rentenplaner');
+    expect(m.betreff).toBe('Ihr Zugang als Early Adopter bei Zuvo');
     expect(m.text.startsWith('Guten Tag Max Muster,')).toBe(true);
     expect(m.text).toContain(anfrageLink(TOKEN));
     expect(m.text).toContain(`${FRUEHSTART_MONATE} Monate kostenlos`);

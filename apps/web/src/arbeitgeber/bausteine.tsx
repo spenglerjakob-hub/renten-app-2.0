@@ -4,7 +4,7 @@ import type {
   BetriebAngaben, BetriebErgebnis, BetriebGruppe, GehaltsVergleich,
 } from '@renten/engine';
 import { SeitenKopf } from '../components/SeitenKopf';
-import { Logo } from '../components/Logo';
+import { Wortmarke } from '../components/Logo';
 import { AuswahlFeld, ProzentFeld, ZahlFeld, euro, euroGenau, prozent } from '../components/Feld';
 import { AKZENT, Hervor, KNOPF_KLEIN, LINK } from '../components/stil';
 import { akzentVariablen, auftrittSichtbar, fusszeileCss, kontaktZeile } from '../features/auftritt';
@@ -384,7 +384,7 @@ export interface KopfKunde {
  * Der Arbeitgeber sieht sein eigenes Haus auf der Seite.
  *
  * Im AUSDRUCK ein Briefkopf: links der Absender — der Auftritt des Beraters
- * (Logo, Firma, Name, Kontakt), ohne Auftritt wie bisher der Rentenplaner —,
+ * (Logo, Firma, Name, Kontakt), ohne Auftritt die Wortmarke —,
  * rechts der Empfaenger: „Erstellt am … für“, Name und Logo des Firmenkunden.
  * Flach gehalten: Seite 1 des Ausdrucks ist knapp bemessen, der Kopf darf
  * kaum hoeher sein als die Zeile, die er ersetzt. Mit Auftritt traegt jede
@@ -421,9 +421,9 @@ export function Kopf({ kunde = null }: { kunde?: KopfKunde | null }) {
         <div className="flex min-w-0 items-center gap-3">
           {a?.logo
             ? <img src={a.logo} alt={absender || 'Logo'} className={logoKlasse} />
-            : !a && <Logo klasse="h-6 w-6" />}
+            : !a && <Wortmarke klasse="block h-5" />}
           <div className="min-w-0">
-            <div className="break-words text-sm font-medium leading-tight">{a ? absender : 'JS-Rentenplaner'}</div>
+            {a && <div className="break-words text-sm font-medium leading-tight">{absender}</div>}
             {darunter && <div className="break-words text-[9px] leading-snug text-ui-schiefer">{darunter}</div>}
           </div>
         </div>

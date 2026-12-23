@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Logo } from './Logo';
+import { Wortmarke } from './Logo';
 import { useAnsprache } from './Ansprache';
 
 /**
@@ -9,6 +9,9 @@ import { useAnsprache } from './Ansprache';
  * EINE Fassung fuer alle: Vorher trugen manche Seiten den Spruch unter dem
  * Namen, andere nicht, und der Name war mal Link, mal nicht. Die Breite
  * folgt dem Inhalt der Seite, damit Logo und Ueberschrift buendig stehen.
+ *
+ * Der Name IST das Logo: die Wortmarke, deren Z die drei Schichten bilden
+ * (components/Logo.tsx) — kein Bild neben einem gesetzten Namen mehr.
  *
  * Hell, ohne eigene Flaeche: Der Stil kennt keine dunklen Leisten — der Kopf
  * steht auf der Flaeche der Seite, wie im Druck.
@@ -32,14 +35,13 @@ export function SeitenKopf({ breite = 'max-w-6xl', verlinkt = false, rechts, kla
   innen?: string;
 }) {
   const an = useAnsprache();
-  const name = <span className="text-sm font-medium tracking-tight">JS-Rentenplaner</span>;
+  const name = <Wortmarke klasse="block h-[22px] print:h-4" />;
   return (
     <header className={`text-ui-tinte ${klasse}`}>
       <div className={`mx-auto flex ${breite} items-center gap-3 px-4 py-4 sm:px-6 ${innen}`}>
-        <Logo klasse="h-9 w-9 print:h-6 print:w-6" />
         <div className="min-w-0 flex-1">
-          {verlinkt ? <a href="/" className="underline-offset-4 hover:underline">{name}</a> : name}
-          <p className="text-xs text-ui-schiefer print:hidden">{an.Dein('e')} Zukunft. Smart geplant.</p>
+          {verlinkt ? <a href="/" className="inline-block rounded-sm">{name}</a> : name}
+          <p className="mt-1 text-xs text-ui-schiefer print:hidden">{an.Dein('e')} Zukunft. Smart geplant.</p>
         </div>
         {rechts}
       </div>

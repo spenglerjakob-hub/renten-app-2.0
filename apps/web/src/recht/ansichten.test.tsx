@@ -30,13 +30,13 @@ const ALLE: RechtsSeite[] = ['impressum', 'datenschutz', 'nutzungsbedingungen'];
 /** Ein Platzhalter oder Pruefhinweis: eine eckige Klammer mit Text darin. */
 const KLAMMER = /\[[A-Za-zÄÖÜäöü]/;
 const NB_OHNE_ABO = [
-  '1. Geltungsbereich', '2. Leistungen', '3. Konto', '4. Daten Ihrer Kunden', '5. Rechte am JS-Rentenplaner',
+  '1. Geltungsbereich', '2. Leistungen', '3. Konto', '4. Daten Ihrer Kunden', '5. Rechte an Zuvo',
   '6. Nicht erlaubt', '7. Verfügbarkeit und Änderungen', '8. Haftung', '9. Sperrung und Kündigung',
   '10. Änderungen dieser Bedingungen', '11. Schlussbestimmungen', 'Anlage: Vereinbarung zur Auftragsverarbeitung',
 ];
 const NB_MIT_ABO = [
   '1. Geltungsbereich', '2. Leistungen', '3. Konto', '4. Abo, Preise und Zahlung', '5. Daten Ihrer Kunden',
-  '6. Rechte am JS-Rentenplaner', '7. Nicht erlaubt', '8. Verfügbarkeit und Änderungen', '9. Haftung',
+  '6. Rechte an Zuvo', '7. Nicht erlaubt', '8. Verfügbarkeit und Änderungen', '9. Haftung',
   '10. Sperrung und Kündigung', '11. Änderungen dieser Bedingungen', '12. Schlussbestimmungen',
   'Anlage: Vereinbarung zur Auftragsverarbeitung',
 ];
@@ -50,7 +50,7 @@ describe('Rechtstexte auf der Live-Seite', () => {
     }
   });
 
-  it('nennen im Impressum, wer den JS-Rentenplaner betreibt — vollständig', async () => {
+  it('nennen im Impressum, wer Zuvo betreibt — vollständig', async () => {
     const { text, titel } = await seite('live', 'impressum');
     for (const angabe of [BETREIBER.name, BETREIBER.strasse, BETREIBER.ort, BETREIBER.email, BETREIBER.telefon]) {
       expect(angabe.trim()).not.toBe('');
@@ -125,9 +125,25 @@ describe('Rechtstexte auf der Testseite', () => {
     expect(text).toContain('insgesamt (Abschnitt 1)');
   });
 
-  it('merken an der Terminbuchung an, was in den Nutzungsbedingungen noch fehlt', async () => {
-    const { text } = await seite('test', 'datenschutz');
-    expect(text).toContain('Die Anlage zur Auftragsverarbeitung in den Nutzungsbedingungen nennt die Terminbuchung nicht ausdrücklich');
+  it('die Anlage zur Auftragsverarbeitung nennt die Terminbuchung — der Prüfhinweis dazu ist erledigt', async () => {
+    const datenschutz = (await seite('test', 'datenschutz')).text;
+    expect(datenschutz).not.toContain('nennt die Terminbuchung nicht ausdrücklich');
+    for (const umgebung of ['test', 'live'] as const) {
+      const { text } = await seite(umgebung, 'nutzungsbedingungen');
+      expect(text).toContain('über Ihre Links (Vorsorge-Check, Unterschrift, Terminbuchung)');
+      expect(text).toContain('und über Ihre Buchungsseite Termine vereinbaren können');
+      expect(text).toContain('in der Terminbuchung Name, Telefonnummer oder E-Mail-Adresse, die Nachricht des Kunden');
+      expect(text).toContain('auch, wer über Ihre Buchungsseite einen Termin bucht');
+    }
+  });
+
+  it('die Nutzungsbedingungen nennen den neuen Namen, die neue Adresse und einmal, wie es vorher hieß', async () => {
+    for (const umgebung of ['test', 'live'] as const) {
+      const { text } = await seite(umgebung, 'nutzungsbedingungen');
+      expect(text).toContain('gelten für die Nutzung von Zuvo unter zuvo-vorsorge.de');
+      expect(text).toContain('Bis Dezember 2026 hieß das Angebot JS-Rentenplaner und lag unter js-rentenplaner.de');
+      expect(text.split('JS-Rentenplaner')).toHaveLength(2);
+    }
   });
 
   it('sagen im Impressum, was der Betreiber noch eintragen muss', async () => {

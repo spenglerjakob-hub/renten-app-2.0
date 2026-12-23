@@ -425,7 +425,7 @@ function EarlyAdopter() {
 function TeilnehmerZeile({ t, jetzt }: { t: FruehstartTeilnehmer; jetzt: number }) {
   const laeuft = t.bis === null || Date.parse(t.bis) > jetzt;
   const ueberfaellig = laeuft && jetzt - Date.parse(t.letzteRueckmeldung ?? t.seit) > UEBERFAELLIG_NACH;
-  const betreff = encodeURIComponent('Ihre Rückmeldung zum JS-Rentenplaner');
+  const betreff = encodeURIComponent('Ihre Rückmeldung zu Zuvo');
   return (
     <li className="py-2.5">
       {/* Was etwas verlangt, traegt die Marke; was nur ein Stand ist, den Vermerk. */}
@@ -510,7 +510,7 @@ function Rueckmeldungen() {
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ui-schiefer">
               {r.seite && <span className="min-w-0 break-words">Seite: {r.seite}</span>}
               {r.kontaktOk && (
-                <a href={`mailto:${r.email}?subject=${encodeURIComponent('Ihre Rückmeldung zum JS-Rentenplaner')}`}
+                <a href={`mailto:${r.email}?subject=${encodeURIComponent('Ihre Rückmeldung zu Zuvo')}`}
                   className={LINK_KLEIN}>
                   <Mail className="h-3.5 w-3.5" aria-hidden /> Antworten
                 </a>

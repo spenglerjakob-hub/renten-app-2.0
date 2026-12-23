@@ -31,10 +31,10 @@ export function mailto(an: string, betreff: string, zeilen: string[]): string {
 const anrede = (name: string) => `Guten Tag ${name.trim().replace(/\s+/g, ' ')},`;
 
 export function zusageMail(e: Empfaenger, token: string): string {
-  return mailto(e.email, 'Ihr Zugang als Early Adopter beim JS-Rentenplaner', [
+  return mailto(e.email, 'Ihr Zugang als Early Adopter bei Zuvo', [
     anrede(e.name),
     '',
-    'vielen Dank für Ihr Interesse am JS-Rentenplaner! Gern nehmen wir Sie als Early Adopter auf.',
+    'vielen Dank für Ihr Interesse an Zuvo! Gern nehmen wir Sie als Early Adopter auf.',
     '',
     'Über diesen persönlichen Link legen Sie Ihr Konto an — oder melden sich an, wenn Sie schon eines haben:',
     anfrageLink(token),
@@ -49,13 +49,13 @@ export function zusageMail(e: Empfaenger, token: string): string {
 }
 
 export function absageMail(e: Empfaenger): string {
-  return mailto(e.email, 'Ihre Anfrage als Early Adopter beim JS-Rentenplaner', [
+  return mailto(e.email, 'Ihre Anfrage als Early Adopter bei Zuvo', [
     anrede(e.name),
     '',
-    'vielen Dank für Ihr Interesse am JS-Rentenplaner und Ihre Anfrage als Early Adopter. Leider können wir Sie '
+    'vielen Dank für Ihr Interesse an Zuvo und Ihre Anfrage als Early Adopter. Leider können wir Sie '
       + 'diesmal nicht aufnehmen.',
     '',
-    `Zum Start des Abos können Sie den JS-Rentenplaner ${TESTTAGE} Tage kostenlos und ohne Zahlungsdaten testen — `
+    `Zum Start des Abos können Sie Zuvo ${TESTTAGE} Tage kostenlos und ohne Zahlungsdaten testen — `
       + 'wir würden uns freuen.',
     '',
     'Viele Grüße',

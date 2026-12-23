@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { LIVE_ADRESSE, LIVE_DOMAIN } from './src/lib/adressen';
+import { MARKE } from './src/lib/marke';
 
 const hier = fileURLToPath(new URL('.', import.meta.url));
 
@@ -36,7 +37,7 @@ function testkennzeichen(): Plugin {
   };
 }
 
-const URHEBERHINWEIS = `/*! JS-Rentenplaner — (c) ${new Date().getFullYear()} Betreiber laut ${LIVE_ADRESSE}/impressum.
+const URHEBERHINWEIS = `/*! ${MARKE} — (c) ${new Date().getFullYear()} Betreiber laut ${LIVE_ADRESSE}/impressum.
  * Alle Rechte vorbehalten. Urheberrechtlich geschuetzt (§§ 69a ff. UrhG). Kopieren, Bearbeiten,
  * Zurueckentwickeln und Weiterverwenden des Programmcodes und der Rechenlogik nur nach den
  * Nutzungsbedingungen: ${LIVE_ADRESSE}/nutzungsbedingungen */`;

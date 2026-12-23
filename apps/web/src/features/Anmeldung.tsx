@@ -5,6 +5,7 @@ import { SeitenKopf } from '../components/SeitenKopf';
 import { RechtsLinks } from '../components/RechtsLinks';
 import { EINLEITUNG, FELD, FELD_LABEL, Hinweis, KNOPF, LINK, Titel } from '../components/stil';
 import { useAuth, type MailLink } from '../store/auth';
+import { FRUEHERER_NAME, MARKE } from '../lib/marke';
 import { UNTERNEHMER_SATZ } from '../lib/nutzungsbedingungen';
 import { offenerMusterfall } from '../lib/musterfall';
 import { offenerAuftrittLokal } from '../lib/auftritt-lokal';
@@ -112,11 +113,21 @@ export function Anmeldung({ einladung = false, fruehstart = false, agentur = fal
         {passwortNeu
           ? 'Wählen Sie ein neues Passwort für Ihr Konto.'
           : maske === 'anmelden'
-            ? 'Der Rentenplaner steht angemeldeten Nutzern offen.'
+            ? `${MARKE} steht angemeldeten Nutzern offen.`
             : maske === 'registrieren'
               ? 'Mit E-Mail-Adresse und Passwort — mehr brauchen wir nicht.'
               : 'Wir schicken Ihnen einen Link, mit dem Sie ein neues Passwort vergeben können.'}
       </p>
+      {/*
+        Wer ueber die alte Adresse oder ein Lesezeichen kommt, sieht einen neuen Namen und ein neues
+        Logo — ohne diesen Satz saehe das nach einer fremden Seite aus. Kann weg, wenn sich der Name
+        gesetzt hat.
+      */}
+      {maske === 'anmelden' && !passwortNeu && (
+        <p className="mt-2 text-xs leading-relaxed text-ui-schiefer" data-umbenannt="">
+          Der {FRUEHERER_NAME} heißt jetzt {MARKE}. Ihr Konto, Ihr Passwort und Ihre gespeicherten Fälle bleiben, wie sie sind.
+        </p>
+      )}
 
       {maske === 'registrieren' && !eingeladen && !passwortNeu && (
         <Hinweis symbol={Tag} klasse="mt-5">

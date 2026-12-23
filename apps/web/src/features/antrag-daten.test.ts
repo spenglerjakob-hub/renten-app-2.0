@@ -45,7 +45,7 @@ describe('die E-Mail an den Berater', () => {
     expect(t).toContain('Bankverbindung\nKontoinhaber: Max <script>\nIBAN: DE89 3704 0044 0532 0130 00');
     // Der Wortlaut des Bezugsrechts steht im Antragsbogen, nicht in der E-Mail — sie bleibt kurz.
     expect(t).not.toContain('i.S.v. § 10');
-    expect(t.endsWith('Erstellt mit dem JS-Rentenplaner.')).toBe(true);
+    expect(t.endsWith('Erstellt mit Zuvo.')).toBe(true);
   });
 
   it('ohne Haken bleibt die Bankverbindung draussen — die IBAN steht dann nirgends im Text', () => {

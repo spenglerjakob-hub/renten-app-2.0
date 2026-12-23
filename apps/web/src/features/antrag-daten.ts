@@ -100,7 +100,7 @@ export function antragText(d: AntragTextDaten): string {
       zeilen.push('noch offen');
     }
   }
-  zeilen.push('', 'Erstellt mit dem JS-Rentenplaner.');
+  zeilen.push('', 'Erstellt mit Zuvo.');
   return zeilen.join('\n');
 }
 
@@ -203,7 +203,7 @@ tbody th { width: 30%; }
 <h2>Bezugsrecht im Todesfall</h2>
 ${bezug || '<p class="leer">keine Lösung</p>'}
 ${bankHtml}
-<p class="fuss">Erstellt mit dem JS-Rentenplaner. Diese Angaben sind dort nicht gespeichert.</p>
+<p class="fuss">Erstellt mit Zuvo. Diese Angaben sind dort nicht gespeichert.</p>
 </body></html>`;
 }
 

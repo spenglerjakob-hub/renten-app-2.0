@@ -155,7 +155,7 @@ export function fusszeileCss(a: Auftritt | null | undefined): string {
   return [
     '@media print { @page {',
     links ? `  @bottom-left { content: ${cssZeichenkette(links)}; ${stil} text-align: left; }` : '',
-    `  @bottom-right { content: "erstellt mit dem JS-Rentenplaner · Seite " counter(page) " von " counter(pages); ${stil} text-align: right; white-space: nowrap; }`,
+    `  @bottom-right { content: "erstellt mit Zuvo · Seite " counter(page) " von " counter(pages); ${stil} text-align: right; white-space: nowrap; }`,
     '} }',
   ].filter(Boolean).join('\n');
 }

@@ -4,6 +4,8 @@ import { SeitenKopf } from '../components/SeitenKopf';
 import { RechtsLinks } from '../components/RechtsLinks';
 import { Hinweis } from '../components/stil';
 import { ABRECHNUNG_GESTARTET } from '../lib/abrechnung';
+import { FRUEHERE_ADRESSEN, LIVE_DOMAIN } from '../lib/adressen';
+import { FRUEHERER_NAME } from '../lib/marke';
 import { BETREIBER } from './betreiber';
 
 /**
@@ -11,7 +13,7 @@ import { BETREIBER } from './betreiber';
  *
  * Die Texte bilden ab, was die Anwendung TATSAECHLICH tut — welche Daten
  * wohin gehen, wer sie sieht, wie lange sie bleiben. ANWALTLICH GEPRUEFT
- * SIND SIE NICHT. Wer den JS-Rentenplaner betreibt, steht in `betreiber.ts`.
+ * SIND SIE NICHT. Wer Zuvo betreibt, steht in `betreiber.ts`.
  *
  * ZWEI ANSICHTEN, EIN TEXT:
  *  - LIVE: der Text, wie ihn Nutzer lesen — ohne Pruefhinweise und, solange
@@ -32,8 +34,11 @@ import { BETREIBER } from './betreiber';
  * Nutzungsbedingungen, auch NUTZUNGSBEDINGUNGEN_FASSUNG in
  * lib/nutzungsbedingungen.ts hochsetzen, damit jedes Konto neu zustimmt.
  */
+/** Die fruehere Adresse, wie man sie liest — ohne https:// (lib/adressen.ts). */
+const FRUEHERE_DOMAIN = FRUEHERE_ADRESSEN[0]!.replace('https://', '');
+
 /** Stand der Datenschutzerklaerung — mit jeder inhaltlichen Aenderung hochsetzen. */
-const STAND = '22. Dezember 2026';
+const STAND = '23. Dezember 2026';
 
 const WIE_LIVE = import.meta.env.VITE_UMGEBUNG === 'live'
   || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('ansicht') === 'live');
@@ -164,7 +169,7 @@ function Impressum() {
 
       <H2>Verbraucherstreitbeilegung</H2>
       <P>
-        Der JS-Rentenplaner ist ein Angebot für Unternehmer. Wir sind nicht bereit und nicht verpflichtet, an
+        Zuvo ist ein Angebot für Unternehmer. Wir sind nicht bereit und nicht verpflichtet, an
         Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.
         <Pruefen>Formulierung prüfen lassen; für die Tätigkeit als Versicherungsvermittler gelten eigene
         Schlichtungsstellen — mit den Vermittlerangaben ergänzen.</Pruefen>
@@ -205,7 +210,7 @@ function Datenschutz() {
 
       <H2>2. Überblick</H2>
       <P>
-        Der JS-Rentenplaner rechnet Altersvorsorge durch — Renten, Steuern, Sozialabgaben und Verträge. Die
+        Zuvo rechnet Altersvorsorge durch — Renten, Steuern, Sozialabgaben und Verträge. Die
         Berechnung läuft vollständig in Ihrem Browser. Auf unseren Server gelangen Daten nur, wenn Sie ein
         Konto nutzen, ein Szenario oder eine Mitarbeiterberatung in Ihrem Konto speichern, einen Vorsorge-Check
         an Ihren Berater senden, über die Buchungsseite eines Beraters einen Termin buchen, uns eine Rückmeldung
@@ -383,7 +388,7 @@ function Datenschutz() {
         Für die Daten der Mitarbeiter ist der <strong>Berater</strong> verantwortlich, wir verarbeiten sie in seinem
         Auftrag (Art. 28 DSGVO) — wie bei den Szenarien (Abschnitt 6), auch für die Kirchensteuerpflicht und die
         Antworten zur Gesundheit im AXA-Antrag als Angaben besonderer Kategorie. Arbeitgeber und Mitarbeiter haben kein
-        Konto beim JS-Rentenplaner; sie erhalten nur, was der Berater ihnen zeigt, druckt oder als Datei gibt — der
+        Konto bei Zuvo; sie erhalten nur, was der Berater ihnen zeigt, druckt oder als Datei gibt — der
         Mitarbeiter auch die Unterlagen, die der Berater ihm per Link zum Unterschreiben freigibt. Die Übersicht für den Arbeitgeber enthält Namen,
         Entscheidung, Beträge und Beginn, aber keine Gehälter und keine weiteren persönlichen Angaben.
       </P>
@@ -463,7 +468,7 @@ function Datenschutz() {
         Über „Feedback geben“ können Sie uns eine Rückmeldung schicken: eine Bewertung mit Sternen, einen Text
         oder beides. Gespeichert werden Bewertung, Text, die Seite, auf der Sie gerade waren, der Zeitpunkt und
         Ihr Konto. Wir erhalten die Rückmeldung zusätzlich per E-Mail; haben Sie Rückfragen erlaubt, steht Ihre
-        E-Mail-Adresse als Antwortadresse darin. Wir nutzen Rückmeldungen nur, um den JS-Rentenplaner zu
+        E-Mail-Adresse als Antwortadresse darin. Wir nutzen Rückmeldungen nur, um Zuvo zu
         verbessern. Rechtsgrundlage ist unser berechtigtes Interesse an der Weiterentwicklung (Art. 6 Abs. 1
         lit. f DSGVO); für Early Adopter gehören Rückmeldungen zur Vereinbarung über die kostenlosen Monate
         (Art. 6 Abs. 1 lit. b DSGVO). Gelöscht werden sie mit Ihrem Konto. Bitte schreiben Sie keine Namen
@@ -532,9 +537,7 @@ function Datenschutz() {
         Tag und Uhrzeit sowie den Zeitpunkt der Buchung. Abrufen kann diese Angaben nur der Berater, dem die
         Buchungsseite gehört. Er ist für sie verantwortlich; wir verarbeiten sie in seinem Auftrag (Art. 28
         DSGVO). Rechtsgrundlage ist die Vereinbarung des Termins auf Ihre Anfrage (Art. 6 Abs. 1 lit. b
-        DSGVO).<Pruefen>Rechtsgrundlage prüfen lassen. Die Anlage zur Auftragsverarbeitung in den
-        Nutzungsbedingungen nennt die Terminbuchung nicht ausdrücklich — mit der nächsten Fassung
-        ergänzen.</Pruefen> Von uns erhalten Sie keine E-Mail: Bestätigung, Kalenderdatei und der Link zum
+        DSGVO).<Pruefen>Rechtsgrundlage prüfen lassen.</Pruefen> Von uns erhalten Sie keine E-Mail: Bestätigung, Kalenderdatei und der Link zum
         Absagen stehen nach der Buchung auf der Seite; die Kalenderdatei entsteht in Ihrem Browser.
       </P>
       <P>
@@ -682,7 +685,7 @@ const NB_ABSCHNITTE = [
   ['konto', 'Konto'],
   ['abo', 'Abo, Preise und Zahlung'],
   ['kundendaten', 'Daten Ihrer Kunden'],
-  ['rechte', 'Rechte am JS-Rentenplaner'],
+  ['rechte', 'Rechte an Zuvo'],
   ['verboten', 'Nicht erlaubt'],
   ['verfuegbarkeit', 'Verfügbarkeit und Änderungen'],
   ['haftung', 'Haftung'],
@@ -700,28 +703,30 @@ function Nutzungsbedingungen() {
   return (
     <>
       <H1>Nutzungsbedingungen</H1>
-      <p className="mt-1 text-xs text-ui-schiefer">Fassung vom 7. Dezember 2026</p>
+      <p className="mt-1 text-xs text-ui-schiefer">Fassung vom 23. Dezember 2026</p>
 
       <NbTitel a="geltung" />
       <P>
-        Diese Bedingungen gelten für die Nutzung des JS-Rentenplaners unter js-rentenplaner.de — des Rechners,
-        der Arbeitgeber-Seiten, der Mitarbeiterberatung, des Vorsorge-Checks und aller weiteren Inhalte.
+        Diese Bedingungen gelten für die Nutzung von Zuvo unter {LIVE_DOMAIN} — des Rechners, der
+        Arbeitgeber-Seiten, der Mitarbeiterberatung, des Vorsorge-Checks, der Terminbuchung und aller weiteren
+        Inhalte. Bis Dezember 2026 hieß das Angebot {FRUEHERER_NAME} und lag unter {FRUEHERE_DOMAIN}; geändert
+        haben sich Name und Adresse, nicht der Anbieter.
         Anbieter ist {BETREIBER.name}, {BETREIBER.strasse}, {BETREIBER.ort} (im Folgenden „Anbieter“), siehe{' '}
         <a href="/impressum" className="text-ui-tinte underline underline-offset-2">Impressum</a>. Mit der Registrierung bzw. der
         Zustimmung im Konto akzeptieren Sie diese Bedingungen.
       </P>
       <P>
-        <strong>Nur für Unternehmer.</strong> Der JS-Rentenplaner richtet sich ausschließlich an Unternehmer im
+        <strong>Nur für Unternehmer.</strong> Zuvo richtet sich ausschließlich an Unternehmer im
         Sinne des § 14 BGB — etwa Versicherungsmakler und -vertreter, Finanzanlagenvermittler und
         Honorarberater — und an Personen, die für ein solches Unternehmen tätig sind. Verbraucher (§ 13 BGB)
-        können kein Konto anlegen. Mit der Registrierung bzw. der Zustimmung im Konto bestätigen Sie, den
-        JS-Rentenplaner beruflich zu nutzen: als Unternehmer oder für ein Unternehmen, nicht als Verbraucher.
+        können kein Konto anlegen. Mit der Registrierung bzw. der Zustimmung im Konto bestätigen Sie, Zuvo
+        beruflich zu nutzen: als Unternehmer oder für ein Unternehmen, nicht als Verbraucher.
         <Pruefen>Beschränkung auf Unternehmer und ihre Bestätigung prüfen lassen.</Pruefen>
       </P>
 
       <NbTitel a="leistungen" />
       <P>
-        Der JS-Rentenplaner erstellt Modellrechnungen zur Altersvorsorge auf Grundlage Ihrer Eingaben und des
+        Zuvo erstellt Modellrechnungen zur Altersvorsorge auf Grundlage Ihrer Eingaben und des
         jeweils hinterlegten Rechtsstands. Die Ergebnisse sind keine Steuer-, Rechts- oder Anlageberatung und
         ersetzen diese nicht. Beiträge, Tarife und Leistungen Dritter (etwa Versicherer) sind Beispiele ohne
         Gewähr; maßgeblich sind deren Angebote.
@@ -736,11 +741,17 @@ function Nutzungsbedingungen() {
         Kunden und deren Mitarbeiter nicht an.
       </P>
       <P>
-        Die Unterschrift im JS-Rentenplaner ist eine einfache elektronische Signatur im Sinne der
+        Die Unterschrift in Zuvo ist eine einfache elektronische Signatur im Sinne der
         eIDAS-Verordnung, keine qualifizierte. Sie ersetzt die gesetzliche Schriftform (§ 126 BGB) nicht. Ob sie
         für Ihren Zweck genügt — etwa gegenüber dem Versicherer oder dem Arbeitgeber —, klären Sie selbst.
-        Vorlagen Dritter, etwa der AXA, gibt der JS-Rentenplaner ohne Gewähr dafür wieder, dass sie dem
+        Vorlagen Dritter, etwa der AXA, gibt Zuvo ohne Gewähr dafür wieder, dass sie dem
         aktuellen Stand entsprechen; maßgeblich sind die Vorgaben des jeweiligen Anbieters.<Pruefen>Prüfen lassen.</Pruefen>
+      </P>
+      <P>
+        <strong>Terminbuchung.</strong> Sie können eine eigene Buchungsseite einrichten und ihren Link an Ihre
+        Kunden geben. Was auf der Seite steht — Ihre Angaben, Zeiten und Terminarten —, bestimmen Sie; für die
+        Vereinbarung und Durchführung der Termine sind Sie verantwortlich. Der Anbieter benachrichtigt Sie über
+        Buchungen und Absagen; Ihre Kunden schreibt er nicht an und erinnert sie nicht an Termine.
       </P>
 
       <NbTitel a="konto" />
@@ -757,7 +768,7 @@ function Nutzungsbedingungen() {
       <>
       <NbTitel a="abo" />
       <P>
-        <strong>Nur für Unternehmer.</strong> Wie der JS-Rentenplaner insgesamt (Abschnitt {nbNr('geltung')})
+        <strong>Nur für Unternehmer.</strong> Wie Zuvo insgesamt (Abschnitt {nbNr('geltung')})
         richtet sich das kostenpflichtige Angebot ausschließlich an Unternehmer im Sinne des § 14 BGB. Mit der
         Buchung bestätigen Sie erneut, als Unternehmer oder für ein Unternehmen zu handeln.
         <Pruefen>Prüfen lassen, insbesondere Widerrufsrecht und Angaben im Bestellablauf.</Pruefen>
@@ -823,8 +834,8 @@ function Nutzungsbedingungen() {
           Rabatt für die ersten zwölf Monate. Der Rabatt wird bei der Buchung automatisch abgezogen.
         </li>
         <li>
-          <strong>Bestandskonten.</strong> Konten, die vor der Einführung des Abos bestanden, nutzen den
-          JS-Rentenplaner weiterhin kostenlos. Ein Abo brauchen sie nur, um weitere Personen in ihr Büro zu holen.
+          <strong>Bestandskonten.</strong> Konten, die vor der Einführung des Abos bestanden, nutzen Zuvo
+          weiterhin kostenlos. Ein Abo brauchen sie nur, um weitere Personen in ihr Büro zu holen.
         </li>
         <li>
           <strong>Agenturen und bAV-Verwaltung.</strong> Betreut der Anbieter für eine Agentur die betriebliche
@@ -841,8 +852,8 @@ function Nutzungsbedingungen() {
 
       <NbTitel a="kundendaten" />
       <P>
-        Geben Sie Daten Ihrer Kunden, von deren Angehörigen oder von Mitarbeitern Ihrer Firmenkunden in den
-        JS-Rentenplaner ein oder erhalten Sie sie über Ihre Links (Vorsorge-Check, Unterschrift), sind Sie für
+        Geben Sie Daten Ihrer Kunden, von deren Angehörigen oder von Mitarbeitern Ihrer Firmenkunden in Zuvo
+        ein oder erhalten Sie sie über Ihre Links (Vorsorge-Check, Unterschrift, Terminbuchung), sind Sie für
         diese Daten verantwortlich. Der Anbieter verarbeitet sie in Ihrem Auftrag
         (Art. 28 DSGVO). Dafür gilt die Vereinbarung zur Auftragsverarbeitung in der Anlage; sie ist Bestandteil
         dieser Bedingungen und kommt mit Ihrer Zustimmung zustande.
@@ -855,12 +866,12 @@ function Nutzungsbedingungen() {
 
       <NbTitel a="rechte" />
       <P>
-        Software, Rechenlogik, Texte, Gestaltung und Grafiken des JS-Rentenplaners sind urheberrechtlich
+        Software, Rechenlogik, Texte, Gestaltung und Grafiken von Zuvo sind urheberrechtlich
         geschützt (insbesondere §§ 2, 69a ff. UrhG). Alle Rechte liegen beim Anbieter, soweit nicht anders
         angegeben.
       </P>
       <P>
-        Sie erhalten für die Dauer Ihres Kontos ein einfaches, nicht übertragbares Recht, den JS-Rentenplaner im
+        Sie erhalten für die Dauer Ihres Kontos ein einfaches, nicht übertragbares Recht, Zuvo im
         Browser für eigene Zwecke und für die Beratung Ihrer Kunden zu nutzen. Ausdrucke und PDF-Ausgaben der
         Ergebnisse dürfen Sie an Ihre Kunden und deren Arbeitgeber weitergeben.
       </P>
@@ -872,7 +883,7 @@ function Nutzungsbedingungen() {
           oder öffentlich zugänglich zu machen,</li>
         <li>den Programmcode zu bearbeiten, zurückzuentwickeln oder zu dekompilieren — ausgenommen, soweit
           §§ 69d, 69e UrhG dies zwingend erlauben,</li>
-        <li>den JS-Rentenplaner oder wesentliche Teile davon nachzubauen oder in eigene Anwendungen zu
+        <li>Zuvo oder wesentliche Teile davon nachzubauen oder in eigene Anwendungen zu
           übernehmen,</li>
         <li>Inhalte automatisiert abzurufen (etwa durch Skripte oder Crawler) oder den Dienst übermäßig zu
           belasten,</li>
@@ -920,16 +931,16 @@ function Nutzungsbedingungen() {
       <P>
         Diese Vereinbarung nach Art. 28 Abs. 3 DSGVO gilt zwischen Ihnen als Verantwortlichem und dem Anbieter
         als Auftragsverarbeiter für die Daten nach Abschnitt {nbNr('kundendaten')}. Sie ist Bestandteil der
-        Nutzungsbedingungen und kommt mit Ihrer Zustimmung zustande.<Pruefen>Die Anlage bildet ab, was der
-        JS-Rentenplaner tatsächlich tut, und folgt den Pflichtinhalten des Art. 28 Abs. 3 DSGVO. Anwaltlich
-        prüfen oder durch einen geprüften Mustervertrag ersetzen lassen.</Pruefen>
+        Nutzungsbedingungen und kommt mit Ihrer Zustimmung zustande.<Pruefen>Die Anlage bildet ab, was Zuvo
+        tatsächlich tut, und folgt den Pflichtinhalten des Art. 28 Abs. 3 DSGVO. Anwaltlich prüfen oder durch
+        einen geprüften Mustervertrag ersetzen lassen.</Pruefen>
       </P>
       <Liste>
         <li>
           <strong>1. Gegenstand, Zweck und Dauer.</strong> Der Anbieter speichert die Daten, die Sie in Ihrem
           Konto ablegen oder über Ihre Links erhalten, stellt sie Ihnen bereit und löscht sie — damit Sie
-          Modellrechnungen, Gutachten und Mitarbeiterberatungen erstellen können. Gerechnet wird in
-          Ihrem Browser. Senden Sie mit einer Rückmeldung die Angaben eines Falls (ohne Namen) oder ein Bild
+          Modellrechnungen, Gutachten und Mitarbeiterberatungen erstellen und über Ihre Buchungsseite Termine
+          vereinbaren können. Gerechnet wird in Ihrem Browser. Senden Sie mit einer Rückmeldung die Angaben eines Falls (ohne Namen) oder ein Bild
           mit, verarbeitet der Anbieter sie, um Ihre Frage zu beantworten. Die Vereinbarung gilt, solange Ihr
           Konto besteht.
         </li>
@@ -937,13 +948,15 @@ function Nutzungsbedingungen() {
           <strong>2. Art der Daten.</strong> Namen, Kontaktdaten, Geburtsdaten, Einkommen, Steuermerkmale, Kinder,
           Krankenversicherung, Rentenansprüche und Verträge; in der Mitarbeiterberatung außerdem Entscheidung,
           unterschriebene Unterlagen, Unterschriften und deren Nachweise; im Vorsorge-Check hochgeladene
-          Unterlagen. Darunter können Angaben besonderer
+          Unterlagen; in der Terminbuchung Name, Telefonnummer oder E-Mail-Adresse, die Nachricht des Kunden
+          sowie Art, Tag und Uhrzeit des Termins. Darunter können Angaben besonderer
           Kategorien sein (Art. 9 DSGVO): die Kirchensteuerpflicht, ein Risikozuschlag der privaten
           Krankenversicherung und die Antworten zur Gesundheit im AXA-Antrag.
         </li>
         <li>
-          <strong>3. Betroffene Personen.</strong> Ihre Kunden und Interessenten, deren Partner und Kinder sowie
-          die Mitarbeiter und Ansprechpartner Ihrer Firmenkunden.
+          <strong>3. Betroffene Personen.</strong> Ihre Kunden und Interessenten — auch, wer über Ihre
+          Buchungsseite einen Termin bucht —, deren Partner und Kinder sowie die Mitarbeiter und Ansprechpartner
+          Ihrer Firmenkunden.
         </li>
         <li>
           <strong>4. Weisungen.</strong> Der Anbieter verarbeitet die Daten nur nach Ihrer Weisung und nicht für

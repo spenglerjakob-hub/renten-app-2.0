@@ -168,7 +168,7 @@ export function FirmenKopf({ firma, logo }: { firma: Firma; logo: string | null 
 function Muster() {
   return (
     <p className="mt-6 border-t border-ui-linie pt-1 text-[8pt] text-ui-schiefer">
-      Muster, erstellt mit dem JS-Rentenplaner. Vor der Verwendung rechtlich prüfen lassen und mit der Versorgungsordnung abgleichen.
+      Muster, erstellt mit Zuvo. Vor der Verwendung rechtlich prüfen lassen und mit der Versorgungsordnung abgleichen.
     </p>
   );
 }

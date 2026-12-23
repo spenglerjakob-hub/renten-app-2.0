@@ -2,8 +2,8 @@
  * DIE ADRESSE DER SEITE — an einer Stelle.
  *
  * Seit Dezember 2026 liegt die Seite unter zuvo-vorsorge.de (vorher
- * js-rentenplaner.de). Der Name des Programms hat sich damit NICHT geaendert,
- * auch nicht die Postfaecher: info@js-rentenplaner.de bleibt.
+ * js-rentenplaner.de). Der Name ist kurz darauf mitgezogen (lib/marke.ts);
+ * die Postfaecher nicht: info@js-rentenplaner.de bleibt.
  *
  * Wer die Adresse noch einmal aendert, aendert sie hier — und dort, wo
  * TypeScript nicht hinreicht. Welche Stellen das sind, haelt der Test daneben

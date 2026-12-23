@@ -1,5 +1,7 @@
+import { MARKE } from '../lib/marke';
+
 /**
- * WER DEN JS-RENTENPLANER BETREIBT — die Angaben fuer Impressum,
+ * WER ZUVO BETREIBT — die Angaben fuer Impressum,
  * Datenschutzerklaerung (Verantwortlicher) und Nutzungsbedingungen
  * (Anbieter). Eine Stelle, damit die drei Seiten dasselbe sagen.
  *
@@ -20,7 +22,7 @@ export const BETREIBER: {
   marke: string; name: string; strasse: string; ort: string; email: string; telefon: string;
   ustIdNr: string; vermittler: Vermittlerangaben | null; aufsicht: string; aufsichtAdresse: string;
 } = {
-  marke: 'JS-Rentenplaner',
+  marke: MARKE,
   name: 'Jakob Spengler',
   strasse: 'Offenburger Str. 18',
   ort: '77743 Neuried',

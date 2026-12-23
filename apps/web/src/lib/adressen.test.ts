@@ -65,12 +65,12 @@ describe('Adresse der Seite', () => {
       'src/lib/adressen.ts',
       // Beweist, dass Links von der frueheren Adresse weiter angenommen werden.
       'src/lib/unterschrift-link.test.ts',
-      // Die Nutzungsbedingungen nennen die Adresse im Geltungsbereich. Ihr Text aendert sich nur
-      // mit einer neuen Fassung, der jedes Konto neu zustimmt (NUTZUNGSBEDINGUNGEN_FASSUNG).
-      'src/recht/Seite.tsx',
+      // Prueft, dass die Nutzungsbedingungen die fruehere Adresse genau einmal nennen.
+      'src/recht/ansichten.test.tsx',
     ]);
     expect(fundstellen['public/termin/index.html']).toBe(1);
-    expect(fundstellen['src/recht/Seite.tsx']).toBe(1);
+    // Die Nutzungsbedingungen nennen die fruehere Adresse einmal im Geltungsbereich — aus FRUEHERE_ADRESSEN.
+    expect(lies(WEB, 'src/recht/Seite.tsx')).toContain('lag unter {FRUEHERE_DOMAIN}');
   });
 });
 
