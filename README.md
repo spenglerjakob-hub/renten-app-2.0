@@ -386,6 +386,90 @@ und bleibt aussen vor; Kinder zaehlen mit Kinderzulage ueber die ganze
 Laufzeit. Vorlage war ein eigenstaendiger Rechner des Betreibers — Rechnung
 und Texte sind von dort uebernommen, die Gestaltung folgt dem Stil der App.
 
+## Terminbuchung
+
+`/termin/` (`apps/web/public/termin/`): Jeder Berater mit Konto richtet sich
+eine eigene Buchungsseite ein (Buerozeiten, Termindauer, Pause, Vorlauf,
+Terminarten, Buchungszeitraum, Sperrzeiten) und bekommt einen Link samt
+QR-Code. Kunden buchen ohne Anmeldung.
+
+- `/termin/` — Bereich der Berater (Anmeldung mit dem Konto des Rentenplaners;
+  wer im selben Browser schon angemeldet ist, ist es auch hier)
+- `/termin/?b=<kennung>` — Buchungsseite fuer Kunden
+- `/termin/?absage=<code>` — Absage-Link des Kunden
+
+**Ohne Build.** Die Seite ist eine einzelne `index.html` mit eigenem Stil und
+Skript; Vite kopiert den Ordner unveraendert nach `dist/termin/`, Apache
+liefert ihn als Verzeichnis aus (keine Umschreibungsregel). Sie ist deshalb
+nicht hinter der Zugangsschranke und haengt an keinem Paket. Was sonst der
+Build sicherstellt, prueft `src/termin/dateien.test.ts`; das Deployment prueft,
+dass Seite, Bibliothek und `noindex` im Bundle stehen. Auf der Testseite setzt
+die Seite das Band "Testversion" selbst (Adresse beginnt mit `test.`).
+
+**Die Bibliothek** (`lib.<summe>.js`, nur im Bereich der Berater geladen) ist
+`@supabase/supabase-js` 2.121.0 und `qrcode-generator` 2.0.4 in einer Datei.
+Nachbauen, Byte fuer Byte gleich, mit esbuild 0.28.2:
+
+```
+// eingang.js
+import { createClient } from '@supabase/supabase-js';
+import qrcode from 'qrcode-generator';
+window.TerminLib = { createClient, qrcode };
+
+esbuild eingang.js --bundle --minify --format=iife --platform=browser --outfile=lib.js
+```
+
+Der Server haelt `.js`-Dateien ein Jahr im Cache (`.htaccess`). Der Dateiname
+traegt deshalb die ersten acht Zeichen der SHA-256-Summe; wer die Datei
+aendert, benennt sie um und traegt den Namen in `index.html` ein
+(`BIBLIOTHEK`). Der Test schlaegt sonst fehl.
+
+**Datenbank** (Migration `terminbuchung`): Tabellen `termin_seiten`,
+`termin_sperren`, `termin_buchungen`. Kunden lesen keine Tabelle — alles laeuft
+ueber `termin_seite`, `termin_freie_zeiten`, `termin_buchen`,
+`termin_absage_ansehen` und `termin_absagen`. Doppelbuchungen verhindert ein
+Ausschluss-Constraint. Gegen Missbrauch: 40 Buchungen je Stunde und Seite, zwei
+offene Termine je Kontakt, ein verstecktes Feld gegen Programme.
+`supabase/tests/terminbuchung-nachweis.sql` belegt das in 39 Schritten (laeuft
+in einem Block, der am Ende alles zurueckrollt).
+
+**Loeschfrist** (Migration `terminbuchung_loeschfrist`): Der Job
+`termin-aufraeumen` loescht taeglich um 03:43 Uhr (UTC) Buchungen, deren Termin
+vor mehr als 90 Tagen zu Ende war, und Sperrzeiten, die vor mehr als 90 Tagen
+abgelaufen sind. Die Buchungsseite nennt die Frist dem Kunden (unter dem
+Formular) und dem Berater (unter seinen Terminen, mit dem Hinweis auf die
+Excel-Tabelle); die Datenschutzerklaerung nennt sie in Abschnitt 13 und 15.
+Die 90 steht damit an drei Stellen — `src/termin/loeschfrist.test.ts` haelt sie
+zusammen.
+
+**Wo sie verlinkt ist:** in der Seitenleiste des Rechners bei den Seiten fuer
+Kunden und auf der Startseite unter "Konto und Buero" (`TERMINBUCHUNG` in
+`components/Seitenleiste.tsx`). Bewusst nicht in der Liste `KUNDEN`: Die sagt
+auch, was ein Paket enthaelt.
+
+**Benachrichtigung** (Edge Function `termin-benachrichtigung`, aufgerufen vom
+Trigger ueber pg_net): Der Berater bekommt eine E-Mail bei Buchung und bei
+Absage durch den Kunden — mit Tag, Uhrzeit und Terminart, ohne Angaben des
+Kunden. Kunden bekommen keine E-Mail; Bestaetigung, Kalenderdatei und
+Absage-Link stehen auf der Seite. Der Link in der Mail ist `<APP_URL>/termin/`
+(Secret `TERMIN_URL` ueberschreibt ihn) — solange die Seite nur auf der
+Testseite liegt, fuehrt er also zum Rechner der Live-Seite statt zur
+Terminuebersicht.
+
+**Rechtstexte:** Die Datenschutzerklaerung beschreibt die Terminbuchung in
+Abschnitt 13 (Sprungziel `/datenschutz#terminbuchung`, dorthin fuehrt der
+Verweis in der Fusszeile der Buchungsseite) und nennt sie in den Abschnitten 2,
+10, 15 und 17. Die Nummern der Abschnitte sind dabei gleich geblieben, weil die
+Nutzungsbedingungen auf 7, 15 und 17 verweisen. Die Nutzungsbedingungen selbst
+sind NICHT geaendert: "Daten, die Sie ueber Ihre Links erhalten" und die Anlage
+zur Auftragsverarbeitung (Namen, Kontaktdaten; Kunden und Interessenten) decken
+die Buchungen dem Wortlaut nach, nennen die Terminbuchung aber nicht
+ausdruecklich. Das steht als Pruefhinweis in der Ansicht der Testseite; wer es
+ergaenzt, braucht eine neue Fassung, der jedes Konto neu zustimmt.
+
+**Bewusst nicht gebaut:** kein Abgleich mit Outlook oder Google (vorhandene
+Termine als Sperrzeit eintragen); keine E-Mail an den Kunden.
+
 ## Entfernte Seiten
 
 **Matching-Modell (`/arbeitgeber`) und Betriebs-Check (`/betriebs-check`)** gibt

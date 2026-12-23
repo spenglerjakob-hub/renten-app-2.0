@@ -1,0 +1,1474 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f8f8f6">
+<title>Termin vereinbaren</title>
+<style>
+/* Terminbuchung — Formensprache des JS-Rentenplaners: warmer heller Grund,
+   weisse Karten mit feiner Linie, leichte grosse Ueberschriften, blaue
+   Hauptaktion als Pille. Die Akzentfarbe kommt aus dem Auftritt des Beraters. */
+:root {
+  --grund: #f8f8f6;
+  --karte: #ffffff;
+  --tinte: #171717;
+  --leise: #6b6660;
+  --linie: #e7e5e0;
+  --linie-fest: #d4d1cb;
+  --akzent: #3ba5f1;
+  --akzent-text: #0d1b2a;
+  --akzent-hell: color-mix(in srgb, var(--akzent) 20%, #fff);
+  --akzent-tief: color-mix(in srgb, var(--akzent) 58%, #000);
+  --gefahr: #b42318;
+  --gefahr-hell: #fdecea;
+  --gut: #17734a;
+  --gut-hell: #e6f4ec;
+  --rund: 14px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--grund);
+  color: var(--tinte);
+  font: 16px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  touch-action: manipulation;
+}
+[hidden] { display: none !important; }
+a { color: inherit; text-underline-offset: 3px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button, a { -webkit-tap-highlight-color: rgba(0, 0, 0, .08); }
+:focus-visible { outline: 2px solid var(--akzent-tief); outline-offset: 2px; border-radius: 6px; }
+
+.sprung { position: absolute; left: -999px; top: 8px; background: var(--karte); padding: 8px 12px; border-radius: 8px; z-index: 5; }
+.sprung:focus { left: 8px; }
+.rahmen { max-width: 620px; margin: 0 auto; padding: 0 16px; }
+.breit .rahmen { max-width: 780px; }
+
+/* Kopf */
+.kopf { padding: 18px 0 6px; }
+.kopf .rahmen { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.marke { display: flex; flex-direction: column; min-width: 0; }
+.marke strong { font-weight: 600; font-size: 15px; line-height: 1.3; }
+.marke span { color: var(--leise); font-size: 13px; line-height: 1.35; }
+
+main { padding: 18px 0 40px; }
+h1 {
+  font-size: clamp(1.75rem, 6.4vw, 2.3rem);
+  line-height: 1.12;
+  font-weight: 400;
+  letter-spacing: -0.022em;
+  margin: 10px 0 12px;
+  text-wrap: balance;
+}
+.mark { background: var(--akzent-hell); color: var(--akzent-tief); padding: 0 .22em; border-radius: 7px; }
+.unter { color: var(--leise); font-size: 17px; margin: 0 0 8px; text-wrap: pretty; }
+.gruss { white-space: pre-line; margin: 0 0 6px; text-wrap: pretty; }
+h2 { font-size: 1.22rem; line-height: 1.25; font-weight: 500; letter-spacing: -0.012em; margin: 0 0 4px; }
+h3 { font-size: 1rem; font-weight: 600; margin: 0 0 6px; }
+.leise { color: var(--leise); }
+.klein { font-size: 13.5px; line-height: 1.45; }
+
+.karte {
+  background: var(--karte);
+  border: 1px solid var(--linie);
+  border-radius: var(--rund);
+  box-shadow: 0 1px 2px rgba(23, 23, 23, .04);
+  padding: 20px;
+  margin: 16px 0;
+}
+.karte > .leise:first-of-type { margin: 0 0 14px; }
+.schritt { display: flex; align-items: baseline; gap: 10px; }
+.schritt .nr {
+  flex: none; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--akzent-hell); color: var(--akzent-tief);
+  font-size: 13px; font-weight: 600; display: grid; place-items: center; transform: translateY(-1px);
+}
+
+/* Knoepfe */
+.kn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 9px 16px; border-radius: 10px;
+  border: 1px solid var(--linie-fest); background: var(--karte);
+  font-weight: 500; font-size: 15px; cursor: pointer; text-decoration: none;
+  transition: background-color .15s, border-color .15s;
+}
+.kn:hover { background: #f4f3f0; }
+.kn[disabled] { opacity: .55; cursor: default; }
+.kn.haupt {
+  min-height: 50px; padding: 12px 22px; border-radius: 999px; border-color: transparent;
+  background: var(--akzent); color: var(--akzent-text); font-weight: 600; font-size: 16px;
+}
+.kn.haupt:hover { background: color-mix(in srgb, var(--akzent) 90%, #000); }
+.kn.voll { width: 100%; }
+.kn.gefahr { color: var(--gefahr); border-color: #e9c6c1; }
+.kn.gefahr.fest { background: var(--gefahr); color: #fff; border-color: transparent; }
+.kn.still { border-color: transparent; background: transparent; color: var(--leise); padding-inline: 8px; }
+.kn.still:hover { color: var(--tinte); background: #f1f0ed; }
+.kn.schmal { min-height: 38px; padding: 6px 12px; font-size: 14px; }
+.reihe { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* Felder */
+.feld { display: block; margin: 0 0 14px; }
+.feld > .name { display: block; font-size: 14px; font-weight: 500; margin: 0 0 5px; }
+.feld .frei { color: var(--leise); font-weight: 400; }
+.eingabe, select.eingabe, textarea.eingabe {
+  display: block; width: 100%; min-height: 46px; padding: 10px 12px;
+  border: 1px solid var(--linie-fest); border-radius: 9px; background: #fff; font-size: 16px;
+}
+textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
+.eingabe::placeholder { color: #a39e97; }
+.eingabe:focus-visible { outline: 2px solid var(--akzent-tief); outline-offset: 1px; border-color: transparent; }
+.eingabe[aria-invalid="true"] { border-color: var(--gefahr); }
+.feld .hilfe { display: block; color: var(--leise); font-size: 13px; margin-top: 5px; }
+.feld .fehler, .fehlertext { display: block; color: var(--gefahr); font-size: 13.5px; margin-top: 5px; font-weight: 500; }
+.zwei { display: grid; gap: 0 14px; grid-template-columns: 1fr; }
+@media (min-width: 560px) { .zwei { grid-template-columns: 1fr 1fr; } }
+.falle { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.haken { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; padding: 8px 0; }
+.haken input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--akzent-tief); flex: none; }
+.vorsatz { display: flex; align-items: stretch; }
+.vorsatz > span {
+  display: flex; align-items: center; padding: 0 10px; border: 1px solid var(--linie-fest); border-right: 0;
+  border-radius: 9px 0 0 9px; background: #f4f3f0; color: var(--leise); font-size: 14px; white-space: nowrap;
+}
+.vorsatz > .eingabe { border-radius: 0 9px 9px 0; min-width: 0; }
+
+/* Terminart */
+.wahl { display: grid; gap: 10px; }
+.wahl label {
+  position: relative;
+  display: flex; gap: 12px; align-items: flex-start; padding: 13px 14px; cursor: pointer;
+  border: 1px solid var(--linie-fest); border-radius: 11px; background: #fff;
+}
+.wahl input { position: absolute; opacity: 0; pointer-events: none; }
+.wahl label:has(input:checked) { border-color: var(--akzent-tief); box-shadow: inset 0 0 0 1px var(--akzent-tief); background: color-mix(in srgb, var(--akzent) 7%, #fff); }
+.wahl label:has(input:focus-visible) { outline: 2px solid var(--akzent-tief); outline-offset: 2px; }
+.wahl .bild { flex: none; width: 36px; height: 36px; border-radius: 9px; background: var(--akzent-hell); color: var(--akzent-tief); display: grid; place-items: center; }
+.wahl strong { display: block; font-weight: 600; font-size: 15px; }
+.wahl span span { display: block; color: var(--leise); font-size: 13.5px; white-space: pre-line; }
+
+/* Kalender */
+.monat { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 10px; }
+.monat strong { font-weight: 600; font-size: 16px; }
+.monat .kn { width: 44px; padding: 0; }
+.kal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.kal .wt { text-align: center; font-size: 12px; color: var(--leise); padding: 2px 0 6px; font-weight: 500; }
+.kal button, .kal .aus {
+  aspect-ratio: 1; min-height: 0; width: 100%; border-radius: 10px; border: 1px solid transparent;
+  background: transparent; font-size: 15px; display: grid; place-items: center; padding: 0;
+}
+/* Tage ohne freie Zeit: zurueckgenommen, aber lesbar (4,8:1 auf Weiss). */
+.kal .aus { color: #77726b; }
+.kal button { border-color: var(--linie-fest); background: #fff; font-weight: 600; cursor: pointer; }
+.kal button:hover { border-color: var(--akzent-tief); }
+.kal button[aria-pressed="true"] { background: var(--akzent); border-color: var(--akzent); color: var(--akzent-text); }
+.zeiten-kopf { margin: 18px 0 10px; font-weight: 600; font-size: 15px; }
+.zeiten { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.zeiten button {
+  min-height: 46px; border-radius: 10px; border: 1px solid var(--linie-fest); background: #fff;
+  font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.zeiten button:hover { border-color: var(--akzent-tief); }
+.zeiten button[aria-pressed="true"] { background: var(--akzent); border-color: var(--akzent); color: var(--akzent-text); }
+
+/* Hinweise */
+.hinweis { border-radius: 11px; padding: 12px 14px; font-size: 14.5px; margin: 12px 0; background: #f1f0ed; }
+.hinweis.gut { background: var(--gut-hell); color: #0f4d31; }
+.hinweis.schlecht { background: var(--gefahr-hell); color: #7a1a12; }
+.hinweis.akzent { background: var(--akzent-hell); color: var(--akzent-tief); }
+.leer { text-align: center; padding: 26px 12px; color: var(--leise); }
+.laden { display: grid; place-items: center; padding: 60px 0; color: var(--leise); }
+.dreh { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid var(--linie-fest); border-top-color: var(--akzent-tief); animation: dreh .8s linear infinite; }
+@keyframes dreh { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .dreh { animation-duration: 2.4s; } }
+
+/* Zusammenfassung */
+.gewaehlt { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 11px; background: var(--akzent-hell); color: var(--akzent-tief); font-weight: 600; margin: 0 0 14px; }
+.liste { margin: 0; padding: 0; list-style: none; }
+.liste li { display: grid; grid-template-columns: 92px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--linie); }
+.liste li:first-child { border-top: 0; }
+.liste .k { color: var(--leise); font-size: 14px; }
+.liste .w { font-weight: 500; white-space: pre-line; overflow-wrap: anywhere; }
+.erfolg { width: 52px; height: 52px; border-radius: 50%; background: var(--gut-hell); color: var(--gut); display: grid; place-items: center; margin: 4px 0 14px; }
+.linkfeld { display: block; padding: 10px 12px; border: 1px dashed var(--linie-fest); border-radius: 9px; background: #fbfbfa; font-size: 13.5px; overflow-wrap: anywhere; user-select: all; }
+
+/* Beraterbereich */
+.reiter { display: flex; gap: 4px; border-bottom: 1px solid var(--linie); margin: 20px 0 0; overflow-x: auto; }
+.reiter button { border: 0; background: none; padding: 12px 14px; min-height: 46px; cursor: pointer; color: var(--leise); font-weight: 500; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.reiter button[aria-selected="true"] { color: var(--tinte); border-bottom-color: var(--tinte); }
+.zahl { display: inline-block; min-width: 22px; padding: 0 6px; margin-left: 6px; border-radius: 999px; background: var(--akzent-hell); color: var(--akzent-tief); font-size: 12.5px; font-weight: 600; text-align: center; }
+.status { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #f1f0ed; color: var(--leise); }
+.status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #a8a39c; }
+.status.an { background: var(--gut-hell); color: var(--gut); }
+.status.an::before { background: var(--gut); }
+.abschnitt { border-top: 1px solid var(--linie); padding-top: 18px; margin-top: 18px; }
+.abschnitt:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+.abschnitt > .leise { margin: 0 0 14px; }
+.wochentag { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 12px 0; border-top: 1px solid var(--linie); }
+.wochentag:first-of-type { border-top: 0; }
+@media (min-width: 560px) { .wochentag { grid-template-columns: 116px minmax(0, 1fr); align-items: start; } .wochentag > strong { padding-top: 10px; } }
+.wochentag > strong { font-weight: 600; font-size: 15px; }
+.fenster { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.fenster .eingabe { width: auto; flex: 1 1 0; min-width: 0; max-width: 140px; padding-inline: 10px; }
+.fenster .kn { width: 44px; padding: 0; flex: none; }
+.wochentag > div { min-width: 0; }
+@media (max-width: 420px) {
+  .fenster { gap: 6px; }
+  .fenster .eingabe { padding-inline: 6px; text-align: center; }
+  .fenster input[type="time"]::-webkit-calendar-picker-indicator { display: none; }
+}
+@media (max-width: 380px) {
+  .rahmen { padding: 0 12px; }
+  .karte { padding: 16px; }
+}
+.speichern { position: sticky; bottom: 0; background: linear-gradient(to top, var(--grund) 72%, transparent); padding: 16px 0 14px; margin-top: 6px; z-index: 2; }
+.tag-kopf { font-size: 13.5px; font-weight: 600; color: var(--leise); margin: 20px 0 8px; text-transform: none; }
+.termin { background: var(--karte); border: 1px solid var(--linie); border-radius: 12px; padding: 14px 16px; margin: 0 0 10px; }
+.termin .oben { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.termin .uhr { font-weight: 600; font-variant-numeric: tabular-nums; }
+.termin .wer { font-size: 17px; font-weight: 500; margin: 2px 0 4px; overflow-wrap: anywhere; }
+.termin .kontakt { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14.5px; }
+.termin .text { margin: 8px 0 0; padding: 8px 10px; background: #f6f5f2; border-radius: 8px; font-size: 14.5px; white-space: pre-line; overflow-wrap: anywhere; }
+.termin .reihe { margin-top: 10px; }
+.termin.weg { opacity: .72; }
+.pille { font-size: 12.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--akzent-hell); color: var(--akzent-tief); white-space: nowrap; }
+.pille.grau { background: #f1f0ed; color: var(--leise); }
+.qr { display: grid; justify-items: start; gap: 10px; margin-top: 14px; }
+.qr canvas { width: 176px; height: 176px; border: 1px solid var(--linie); border-radius: 10px; background: #fff; image-rendering: pixelated; }
+
+.fuss { padding: 6px 0 36px; color: var(--leise); font-size: 13px; }
+.fuss .rahmen { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; text-align: center; }
+#meldung { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 10; pointer-events: none; width: max-content; max-width: calc(100vw - 32px); }
+#meldung div { background: #1f1f1f; color: #fff; padding: 11px 16px; border-radius: 999px; font-size: 14.5px; box-shadow: 0 6px 20px rgba(0, 0, 0, .18); }
+#testversion { background: #f59e0b; color: #111827; font: 600 12px/1.5 system-ui, sans-serif; text-align: center; padding: 3px 12px; }
+@media print { #testversion { display: none; } }
+
+</style>
+</head>
+<body>
+<a class="sprung" href="#inhalt">Zum Inhalt</a>
+<header class="kopf"><div class="rahmen" id="kopf"></div></header>
+<main id="inhalt" tabindex="-1"><div class="rahmen"><noscript><p>Für die Terminbuchung muss JavaScript im Browser erlaubt sein.</p></noscript></div></main>
+<footer class="fuss"><div class="rahmen" id="fuss"></div></footer>
+<div id="meldung" role="status" aria-live="polite"></div>
+<script>
+(() => {
+  'use strict';
+
+  /* ------------------------------------------------------------------ */
+  /* Einstellungen                                                      */
+  /* ------------------------------------------------------------------ */
+  const SB_URL = 'https://ardzirxpurlkaishhuqv.supabase.co';
+  const SB_KEY = 'sb_publishable_cKR-u8crR4bCVQa7XxuUMg_oI1u3dpY'; // oeffentlicher Schluessel
+  const SB_SPEICHER = 'sb-ardzirxpurlkaishhuqv-auth-token';
+  // Die Seite liegt auf derselben Adresse wie der Rentenplaner (Ordner /termin/):
+  // Impressum, Datenschutz, Preise und der Rechner sind die der eigenen Adresse —
+  // auf der Testseite die der Testseite.
+  const APP_URL = location.origin;
+  // Die Bibliothek fuer den Bereich der Berater. Der Name traegt den Anfang ihrer
+  // SHA-256-Summe: Der Server haelt .js-Dateien ein Jahr im Cache (.htaccess), eine
+  // geaenderte Datei braucht deshalb einen neuen Namen (src/termin/dateien.test.ts).
+  const BIBLIOTHEK = 'lib.c48fe7d5.js';
+  const ZONE = 'Europe/Berlin';
+  // So viele Tage nach dem Termin loescht die Datenbank eine Buchung von selbst
+  // (Migration terminbuchung_loeschfrist). Dieselbe Zahl steht in der
+  // Datenschutzerklaerung — src/termin/loeschfrist.test.ts haelt sie zusammen.
+  const LOESCHFRIST_TAGE = 90;
+  const BASIS = location.origin + location.pathname.replace(/index\.html$/, '');
+
+  const ARTEN = {
+    vor_ort: { name: 'Persönlich vor Ort', kurz: 'vor Ort', bild: 'ort' },
+    telefon: { name: 'Telefonisch', kurz: 'telefonisch', bild: 'telefon' },
+    video: { name: 'Per Video', kurz: 'per Video', bild: 'video' },
+  };
+  const ARTEN_FOLGE = ['vor_ort', 'telefon', 'video'];
+  const WOCHENTAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  /* ------------------------------------------------------------------ */
+  /* Bausteine                                                          */
+  /* ------------------------------------------------------------------ */
+  const EIGENSCHAFTEN = new Set(['checked', 'disabled', 'selected', 'required', 'hidden', 'value']);
+
+  /** Baut ein Element. Texte landen immer als Text im Dokument, nie als HTML. */
+  function h(tag, attrs, ...kinder) {
+    const el = document.createElement(tag);
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v == null || v === false) continue;
+        if (k === 'class') el.className = v;
+        else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+        else if (EIGENSCHAFTEN.has(k)) el[k] = v;
+        else el.setAttribute(k, v === true ? '' : v);
+      }
+    }
+    for (const k of kinder.flat(Infinity)) {
+      if (k == null || k === false) continue;
+      el.append(k.nodeType ? k : document.createTextNode(String(k)));
+    }
+    return el;
+  }
+
+  const BILDER = {
+    haken: '<polyline points="20 6 9 17 4 12"/>',
+    kreuz: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+    plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+    links: '<polyline points="15 18 9 12 15 6"/>',
+    rechts: '<polyline points="9 18 15 12 9 6"/>',
+    ort: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+    telefon: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
+    video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4V8Z"/>',
+    kalender: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+    kopie: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    rein: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>',
+    pfeil: '<path d="M7 17 17 7"/><path d="M8 7h9v9"/>',
+    runter: '<path d="M12 4v12"/><polyline points="7 11 12 16 17 11"/><line x1="5" y1="20" x2="19" y2="20"/>',
+  };
+  function bild(name, groesse = 18) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const a = { viewBox: '0 0 24 24', width: groesse, height: groesse, fill: 'none', stroke: 'currentColor',
+      'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' };
+    for (const [k, v] of Object.entries(a)) svg.setAttribute(k, v);
+    svg.innerHTML = BILDER[name]; // feste Zeichnungen aus dieser Datei
+    return svg;
+  }
+
+  /** Ersetzt den Inhalt eines Elements; leere Eintraege und Listen sind erlaubt. */
+  function setze(el, ...kinder) {
+    el.replaceChildren(...kinder.flat(Infinity).filter((k) => k != null && k !== false)
+      .map((k) => (k.nodeType ? k : document.createTextNode(String(k)))));
+  }
+
+  const $inhalt = document.getElementById('inhalt');
+  const $kopf = document.getElementById('kopf');
+  const $fuss = document.getElementById('fuss');
+  const $meldung = document.getElementById('meldung');
+  const zeige = (...kinder) => setze($inhalt, h('div', { class: 'rahmen' }, ...kinder));
+
+  let meldungZeit = 0;
+  function melde(text) {
+    clearTimeout(meldungZeit);
+    setze($meldung, h('div', null, text));
+    meldungZeit = setTimeout(() => setze($meldung), 4200);
+  }
+
+  function zeigeLaden() {
+    zeige(h('div', { class: 'laden' }, h('div', { class: 'dreh', role: 'status', 'aria-label': 'Lädt' })));
+  }
+  function zeigeHinweisseite(titel, text, neuLaden) {
+    zeige(
+      h('h1', null, titel),
+      h('p', { class: 'unter' }, text),
+      neuLaden ? h('p', null, h('button', { class: 'kn', onclick: () => location.reload() }, 'Neu laden')) : null,
+    );
+  }
+
+  function kopf(stark, leise, rechts) {
+    setze($kopf, 
+      h('div', { class: 'marke' }, h('strong', null, stark), leise ? h('span', null, leise) : null),
+      rechts || null,
+    );
+  }
+  function fuss(links) {
+    const teile = [];
+    for (const [text, url] of links) {
+      teile.push(url ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, text) : h('span', null, text));
+    }
+    setze($fuss, ...teile);
+  }
+
+  function akzentSetzen(hex) {
+    if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return;
+    const kanal = (i) => {
+      const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    };
+    const hell = 0.2126 * kanal(1) + 0.7152 * kanal(3) + 0.0722 * kanal(5);
+    const s = document.documentElement.style;
+    s.setProperty('--akzent', hex);
+    s.setProperty('--akzent-text', hell > 0.18 ? '#0d1b2a' : '#ffffff');
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Zeit — immer deutsche Zeit, egal wo das Geraet steht               */
+  /* ------------------------------------------------------------------ */
+  const zwei = (n) => String(n).padStart(2, '0');
+  const fTeile = new Intl.DateTimeFormat('en-GB', { timeZone: ZONE, hourCycle: 'h23', year: 'numeric', month: '2-digit',
+    day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  function teile(d) {
+    const t = {};
+    for (const p of fTeile.formatToParts(d)) t[p.type] = p.value;
+    return t;
+  }
+  /** Kalendertag in deutscher Zeit als JJJJ-MM-TT. */
+  const tagVon = (d) => { const t = teile(d); return `${t.year}-${t.month}-${t.day}`; };
+  const fUhr = new Intl.DateTimeFormat('de-DE', { timeZone: ZONE, hour: '2-digit', minute: '2-digit' });
+  const fLang = new Intl.DateTimeFormat('de-DE', { timeZone: ZONE, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const fLangOhneJahr = new Intl.DateTimeFormat('de-DE', { timeZone: ZONE, weekday: 'long', day: 'numeric', month: 'long' });
+  const fKurz = new Intl.DateTimeFormat('de-DE', { timeZone: ZONE, weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+  const fTagMonat = new Intl.DateTimeFormat('de-DE', { timeZone: ZONE, weekday: 'short', day: '2-digit', month: '2-digit' });
+  const fDatum = new Intl.DateTimeFormat('de-DE', { timeZone: ZONE, day: '2-digit', month: '2-digit', year: 'numeric' });
+  const fMonat = new Intl.DateTimeFormat('de-DE', { timeZone: 'UTC', month: 'long', year: 'numeric' });
+  const uhr = (d) => fUhr.format(d);
+  const heute = () => tagVon(new Date());
+  /** Ein Tag (JJJJ-MM-TT) als Zeitpunkt zur Mittagszeit — sicher fuer die Anzeige. */
+  const tagZuDatum = (tag) => new Date(`${tag}T12:00:00Z`);
+  function tagPlus(tag, n) {
+    const [j, m, t] = tag.split('-').map(Number);
+    return new Date(Date.UTC(j, m - 1, t + n)).toISOString().slice(0, 10);
+  }
+  /** Minuten, die die deutsche Zeit der Weltzeit voraus ist. */
+  function versatz(d) {
+    const t = teile(d);
+    return Math.round((Date.UTC(+t.year, +t.month - 1, +t.day, +t.hour, +t.minute, +t.second) - d.getTime()) / 60000);
+  }
+  /** Tag und Uhrzeit in deutscher Zeit als Zeitpunkt. */
+  function zeitpunkt(tag, zeit) {
+    const [j, m, t] = tag.split('-').map(Number);
+    const [st, mi] = zeit.split(':').map(Number);
+    const roh = Date.UTC(j, m - 1, t, st, mi);
+    let z = roh - versatz(new Date(roh)) * 60000;
+    z = roh - versatz(new Date(z)) * 60000;
+    return new Date(z);
+  }
+  const spanne = (a, b) => `${uhr(a)}–${uhr(b)} Uhr`;
+
+  /* ------------------------------------------------------------------ */
+  /* Zugriff fuer Kunden — schlank, ohne Bibliothek                      */
+  /* ------------------------------------------------------------------ */
+  /** Wer im selben Browser im Rentenplaner angemeldet ist, sieht seine Seite auch als Entwurf. */
+  function gespeichertesToken() {
+    try {
+      const s = JSON.parse(localStorage.getItem(SB_SPEICHER) || 'null');
+      if (s && typeof s.access_token === 'string' && s.expires_at * 1000 > Date.now() + 10000) return s.access_token;
+    } catch { /* ohne Anmeldung weiter */ }
+    return null;
+  }
+  async function rpc(name, args, ohneAnmeldung) {
+    const token = ohneAnmeldung ? null : gespeichertesToken();
+    const antwort = await fetch(`${SB_URL}/rest/v1/rpc/${name}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: `Bearer ${token || SB_KEY}` },
+      body: JSON.stringify(args),
+    });
+    // Eine abgelaufene Anmeldung darf die Seite fuer niemanden sperren.
+    if (token && (antwort.status === 401 || antwort.status === 403)) return rpc(name, args, true);
+    const text = await antwort.text();
+    let daten = null;
+    try { daten = text ? JSON.parse(text) : null; } catch { /* keine JSON-Antwort */ }
+    if (!antwort.ok) {
+      const f = new Error((daten && daten.message) || 'Fehler');
+      f.hint = (daten && daten.hint) || '';
+      throw f;
+    }
+    return daten;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Dateien: Kalendereintrag und Tabelle                               */
+  /* ------------------------------------------------------------------ */
+  function kalenderdatei({ uid, beginn, ende, titel, ort, text }) {
+    const z = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const sicher = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+    const falten = (zeile) => {
+      const teile = [];
+      let rest = zeile;
+      while (rest.length > 70) { teile.push(rest.slice(0, 70)); rest = ' ' + rest.slice(70); }
+      teile.push(rest);
+      return teile.join('\r\n');
+    };
+    const zeilen = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//JS-Rentenplaner//Terminbuchung//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+      'BEGIN:VEVENT', `UID:${uid}@termin.js-rentenplaner.de`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(beginn)}`, `DTEND:${z(ende)}`,
+      `SUMMARY:${sicher(titel)}`, ort ? `LOCATION:${sicher(ort)}` : null, text ? `DESCRIPTION:${sicher(text)}` : null,
+      'END:VEVENT', 'END:VCALENDAR',
+    ].filter(Boolean);
+    return zeilen.map(falten).join('\r\n') + '\r\n';
+  }
+  function dateiAdresse(inhalt, typ) {
+    return URL.createObjectURL(new Blob([inhalt], { type: typ }));
+  }
+  function herunterladen(name, inhalt, typ) {
+    const a = h('a', { href: dateiAdresse(inhalt, typ), download: name });
+    document.body.append(a);
+    a.click();
+    a.remove();
+  }
+  async function kopieren(text, gemeldet) {
+    try {
+      await navigator.clipboard.writeText(text);
+      melde(gemeldet || 'Kopiert.');
+    } catch {
+      melde('Kopieren nicht möglich – bitte den Link markieren und kopieren.');
+    }
+  }
+
+  /* ================================================================== */
+  /* KUNDE: Termin buchen                                               */
+  /* ================================================================== */
+  const BUCHFEHLER = {
+    seite: 'Diese Buchungsseite ist nicht mehr verfügbar.',
+    art: 'Diese Terminart wird nicht mehr angeboten. Bitte die Seite neu laden.',
+    name: 'Bitte Vor- und Nachnamen eintragen.',
+    email: 'Die E-Mail-Adresse sieht nicht richtig aus. Beispiel: name@beispiel.de',
+    telefon: 'Bitte eine Telefonnummer eintragen, zum Beispiel 0171 1234567.',
+    kontakt: 'Bitte Telefon oder E-Mail eintragen – eines genügt.',
+    nachricht: 'Die Nachricht ist zu lang (höchstens 500 Zeichen).',
+    belegt: 'Diese Zeit wurde gerade vergeben. Bitte eine andere Zeit wählen.',
+    doppelt: 'Mit diesen Kontaktdaten sind schon zwei Termine gebucht. Für einen weiteren bitte zuerst einen absagen.',
+    limit: 'Gerade gehen sehr viele Buchungen ein. Bitte in einer Stunde noch einmal versuchen.',
+  };
+
+  function artHinweis(seite, art) {
+    if (art === 'vor_ort') return seite.ort || '';
+    if (art === 'telefon') return 'Anruf unter der angegebenen Nummer';
+    return seite.video_hinweis || 'Der Link zum Videogespräch kommt vorab.';
+  }
+
+  function fussKunde(seite) {
+    const links = [];
+    if (seite && seite.impressum_url) links.push(['Impressum', seite.impressum_url]);
+    if (seite && seite.datenschutz_url) links.push(['Datenschutz', seite.datenschutz_url]);
+    links.push(['Terminbuchung über JS-Rentenplaner', APP_URL + '/datenschutz#terminbuchung']);
+    fuss(links);
+  }
+
+  async function seiteBuchen(kennung) {
+    document.title = 'Termin vereinbaren';
+    kopf('Termin vereinbaren');
+    fussKunde(null);
+    zeigeLaden();
+
+    let seite;
+    try {
+      seite = await rpc('termin_seite', { p_kennung: kennung });
+    } catch {
+      return zeigeHinweisseite('Die Seite lässt sich gerade nicht laden', 'Bitte die Verbindung prüfen und noch einmal versuchen.', true);
+    }
+    if (!seite) {
+      return zeigeHinweisseite('Diese Buchungsseite gibt es nicht (mehr)', 'Bitte den Link prüfen oder direkt nachfragen.');
+    }
+
+    akzentSetzen(seite.farbe);
+    const wer = seite.name || seite.firma || 'Termin';
+    document.title = `Termin vereinbaren – ${wer}`;
+    kopf(wer, seite.name && seite.firma ? seite.firma : '');
+    fussKunde(seite);
+
+    const arten = ARTEN_FOLGE.filter((a) => (seite.arten || []).includes(a));
+    const start = seite.von && seite.von > heute() ? seite.von : heute();
+    const schluss = seite.bis || tagPlus(heute(), 180);
+    const st = {
+      art: arten.length === 1 ? arten[0] : null,
+      frei: new Map(),            // Tag -> [Zeitpunkte]
+      geladenBis: tagPlus(start, -1),
+      monat: start.slice(0, 7),   // JJJJ-MM
+      tag: null,
+      zeit: null,
+      laedt: false,
+    };
+
+    async function ladeBis(ziel) {
+      if (ziel > schluss) ziel = schluss;
+      while (st.geladenBis < ziel) {
+        const von = tagPlus(st.geladenBis, 1);
+        let bis = tagPlus(von, 92);
+        if (bis > schluss) bis = schluss;
+        const liste = await rpc('termin_freie_zeiten', { p_kennung: kennung, p_von: von, p_bis: bis });
+        for (const iso of liste || []) {
+          const d = new Date(iso);
+          const tag = tagVon(d);
+          if (!st.frei.has(tag)) st.frei.set(tag, []);
+          st.frei.get(tag).push(d);
+        }
+        st.geladenBis = bis;
+      }
+    }
+    const ersterFreierTag = () => [...st.frei.keys()].sort()[0] || null;
+
+    try {
+      if (start <= schluss) {
+        await ladeBis(tagPlus(start, 92));
+        if (!ersterFreierTag()) await ladeBis(schluss);
+      }
+    } catch {
+      return zeigeHinweisseite('Die freien Termine lassen sich gerade nicht laden', 'Bitte noch einmal versuchen.', true);
+    }
+    const erster = ersterFreierTag();
+    if (erster) { st.monat = erster.slice(0, 7); st.tag = erster; }
+
+    /* --- Aufbau ------------------------------------------------------ */
+    const $art = h('div');
+    const $kal = h('div');
+    const $zeiten = h('div', { 'aria-live': 'polite' });
+    const $gewaehlt = h('div');
+    const $formFehler = h('div', { role: 'alert' });
+
+    const fName = h('input', { class: 'eingabe', id: 'f-name', name: 'name', type: 'text', autocomplete: 'name', maxlength: 120, required: true });
+    const fTel = h('input', { class: 'eingabe', id: 'f-tel', name: 'tel', type: 'tel', inputmode: 'tel', autocomplete: 'tel', maxlength: 40, placeholder: '0171 1234567' });
+    const fMail = h('input', { class: 'eingabe', id: 'f-mail', name: 'email', type: 'email', inputmode: 'email', autocomplete: 'email', spellcheck: 'false', maxlength: 254, placeholder: 'name@beispiel.de' });
+    const fText = h('textarea', { class: 'eingabe', id: 'f-text', name: 'nachricht', maxlength: 500, rows: 3 });
+    const fFalle = h('input', { type: 'text', name: 'bitte_frei_lassen', tabindex: '-1', autocomplete: 'off' });
+    const $senden = h('button', { class: 'kn haupt voll', type: 'submit' }, 'Termin buchen');
+    const fehlerVon = new Map();
+    function feld(eingabe, name, hilfe, frei) {
+      const $f = h('span', { class: 'fehler', id: eingabe.id + '-fehler', hidden: true });
+      fehlerVon.set(eingabe, $f);
+      eingabe.addEventListener('input', () => { if (!$f.hidden) feldFehler(eingabe, ''); });
+      return h('label', { class: 'feld', for: eingabe.id },
+        h('span', { class: 'name' }, name, frei ? h('span', { class: 'frei' }, ' (freiwillig)') : null),
+        eingabe, $f, hilfe ? h('span', { class: 'hilfe' }, hilfe) : null);
+    }
+    function feldFehler(eingabe, text) {
+      const $f = fehlerVon.get(eingabe);
+      $f.textContent = text || '';
+      $f.hidden = !text;
+      if (text) { eingabe.setAttribute('aria-invalid', 'true'); eingabe.setAttribute('aria-describedby', $f.id); }
+      else { eingabe.removeAttribute('aria-invalid'); eingabe.removeAttribute('aria-describedby'); }
+    }
+
+    function zeichneArt() {
+      if (arten.length <= 1) {
+        const a = arten[0];
+        setze($art, a ? h('div', { class: 'gewaehlt', style: 'margin:14px 0 0' }, bild(ARTEN[a].bild), h('span', null, ARTEN[a].name,
+          artHinweis(seite, a) ? h('span', { class: 'klein', style: 'display:block;font-weight:400;white-space:pre-line' }, artHinweis(seite, a)) : null)) : null);
+        return;
+      }
+      setze($art, h('div', { class: 'wahl', role: 'radiogroup', 'aria-label': 'Art des Termins' },
+        arten.map((a) => h('label', null,
+          h('input', { type: 'radio', name: 'art', value: a, checked: st.art === a, onchange: () => { st.art = a; zeichneGewaehlt(); } }),
+          h('span', { class: 'bild' }, bild(ARTEN[a].bild)),
+          h('span', null, h('strong', null, ARTEN[a].name), h('span', null, artHinweis(seite, a)))))));
+    }
+
+    function zeichneKalender() {
+      const [j, m] = st.monat.split('-').map(Number);
+      const erster = new Date(Date.UTC(j, m - 1, 1));
+      const vorlauf = (erster.getUTCDay() + 6) % 7;
+      const tage = new Date(Date.UTC(j, m, 0)).getUTCDate();
+      const zurueckMoeglich = st.monat > start.slice(0, 7);
+      const vorMoeglich = st.monat < schluss.slice(0, 7);
+      const wechsel = async (n) => {
+        if (st.laedt) return;
+        const neu = new Date(Date.UTC(j, m - 1 + n, 1)).toISOString().slice(0, 7);
+        st.laedt = true;
+        try {
+          const [nj, nm] = neu.split('-').map(Number);
+          await ladeBis(new Date(Date.UTC(nj, nm, 0)).toISOString().slice(0, 10));
+          st.monat = neu;
+        } catch { melde('Die freien Termine lassen sich gerade nicht laden.'); }
+        st.laedt = false;
+        zeichneKalender();
+      };
+      const zellen = [];
+      for (const w of ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']) zellen.push(h('div', { class: 'wt', 'aria-hidden': 'true' }, w));
+      for (let i = 0; i < vorlauf; i++) zellen.push(h('div'));
+      for (let t = 1; t <= tage; t++) {
+        const tag = `${st.monat}-${zwei(t)}`;
+        const n = (st.frei.get(tag) || []).length;
+        if (!n) { zellen.push(h('div', { class: 'aus' }, t)); continue; }
+        zellen.push(h('button', {
+          type: 'button', 'aria-pressed': String(st.tag === tag),
+          'aria-label': `${fLangOhneJahr.format(tagZuDatum(tag))}, ${n} freie ${n === 1 ? 'Zeit' : 'Zeiten'}`,
+          onclick: () => { st.tag = tag; st.zeit = null; zeichneKalender(); zeichneZeiten(); zeichneGewaehlt(); },
+        }, t));
+      }
+      setze($kal, 
+        h('div', { class: 'monat' },
+          h('button', { class: 'kn', type: 'button', 'aria-label': 'Vorheriger Monat', disabled: !zurueckMoeglich, onclick: () => wechsel(-1) }, bild('links')),
+          h('strong', { 'aria-live': 'polite' }, fMonat.format(erster)),
+          h('button', { class: 'kn', type: 'button', 'aria-label': 'Nächster Monat', disabled: !vorMoeglich, onclick: () => wechsel(1) }, bild('rechts'))),
+        h('div', { class: 'kal' }, zellen));
+    }
+
+    function zeichneZeiten() {
+      if (!st.tag) {
+        setze($zeiten, h('p', { class: 'leise klein', style: 'margin:14px 0 0' }, 'Fett gedruckte Tage haben freie Zeiten.'));
+        return;
+      }
+      const liste = st.frei.get(st.tag) || [];
+      setze($zeiten, 
+        h('div', { class: 'zeiten-kopf' }, fLangOhneJahr.format(tagZuDatum(st.tag))),
+        h('div', { class: 'zeiten' }, liste.map((d) => h('button', {
+          type: 'button', 'aria-pressed': String(!!st.zeit && st.zeit.getTime() === d.getTime()),
+          onclick: () => { st.zeit = d; zeichneZeiten(); zeichneGewaehlt(); },
+        }, uhr(d)))),
+        h('p', { class: 'leise klein', style: 'margin:12px 0 0' }, `Dauer: ${seite.dauer} Minuten`));
+    }
+
+    function zeichneGewaehlt() {
+      if (st.zeit) {
+        setze($gewaehlt, h('div', { class: 'gewaehlt' }, bild('kalender'),
+          h('span', null, `${fLangOhneJahr.format(st.zeit)}, ${uhr(st.zeit)} Uhr`, st.art ? ` · ${ARTEN[st.art].kurz}` : '')));
+        $senden.textContent = `Termin am ${fTagMonat.format(st.zeit)} um ${uhr(st.zeit)} Uhr buchen`;
+      } else {
+        $gewaehlt.textContent = '';
+        $senden.textContent = 'Termin buchen';
+      }
+      fTel.required = st.art === 'telefon';
+    }
+
+    async function neuLaden() {
+      st.frei.clear();
+      st.geladenBis = tagPlus(start, -1);
+      st.tag = null;
+      st.zeit = null;
+      const [j, m] = st.monat.split('-').map(Number);
+      try { await ladeBis(new Date(Date.UTC(j, m, 0)).toISOString().slice(0, 10)); } catch { /* Anzeige bleibt leer */ }
+      zeichneKalender(); zeichneZeiten(); zeichneGewaehlt();
+    }
+
+    async function absenden(ev) {
+      ev.preventDefault();
+      $formFehler.textContent = '';
+      for (const e of fehlerVon.keys()) feldFehler(e, '');
+      const zeigeFehler = (text) => { setze($formFehler, h('div', { class: 'hinweis schlecht' }, text)); $formFehler.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+
+      if (!seite.aktiv) return zeigeFehler('In der Vorschau lässt sich nicht buchen. Erst online schalten.');
+      if (!st.art) return zeigeFehler('Bitte oben die Art des Termins wählen.');
+      if (!st.zeit) return zeigeFehler('Bitte oben einen Tag und eine Uhrzeit wählen.');
+      const name = fName.value.trim();
+      const tel = fTel.value.trim();
+      const mail = fMail.value.trim();
+      let erstes = null;
+      const fehlt = (eingabe, text) => { feldFehler(eingabe, text); erstes = erstes || eingabe; };
+      if (name.length < 2) fehlt(fName, BUCHFEHLER.name);
+      if (tel && !/^[0-9+()/ .-]{5,40}$/.test(tel)) fehlt(fTel, BUCHFEHLER.telefon);
+      else if (!tel && st.art === 'telefon') fehlt(fTel, 'Für den Anruf bitte eine Telefonnummer eintragen.');
+      if (mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) fehlt(fMail, BUCHFEHLER.email);
+      if (!tel && !mail && st.art !== 'telefon') fehlt(fTel, BUCHFEHLER.kontakt);
+      if (erstes) { erstes.focus(); return; }
+
+      $senden.disabled = true;
+      const beschriftung = $senden.textContent;
+      $senden.textContent = 'Wird gebucht …';
+      try {
+        const r = await rpc('termin_buchen', {
+          p_kennung: kennung, p_beginn: st.zeit.toISOString(), p_art: st.art, p_name: name,
+          p_email: mail, p_telefon: tel, p_nachricht: fText.value.trim(), p_falle: fFalle.value,
+        });
+        zeigeBestaetigung(r, name);
+      } catch (f) {
+        $senden.disabled = false;
+        $senden.textContent = beschriftung;
+        const text = BUCHFEHLER[f.hint] || 'Die Buchung hat nicht geklappt. Bitte noch einmal versuchen.';
+        if (f.hint === 'name') { feldFehler(fName, text); fName.focus(); }
+        else if (f.hint === 'email') { feldFehler(fMail, text); fMail.focus(); }
+        else if (f.hint === 'telefon' || f.hint === 'kontakt') { feldFehler(fTel, text); fTel.focus(); }
+        else {
+          zeigeFehler(text);
+          if (f.hint === 'belegt') await neuLaden();
+        }
+      }
+    }
+
+    function zeigeBestaetigung(r, name) {
+      const beginn = new Date(r.beginn);
+      const ende = new Date(r.ende);
+      const absageLink = `${BASIS}?absage=${r.absage}`;
+      const wo = r.art === 'vor_ort' ? seite.ort : (r.art === 'video' ? (seite.video_hinweis || 'Videogespräch') : 'Telefon');
+      const datei = kalenderdatei({
+        uid: r.absage, beginn, ende,
+        titel: `${seite.titel || 'Termin'}${wer ? ' – ' + wer : ''}`,
+        ort: wo,
+        text: `${ARTEN[r.art].name}\nAbsagen: ${absageLink}`,
+      });
+      document.title = 'Termin gebucht';
+      zeige(
+        h('div', { class: 'erfolg' }, bild('haken', 26)),
+        h('h1', { tabindex: '-1', id: 'fertig' }, 'Der Termin ist ', h('span', { class: 'mark' }, 'gebucht')),
+        h('p', { class: 'unter' }, `Danke, ${name}. ${seite.name || seite.firma ? (seite.name || seite.firma) + ' ist informiert.' : 'Die Buchung ist angekommen.'}`),
+        h('div', { class: 'karte' },
+          h('ul', { class: 'liste' },
+            h('li', null, h('span', { class: 'k' }, 'Wann'), h('span', { class: 'w' }, `${fLang.format(beginn)}\n${spanne(beginn, ende)}`)),
+            h('li', null, h('span', { class: 'k' }, 'Wie'), h('span', { class: 'w' }, ARTEN[r.art].name + (artHinweis(seite, r.art) ? '\n' + artHinweis(seite, r.art) : ''))),
+            h('li', null, h('span', { class: 'k' }, 'Mit'), h('span', { class: 'w' }, [seite.name, seite.firma].filter(Boolean).join('\n') || wer))),
+          h('p', { style: 'margin:16px 0 0' },
+            h('a', { class: 'kn haupt voll', href: dateiAdresse(datei, 'text/calendar;charset=utf-8'), download: 'termin.ics' }, bild('kalender'), 'In den Kalender eintragen'))),
+        h('div', { class: 'karte' },
+          h('h2', null, 'Kommt etwas dazwischen?'),
+          h('p', { class: 'leise' }, 'Über diesen Link lässt sich der Termin absagen. Am besten jetzt speichern – er steht auch im Kalendereintrag.'),
+          h('span', { class: 'linkfeld' }, absageLink),
+          h('p', { class: 'reihe', style: 'margin:12px 0 0' },
+            h('button', { class: 'kn', type: 'button', onclick: () => kopieren(absageLink, 'Link kopiert.') }, bild('kopie'), 'Link kopieren'),
+            seite.telefon ? h('a', { class: 'kn', href: 'tel:' + seite.telefon.replace(/[^0-9+]/g, '') }, bild('telefon'), seite.telefon) : null)),
+      );
+      const $fertig = document.getElementById('fertig');
+      $fertig.focus({ preventScroll: true });
+      window.scrollTo({ top: 0 });
+    }
+
+    /* --- Seite ------------------------------------------------------- */
+    const leer = !erster;
+    let nr = 0;
+    const schritt = (titel) => h('h2', { class: 'schritt' }, h('span', { class: 'nr', 'aria-hidden': 'true' }, ++nr), titel);
+    zeige(
+      !seite.aktiv ? h('div', { class: 'hinweis akzent' }, 'Vorschau: Diese Seite ist noch nicht online. Kunden sehen sie erst, wenn sie online geschaltet ist.') : null,
+      h('h1', null, 'Termin ', h('span', { class: 'mark' }, 'vereinbaren')),
+      seite.titel ? h('p', { class: 'unter' }, seite.titel) : null,
+      seite.begruessung ? h('p', { class: 'gruss' }, seite.begruessung) : null,
+      leer
+        ? h('div', { class: 'karte' },
+            h('h2', null, 'Zurzeit sind keine Termine frei'),
+            h('p', { class: 'leise' }, 'Bitte direkt melden – dann findet sich ein Termin.'),
+            h('p', { class: 'reihe' },
+              seite.telefon ? h('a', { class: 'kn', href: 'tel:' + seite.telefon.replace(/[^0-9+]/g, '') }, bild('telefon'), seite.telefon) : null,
+              seite.email ? h('a', { class: 'kn', href: 'mailto:' + seite.email }, seite.email) : null))
+        : [
+            arten.length > 1 ? h('section', { class: 'karte' }, schritt('Art des Termins'), h('p', { class: 'leise' }, 'Wie soll das Gespräch stattfinden?'), $art) : $art,
+            h('section', { class: 'karte' }, schritt('Tag und Uhrzeit'), h('p', { class: 'leise' }, 'Alle Zeiten in deutscher Zeit.'), $kal, $zeiten),
+            h('section', { class: 'karte' }, schritt('Kontaktdaten'),
+              h('p', { class: 'leise' }, 'Telefon oder E-Mail – eines genügt.'),
+              h('form', { novalidate: true, onsubmit: absenden },
+                $gewaehlt,
+                feld(fName, 'Vor- und Nachname'),
+                h('div', { class: 'zwei' }, feld(fTel, 'Telefon'), feld(fMail, 'E-Mail')),
+                feld(fText, 'Nachricht', null, true),
+                h('div', { class: 'falle', 'aria-hidden': 'true' }, h('label', null, 'Bitte frei lassen', fFalle)),
+                $formFehler,
+                $senden,
+                h('p', { class: 'leise klein', style: 'margin:12px 0 0;text-align:center' },
+                  `Die Angaben gehen nur an ${wer} und dienen der Terminabstimmung. Sie werden spätestens ${LOESCHFRIST_TAGE} Tage nach dem Termin gelöscht.`,
+                  seite.datenschutz_url ? [' ', h('a', { href: seite.datenschutz_url, target: '_blank', rel: 'noopener noreferrer' }, 'Datenschutz')] : null))),
+          ],
+    );
+    if (!leer) { zeichneArt(); zeichneKalender(); zeichneZeiten(); zeichneGewaehlt(); }
+  }
+
+  /* ================================================================== */
+  /* KUNDE: Termin absagen                                              */
+  /* ================================================================== */
+  async function seiteAbsage(code) {
+    document.title = 'Termin absagen';
+    kopf('Termin absagen');
+    fussKunde(null);
+    if (!UUID.test(code)) return zeigeHinweisseite('Dieser Link ist nicht gültig', 'Bitte den vollständigen Link aus der Bestätigung verwenden.');
+    zeigeLaden();
+    let b;
+    try {
+      b = await rpc('termin_absage_ansehen', { p_code: code });
+    } catch {
+      return zeigeHinweisseite('Die Seite lässt sich gerade nicht laden', 'Bitte noch einmal versuchen.', true);
+    }
+    if (!b) return zeigeHinweisseite('Dieser Link ist nicht mehr gültig', 'Der Termin wurde nicht gefunden.');
+
+    akzentSetzen(b.farbe);
+    const wer = b.name || b.firma || '';
+    kopf(wer || 'Termin absagen', b.name && b.firma ? b.firma : '');
+    const beginn = new Date(b.beginn);
+    const ende = new Date(b.ende);
+    const neuLink = b.kennung ? `${BASIS}?b=${encodeURIComponent(b.kennung)}` : null;
+    const uebersicht = () => h('div', { class: 'karte' }, h('ul', { class: 'liste' },
+      h('li', null, h('span', { class: 'k' }, 'Wann'), h('span', { class: 'w' }, `${fLang.format(beginn)}\n${spanne(beginn, ende)}`)),
+      h('li', null, h('span', { class: 'k' }, 'Wie'), h('span', { class: 'w' }, (ARTEN[b.art] || {}).name || '')),
+      wer ? h('li', null, h('span', { class: 'k' }, 'Mit'), h('span', { class: 'w' }, [b.name, b.firma].filter(Boolean).join('\n'))) : null));
+    const neuKnopf = () => (neuLink ? h('p', null, h('a', { class: 'kn haupt', href: neuLink }, 'Neuen Termin wählen')) : null);
+
+    function abgesagt() {
+      document.title = 'Termin abgesagt';
+      zeige(h('h1', { tabindex: '-1' }, 'Der Termin ist ', h('span', { class: 'mark' }, 'abgesagt')),
+        h('p', { class: 'unter' }, wer ? `${wer} ist informiert.` : 'Die Absage ist angekommen.'), uebersicht(), neuKnopf());
+    }
+    if (b.status === 'abgesagt') {
+      return zeige(h('h1', null, 'Dieser Termin ist bereits abgesagt'), uebersicht(), neuKnopf());
+    }
+    if (b.vorbei) {
+      return zeige(h('h1', null, 'Dieser Termin liegt in der Vergangenheit'), uebersicht(), neuKnopf());
+    }
+
+    const $frage = h('div');
+    const fragen = () => setze($frage, h('button', { class: 'kn gefahr', type: 'button', onclick: sicher }, 'Termin absagen'));
+    function sicher() {
+      setze($frage, 
+        h('div', { class: 'hinweis schlecht' }, 'Wirklich absagen? Die Zeit wird sofort wieder für andere frei.'),
+        h('p', { class: 'reihe' },
+          h('button', { class: 'kn gefahr fest', type: 'button', onclick: async (ev) => {
+            ev.currentTarget.disabled = true;
+            try {
+              const ok = await rpc('termin_absagen', { p_code: code });
+              if (ok) abgesagt(); else { melde('Der Termin ließ sich nicht mehr absagen.'); fragen(); }
+            } catch { melde('Das hat nicht geklappt. Bitte noch einmal versuchen.'); fragen(); }
+          } }, 'Ja, absagen'),
+          h('button', { class: 'kn', type: 'button', onclick: fragen }, 'Doch nicht')));
+    }
+    fragen();
+    zeige(h('h1', null, 'Termin ', h('span', { class: 'mark' }, 'absagen')),
+      h('p', { class: 'unter' }, 'Dieser Termin ist gebucht:'), uebersicht(), $frage);
+  }
+
+  /* ================================================================== */
+  /* BERATER: einrichten und Termine verwalten                          */
+  /* ================================================================== */
+  function ladeBibliothek() {
+    if (window.TerminLib) return Promise.resolve(window.TerminLib);
+    const orte = [new URL(BIBLIOTHEK, location.href).href, new URL('termin/' + BIBLIOTHEK, location.href).href];
+    return orte.reduce((vorher, ort) => vorher.catch(() => new Promise((gut, schlecht) => {
+      const s = document.createElement('script');
+      s.src = ort;
+      s.onload = () => (window.TerminLib ? gut(window.TerminLib) : schlecht(new Error('leer')));
+      s.onerror = () => schlecht(new Error('fehlt'));
+      document.head.append(s);
+    })), Promise.reject(new Error('start')));
+  }
+
+  const kennungAus = (text) => String(text || '').toLowerCase()
+    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/g, '');
+
+  async function bereichBerater() {
+    document.title = 'Terminbuchung einrichten';
+    document.body.classList.add('breit');
+    kopf('JS-Rentenplaner', 'Terminbuchung');
+    fuss([['Impressum', APP_URL + '/impressum'], ['Datenschutz', APP_URL + '/datenschutz'], ['Zum Rentenplaner', APP_URL]]);
+    zeigeLaden();
+
+    let lib;
+    try { lib = await ladeBibliothek(); } catch {
+      return zeigeHinweisseite('Die Seite ist nicht vollständig geladen', 'Ein Teil der Seite ließ sich nicht laden. Bitte neu laden.', true);
+    }
+    const sb = lib.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+
+    const B = { nutzer: null, seite: null, profil: null, buchungen: [], sperren: [], reiter: null, ansicht: 'kommend', ungespeichert: false };
+    window.addEventListener('beforeunload', (ev) => { if (B.ungespeichert) { ev.preventDefault(); ev.returnValue = ''; } });
+
+    const { data: sitzung } = await sb.auth.getSession();
+    B.nutzer = sitzung && sitzung.session ? sitzung.session.user : null;
+    sb.auth.onAuthStateChange((_ereignis, s) => {
+      const neu = s ? s.user : null;
+      if ((neu && neu.id) === (B.nutzer && B.nutzer.id)) return;
+      B.nutzer = neu;
+      setTimeout(() => (B.nutzer ? starten() : anmeldung()), 0);
+    });
+    if (B.nutzer) starten(); else anmeldung();
+
+    /* --- Anmeldung --------------------------------------------------- */
+    function anmeldung() {
+      B.ungespeichert = false;
+      kopf('JS-Rentenplaner', 'Terminbuchung');
+      const fMail = h('input', { class: 'eingabe', id: 'a-mail', type: 'email', name: 'email', inputmode: 'email', autocomplete: 'email', spellcheck: 'false', required: true, placeholder: 'ihre@adresse.de' });
+      const fPass = h('input', { class: 'eingabe', id: 'a-pass', type: 'password', name: 'password', autocomplete: 'current-password', required: true });
+      const $fehler = h('div', { role: 'alert' });
+      const $kn = h('button', { class: 'kn haupt voll', type: 'submit' }, bild('rein'), 'Anmelden');
+      zeige(
+        h('h1', null, 'Terminbuchung ', h('span', { class: 'mark' }, 'einrichten')),
+        h('p', { class: 'unter' }, 'Mit dem Konto des JS-Rentenplaners anmelden – dann Bürozeiten, Termindauer und Terminarten festlegen und den eigenen Buchungslink an Kunden geben.'),
+        h('form', { class: 'karte', style: 'max-width:440px', onsubmit: async (ev) => {
+          ev.preventDefault();
+          $fehler.textContent = '';
+          $kn.disabled = true;
+          const { error } = await sb.auth.signInWithPassword({ email: fMail.value.trim(), password: fPass.value });
+          $kn.disabled = false;
+          if (error) {
+            setze($fehler, h('div', { class: 'hinweis schlecht' },
+              /confirm/i.test(error.message) ? 'Die E-Mail-Adresse ist noch nicht bestätigt. Bitte den Link in der Bestätigungsmail öffnen.'
+                : /invalid/i.test(error.message) ? 'E-Mail-Adresse oder Passwort stimmen nicht.'
+                : 'Die Anmeldung hat nicht geklappt. Bitte noch einmal versuchen.'));
+          }
+        } },
+          h('label', { class: 'feld', for: 'a-mail' }, h('span', { class: 'name' }, 'E-Mail-Adresse'), fMail),
+          h('label', { class: 'feld', for: 'a-pass' }, h('span', { class: 'name' }, 'Passwort'), fPass),
+          $fehler, $kn,
+          h('p', { class: 'klein', style: 'margin:16px 0 0;padding-top:14px;border-top:1px solid var(--linie)' },
+            h('a', { href: APP_URL + '/preise', style: 'font-weight:600' }, 'Noch kein Konto? 30 Tage kostenlos testen'), h('br'),
+            h('a', { href: APP_URL, class: 'leise' }, 'Passwort vergessen? Im Rentenplaner zurücksetzen'))),
+      );
+    }
+
+    /* --- Daten ------------------------------------------------------- */
+    async function ladeBuchungen() {
+      const { data, error } = await sb.from('termin_buchungen')
+        .select('id,beginn,ende,art,name,email,telefon,nachricht,status,abgesagt_am,abgesagt_von,erstellt_am')
+        .order('beginn', { ascending: true }).limit(2000);
+      if (error) throw error;
+      B.buchungen = data || [];
+    }
+    async function ladeSperren() {
+      const { data, error } = await sb.from('termin_sperren').select('id,von,bis,notiz').order('von', { ascending: true }).limit(400);
+      if (error) throw error;
+      B.sperren = data || [];
+    }
+    async function starten() {
+      zeigeLaden();
+      kopf('JS-Rentenplaner', 'Terminbuchung',
+        h('button', { class: 'kn still schmal', type: 'button', onclick: async () => {
+          if (B.ungespeichert && !confirm('Es gibt ungespeicherte Änderungen. Trotzdem abmelden?')) return;
+          B.ungespeichert = false;
+          await sb.auth.signOut({ scope: 'local' });
+        } }, 'Abmelden'));
+      try {
+        const [seite, profil] = await Promise.all([
+          sb.from('termin_seiten').select('*').eq('besitzer', B.nutzer.id).maybeSingle(),
+          sb.from('berater_profil').select('firma,berater,telefon,email').eq('besitzer', B.nutzer.id).maybeSingle(),
+        ]);
+        if (seite.error) throw seite.error;
+        B.seite = seite.data || null;
+        B.profil = profil.data || null;
+        await Promise.all([ladeBuchungen(), ladeSperren()]);
+      } catch {
+        return zeigeHinweisseite('Die Daten lassen sich gerade nicht laden', 'Bitte noch einmal versuchen.', true);
+      }
+      const wunsch = location.hash.slice(1);
+      B.reiter = ['termine', 'einrichtung', 'sperren'].includes(wunsch) ? wunsch : (B.seite ? 'termine' : 'einrichtung');
+      if (!B.seite) B.reiter = 'einrichtung';
+      zeichne();
+    }
+
+    const meinLink = () => `${BASIS}?b=${B.seite.kennung}`;
+    const kommende = () => B.buchungen.filter((b) => b.status === 'gebucht' && new Date(b.ende) > new Date());
+
+    /* --- Rahmen ------------------------------------------------------ */
+    function zeichne() {
+      const reiter = [['termine', 'Termine', kommende().length], ['einrichtung', 'Einrichtung'], ['sperren', 'Sperrzeiten']];
+      const $inhaltReiter = h('div', { style: 'padding-top:18px' });
+      const wechseln = (name) => {
+        if (name === B.reiter) return;
+        if (B.ungespeichert && !confirm('Es gibt ungespeicherte Änderungen. Trotzdem wechseln?')) return;
+        B.ungespeichert = false;
+        B.reiter = name;
+        history.replaceState(null, '', '#' + name);
+        zeichne();
+      };
+      zeige(
+        h('h1', null, B.seite ? ['Ihre ', h('span', { class: 'mark' }, 'Terminbuchung')] : ['Buchungsseite ', h('span', { class: 'mark' }, 'einrichten')]),
+        B.seite ? null : h('p', { class: 'unter' }, 'In wenigen Minuten zur eigenen Buchungsseite: Zeiten festlegen, speichern, Link an Kunden geben.'),
+        B.seite ? linkKarte() : null,
+        B.seite ? h('div', { class: 'reiter', role: 'tablist' }, reiter.map(([name, text, zahl]) =>
+          h('button', { type: 'button', role: 'tab', 'aria-selected': String(B.reiter === name), onclick: () => wechseln(name) },
+            text, zahl ? h('span', { class: 'zahl' }, zahl) : null))) : null,
+        $inhaltReiter,
+      );
+      if (B.reiter === 'termine') zeichneTermine($inhaltReiter);
+      else if (B.reiter === 'sperren') zeichneSperren($inhaltReiter);
+      else zeichneEinrichtung($inhaltReiter);
+    }
+
+    function linkKarte() {
+      const link = meinLink();
+      const $qr = h('div', { class: 'qr', hidden: true });
+      function qrZeigen() {
+        if (!$qr.hidden) { $qr.hidden = true; return; }
+        const q = lib.qrcode(0, 'M');
+        q.addData(link);
+        q.make();
+        const n = q.getModuleCount();
+        const rand = 4;
+        const px = 16;
+        const c = h('canvas', { width: (n + rand * 2) * px, height: (n + rand * 2) * px, role: 'img', 'aria-label': 'QR-Code zum Buchungslink' });
+        const g = c.getContext('2d');
+        g.fillStyle = '#fff';
+        g.fillRect(0, 0, c.width, c.height);
+        g.fillStyle = '#000';
+        for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + rand) * px, (y + rand) * px, px, px);
+        setze($qr, c, h('button', { class: 'kn schmal', type: 'button', onclick: () => c.toBlob((blob) => {
+          const a = h('a', { href: URL.createObjectURL(blob), download: `buchungslink-${B.seite.kennung}.png` });
+          document.body.append(a); a.click(); a.remove();
+        }) }, bild('runter', 16), 'QR-Code als Bild speichern'));
+        $qr.hidden = false;
+      }
+      return h('div', { class: 'karte' },
+        h('div', { class: 'reihe', style: 'justify-content:space-between;margin-bottom:10px' },
+          h('h2', { style: 'margin:0' }, 'Ihr Buchungslink'),
+          h('span', { class: 'status' + (B.seite.aktiv ? ' an' : '') }, B.seite.aktiv ? 'Online' : 'Entwurf')),
+        h('span', { class: 'linkfeld' }, link),
+        B.seite.aktiv ? null : h('p', { class: 'leise klein', style: 'margin:8px 0 0' }, 'Kunden sehen die Seite erst, wenn sie unter „Einrichtung“ online geschaltet ist. Sie selbst sehen schon die Vorschau.'),
+        h('div', { class: 'reihe', style: 'margin-top:12px' },
+          h('button', { class: 'kn schmal', type: 'button', onclick: () => kopieren(link, 'Link kopiert.') }, bild('kopie', 16), 'Kopieren'),
+          h('a', { class: 'kn schmal', href: link, target: '_blank', rel: 'noopener' }, bild('pfeil', 16), B.seite.aktiv ? 'Öffnen' : 'Vorschau'),
+          h('button', { class: 'kn schmal', type: 'button', onclick: qrZeigen }, 'QR-Code')),
+        $qr);
+    }
+
+    /* --- Einrichtung ------------------------------------------------- */
+    function zeichneEinrichtung($ziel) {
+      const s = B.seite;
+      const p = B.profil || {};
+      const neu = !s;
+      const wert = (k, sonst) => (s ? s[k] : sonst);
+      const zeiten = {};
+      for (let t = 1; t <= 7; t++) {
+        const vorhanden = s ? (s.zeiten && s.zeiten[t]) || [] : (t <= 5 ? [['09:00', '12:00'], ['14:00', '17:00']] : []);
+        zeiten[t] = vorhanden.map(([von, bis]) => ({ von, bis }));
+      }
+      let n = 0;
+      const eingabe = (attrs) => h(attrs.zeilen ? 'textarea' : 'input', Object.assign({ class: 'eingabe', id: 'e-' + (++n), type: attrs.zeilen ? null : 'text', rows: attrs.zeilen || null }, attrs, { zeilen: null }));
+      const feld = (name, el, hilfe, frei, ziel) => h('label', { class: 'feld', for: (ziel || el).id },
+        h('span', { class: 'name' }, name, frei ? h('span', { class: 'frei' }, ' (freiwillig)') : null), el,
+        hilfe ? h('span', { class: 'hilfe' }, hilfe) : null);
+      const auswahl = (aktuell, paare) => {
+        const el = h('select', { class: 'eingabe', id: 'e-' + (++n) }, paare.map(([v, text]) => h('option', { value: String(v) }, text)));
+        if (!paare.some(([v]) => v === aktuell)) el.append(h('option', { value: String(aktuell) }, `${aktuell}`));
+        el.value = String(aktuell);
+        return el;
+      };
+
+      const fNameB = eingabe({ value: wert('name', p.berater || ''), maxlength: 120, autocomplete: 'name' });
+      const fFirma = eingabe({ value: wert('firma', p.firma || ''), maxlength: 120, autocomplete: 'organization' });
+      const fKennung = eingabe({ value: wert('kennung', kennungAus(p.berater || p.firma || '')), maxlength: 40, spellcheck: 'false', autocapitalize: 'none', autocomplete: 'off', placeholder: 'vorname-nachname' });
+      const fTitel = eingabe({ value: wert('titel', ''), maxlength: 120, placeholder: 'Beratung zum Altersvorsorgedepot' });
+      const fGruss = eingabe({ value: wert('begruessung', ''), maxlength: 1000, zeilen: 3, placeholder: 'Ein kurzer Satz, worum es im Gespräch geht.' });
+      const fTel = eingabe({ value: wert('telefon', p.telefon || ''), maxlength: 40, type: 'tel', inputmode: 'tel', autocomplete: 'tel' });
+      const fMail = eingabe({ value: wert('email', p.email || ''), maxlength: 254, type: 'email', inputmode: 'email', autocomplete: 'email', spellcheck: 'false' });
+      const arten = new Set(wert('arten', ['vor_ort', 'telefon']));
+      const fOrt = eingabe({ value: wert('ort', ''), maxlength: 300, zeilen: 2, autocomplete: 'street-address', placeholder: 'Straße und Hausnummer, PLZ Ort' });
+      const fVideo = eingabe({ value: wert('video_hinweis', ''), maxlength: 300, placeholder: 'Den Link zum Videogespräch sende ich vorab per E-Mail.' });
+      const fDauer = auswahl(wert('dauer', 30), [[15, '15 Minuten'], [20, '20 Minuten'], [30, '30 Minuten'], [45, '45 Minuten'], [60, '60 Minuten'], [90, '90 Minuten'], [120, '2 Stunden']]);
+      const fPuffer = auswahl(wert('puffer', 0), [[0, 'keine Pause'], [5, '5 Minuten'], [10, '10 Minuten'], [15, '15 Minuten'], [30, '30 Minuten'], [60, '60 Minuten']]);
+      const fVorlauf = auswahl(wert('vorlauf_stunden', 24), [[2, '2 Stunden vorher'], [12, '12 Stunden vorher'], [24, '1 Tag vorher'], [48, '2 Tage vorher'], [72, '3 Tage vorher'], [168, '1 Woche vorher']]);
+      const fVon = eingabe({ value: wert('von', '') || '', type: 'date' });
+      const fBis = eingabe({ value: wert('bis', '') || '', type: 'date' });
+      const fDs = eingabe({ value: wert('datenschutz_url', ''), maxlength: 300, type: 'url', inputmode: 'url', spellcheck: 'false', placeholder: 'https://…' });
+      const fImp = eingabe({ value: wert('impressum_url', ''), maxlength: 300, type: 'url', inputmode: 'url', spellcheck: 'false', placeholder: 'https://…' });
+      const fAktiv = h('input', { type: 'checkbox', checked: s ? s.aktiv : true });
+      const $fehler = h('div', { role: 'alert' });
+      const $speichern = h('button', { class: 'kn haupt voll', type: 'submit' }, neu ? 'Buchungsseite anlegen' : 'Änderungen speichern');
+
+      const artHaken = (art, zusatz) => {
+        const box = h('input', { type: 'checkbox', checked: arten.has(art), onchange: () => {
+          if (box.checked) arten.add(art); else arten.delete(art);
+          if (zusatz) zusatz.hidden = !box.checked;
+        } });
+        if (zusatz) zusatz.hidden = !arten.has(art);
+        return [h('label', { class: 'haken' }, box, h('span', null, h('strong', { style: 'font-weight:600' }, ARTEN[art].name))), zusatz];
+      };
+
+      const $tage = h('div');
+      function naechstesFenster(liste) {
+        const letztes = liste[liste.length - 1];
+        if (!letztes) return { von: '09:00', bis: '12:00' };
+        if (letztes.bis <= '13:00') return { von: '14:00', bis: '17:00' };
+        const ab = Math.min(Number(letztes.bis.slice(0, 2)) + 1, 22);
+        return { von: `${zwei(ab)}:00`, bis: `${zwei(Math.min(ab + 2, 23))}:00` };
+      }
+      function zeichneTag(t) {
+        const liste = zeiten[t];
+        const $reihe = h('div', { class: 'wochentag' },
+          h('strong', null, WOCHENTAGE[t - 1]),
+          h('div', null,
+            liste.length ? null : h('p', { class: 'leise', style: 'margin:9px 0 8px' }, 'geschlossen'),
+            liste.map((f, i) => h('div', { class: 'fenster' },
+              h('input', { class: 'eingabe', type: 'time', step: 300, value: f.von, 'aria-label': `${WOCHENTAGE[t - 1]}, Fenster ${i + 1}: von`, onchange: (ev) => { f.von = ev.target.value; } }),
+              h('span', { class: 'leise' }, 'bis'),
+              h('input', { class: 'eingabe', type: 'time', step: 300, value: f.bis, 'aria-label': `${WOCHENTAGE[t - 1]}, Fenster ${i + 1}: bis`, onchange: (ev) => { f.bis = ev.target.value; } }),
+              h('button', { class: 'kn still', type: 'button', 'aria-label': `${WOCHENTAGE[t - 1]}, Fenster ${i + 1} entfernen`, onclick: () => { liste.splice(i, 1); geaendert(); neuTag(t); } }, bild('kreuz', 16)))),
+            liste.length < 4 ? h('button', { class: 'kn schmal', type: 'button', onclick: () => {
+              liste.push(naechstesFenster(liste));
+              geaendert(); neuTag(t);
+            } }, bild('plus', 16), liste.length ? 'Weiteres Zeitfenster' : 'Zeitfenster') : null));
+        $reihe.dataset.tag = t;
+        return $reihe;
+      }
+      function neuTag(t) { $tage.querySelector(`[data-tag="${t}"]`).replaceWith(zeichneTag(t)); }
+      for (let t = 1; t <= 7; t++) $tage.append(zeichneTag(t));
+
+      function geaendert() { B.ungespeichert = true; }
+
+      async function speichern(ev) {
+        ev.preventDefault();
+        $fehler.textContent = '';
+        const stopp = (text, el) => {
+          setze($fehler, h('div', { class: 'hinweis schlecht' }, text));
+          if (el) el.focus(); else $fehler.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        };
+        const kennung = fKennung.value.trim().toLowerCase();
+        if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(kennung)) return stopp('Die Kennung im Link braucht 3 bis 40 Zeichen: Kleinbuchstaben, Ziffern und Bindestriche, zum Beispiel „max-mustermann“.', fKennung);
+        if (!fNameB.value.trim()) return stopp('Bitte den Namen eintragen, den Kunden auf der Seite sehen.', fNameB);
+        if (!arten.size) return stopp('Bitte mindestens eine Terminart ankreuzen.');
+        if (arten.has('vor_ort') && !fOrt.value.trim()) return stopp('Für Termine vor Ort bitte die Adresse eintragen.', fOrt);
+        const zeitenJson = {};
+        let offen = 0;
+        for (let t = 1; t <= 7; t++) {
+          const liste = zeiten[t].slice().sort((a, b) => a.von.localeCompare(b.von));
+          let ende = '';
+          for (const f of liste) {
+            if (!/^\d\d:\d\d$/.test(f.von) || !/^\d\d:\d\d$/.test(f.bis)) return stopp(`${WOCHENTAGE[t - 1]}: Bitte beide Uhrzeiten eintragen.`);
+            if (f.bis <= f.von) return stopp(`${WOCHENTAGE[t - 1]}: Das Ende muss nach dem Beginn liegen.`);
+            if (f.von < ende) return stopp(`${WOCHENTAGE[t - 1]}: Die Zeitfenster überschneiden sich.`);
+            ende = f.bis;
+          }
+          if (liste.length) { zeitenJson[t] = liste.map((f) => [f.von, f.bis]); offen += liste.length; }
+        }
+        if (fAktiv.checked && !offen) return stopp('Bitte mindestens ein Zeitfenster bei den Bürozeiten eintragen – sonst ist nichts buchbar.');
+        if (fVon.value && fBis.value && fBis.value < fVon.value) return stopp('Der Buchungszeitraum endet vor seinem Beginn.', fBis);
+        for (const f of [fDs, fImp]) {
+          const v = f.value.trim();
+          if (v && !/^https:\/\/\S+$/.test(v)) return stopp('Links bitte vollständig mit https:// eintragen.', f);
+        }
+
+        const daten = {
+          besitzer: B.nutzer.id, kennung, aktiv: fAktiv.checked,
+          name: fNameB.value.trim(), firma: fFirma.value.trim(), titel: fTitel.value.trim(), begruessung: fGruss.value.trim(),
+          telefon: fTel.value.trim(), email: fMail.value.trim(),
+          arten: ARTEN_FOLGE.filter((a) => arten.has(a)), ort: fOrt.value.trim(), video_hinweis: fVideo.value.trim(),
+          dauer: Number(fDauer.value), puffer: Number(fPuffer.value), vorlauf_stunden: Number(fVorlauf.value),
+          von: fVon.value || null, bis: fBis.value || null, zeiten: zeitenJson,
+          datenschutz_url: fDs.value.trim(), impressum_url: fImp.value.trim(),
+        };
+        $speichern.disabled = true;
+        const { data, error } = await sb.from('termin_seiten').upsert(daten, { onConflict: 'besitzer' }).select().single();
+        $speichern.disabled = false;
+        if (error) {
+          if (error.code === '23505') return stopp('Diese Kennung ist schon vergeben. Bitte eine andere wählen.', fKennung);
+          if (error.hint === 'zeiten') return stopp('Die Bürozeiten sind nicht stimmig. Bitte die Zeitfenster prüfen.');
+          return stopp('Das Speichern hat nicht geklappt. Bitte die Eingaben prüfen und noch einmal versuchen.');
+        }
+        B.seite = data;
+        B.ungespeichert = false;
+        melde(neu ? 'Die Buchungsseite ist angelegt.' : 'Gespeichert.');
+        if (neu) { B.reiter = 'einrichtung'; history.replaceState(null, '', '#einrichtung'); }
+        zeichne();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      setze($ziel, h('form', { novalidate: true, onsubmit: speichern, oninput: geaendert, onchange: geaendert },
+        h('div', { class: 'karte' },
+          h('div', { class: 'abschnitt' },
+            h('h2', null, 'Auftritt'),
+            h('p', { class: 'leise' }, 'Das sehen Kunden oben auf der Buchungsseite.'),
+            h('div', { class: 'zwei' }, feld('Name', fNameB), feld('Firma oder Agentur', fFirma, null, true)),
+            feld('Kennung im Link', h('span', { class: 'vorsatz' }, h('span', null, '…?b='), fKennung), 'Kleinbuchstaben, Ziffern und Bindestriche. Wer den Link schon verteilt hat, sollte die Kennung nicht mehr ändern.', false, fKennung),
+            feld('Überschrift', fTitel, null, true),
+            feld('Begrüßung', fGruss, null, true),
+            h('div', { class: 'zwei' }, feld('Telefon für Rückfragen', fTel, null, true), feld('E-Mail für Rückfragen', fMail, null, true))),
+          h('div', { class: 'abschnitt' },
+            h('h2', null, 'Terminarten'),
+            h('p', { class: 'leise' }, 'Mehrere sind möglich – der Kunde wählt dann selbst.'),
+            artHaken('vor_ort', h('div', { style: 'margin:0 0 6px 30px' }, feld('Adresse', fOrt))),
+            artHaken('telefon'),
+            artHaken('video', h('div', { style: 'margin:0 0 6px 30px' }, feld('Hinweis zum Videogespräch', fVideo, null, true)))),
+          h('div', { class: 'abschnitt' },
+            h('h2', null, 'Dauer und Abstand'),
+            h('div', { class: 'zwei' }, feld('Termindauer', fDauer), feld('Pause zwischen Terminen', fPuffer)),
+            feld('Frühestens buchbar', fVorlauf, 'So kurzfristig darf höchstens gebucht werden.')),
+          h('div', { class: 'abschnitt' },
+            h('h2', null, 'Bürozeiten'),
+            h('p', { class: 'leise' }, 'In diesen Zeiten können Kunden buchen. Einzelne Tage oder Stunden sperren Sie unter „Sperrzeiten“.'),
+            $tage),
+          h('div', { class: 'abschnitt' },
+            h('h2', null, 'Buchungszeitraum'),
+            h('p', { class: 'leise' }, 'Leer lassen heißt: ab sofort und ohne Enddatum (bis zu sechs Monate im Voraus).'),
+            h('div', { class: 'zwei' }, feld('Erster Tag', fVon, null, true), feld('Letzter Tag', fBis, null, true))),
+          h('div', { class: 'abschnitt' },
+            h('h2', null, 'Rechtliches'),
+            h('p', { class: 'leise' }, 'Für die Angaben Ihrer Kunden sind Sie verantwortlich. Die Links zu Ihrem Impressum und Ihrer Datenschutzerklärung stehen unten auf der Buchungsseite – so können Kunden sie vor der Buchung lesen.'),
+            h('div', { class: 'zwei' }, feld('Datenschutzerklärung', fDs, null, true), feld('Impressum', fImp, null, true))),
+          h('div', { class: 'abschnitt' },
+            h('label', { class: 'haken' }, fAktiv, h('span', null, h('strong', { style: 'font-weight:600' }, 'Buchungsseite ist online'), h('br'),
+              h('span', { class: 'leise klein' }, 'Ohne Haken bleibt sie ein Entwurf, den nur Sie sehen.'))))),
+        h('div', { class: 'speichern' }, $fehler, $speichern)));
+    }
+
+    /* --- Termine ----------------------------------------------------- */
+    function zeichneTermine($ziel) {
+      const jetzt = new Date();
+      const filter = {
+        kommend: (b) => b.status === 'gebucht' && new Date(b.ende) > jetzt,
+        vergangen: (b) => b.status === 'gebucht' && new Date(b.ende) <= jetzt,
+        abgesagt: (b) => b.status === 'abgesagt',
+      };
+      let liste = B.buchungen.filter(filter[B.ansicht]);
+      if (B.ansicht !== 'kommend') liste = liste.slice().reverse();
+
+      const fAnsicht = h('select', { class: 'eingabe', style: 'width:auto;min-height:38px;padding:6px 10px;font-size:14px', 'aria-label': 'Welche Termine anzeigen',
+        onchange: (ev) => { B.ansicht = ev.target.value; zeichneTermine($ziel); } },
+        [['kommend', 'Kommende'], ['vergangen', 'Vergangene'], ['abgesagt', 'Abgesagte']].map(([v, t]) => h('option', { value: v }, `${t} (${B.buchungen.filter(filter[v]).length})`)));
+      fAnsicht.value = B.ansicht;
+
+      const kopfzeile = h('div', { class: 'reihe', style: 'justify-content:space-between' },
+        fAnsicht,
+        h('div', { class: 'reihe' },
+          h('button', { class: 'kn schmal', type: 'button', onclick: async () => {
+            try { await ladeBuchungen(); zeichne(); melde('Aktualisiert.'); } catch { melde('Aktualisieren hat nicht geklappt.'); }
+          } }, 'Aktualisieren'),
+          h('button', { class: 'kn schmal', type: 'button', disabled: !B.buchungen.length, onclick: tabelle }, bild('runter', 16), 'Excel-Tabelle')));
+
+      // Die Frist steht da, bevor sie greift: Wer Termine laenger braucht, sichert sie vorher.
+      const frist = h('p', { class: 'leise klein', style: 'margin:16px 0 0' },
+        `Termine werden ${LOESCHFRIST_TAGE} Tage nach dem Termin automatisch gelöscht. Wer sie länger braucht, sichert sie vorher als Excel-Tabelle.`);
+
+      if (!liste.length) {
+        setze($ziel, kopfzeile, h('div', { class: 'karte leer' },
+          B.ansicht === 'kommend'
+            ? [h('p', { style: 'margin:0 0 6px;color:var(--tinte);font-weight:500' }, 'Noch keine Buchungen'),
+               h('p', { style: 'margin:0' }, B.seite && B.seite.aktiv
+                 ? 'Sobald jemand bucht, steht der Termin hier – und Sie bekommen eine E-Mail.'
+                 : 'Die Buchungsseite ist noch ein Entwurf. Unter „Einrichtung“ schalten Sie sie online.')]
+            : h('p', { style: 'margin:0' }, 'Hier ist nichts.')), frist);
+        return;
+      }
+
+      const kinder = [kopfzeile];
+      let letzterTag = '';
+      for (const b of liste) {
+        const beginn = new Date(b.beginn);
+        const ende = new Date(b.ende);
+        const tag = tagVon(beginn);
+        if (tag !== letzterTag) { kinder.push(h('h3', { class: 'tag-kopf' }, fLang.format(beginn))); letzterTag = tag; }
+        const $aktion = h('div', { class: 'reihe' });
+        const knoepfe = () => setze($aktion, 
+          b.status === 'gebucht' && ende > jetzt ? h('button', { class: 'kn schmal gefahr', type: 'button', onclick: fragen }, 'Absagen') : null,
+          b.status === 'gebucht' && ende > jetzt ? h('button', { class: 'kn schmal', type: 'button', onclick: () => herunterladen('termin.ics', kalenderdatei({
+            uid: b.id, beginn, ende, titel: `Termin: ${b.name} (${ARTEN[b.art].kurz})`, ort: b.art === 'vor_ort' ? (B.seite && B.seite.ort) || '' : ARTEN[b.art].name,
+            text: [b.telefon && 'Telefon: ' + b.telefon, b.email && 'E-Mail: ' + b.email, b.nachricht && 'Nachricht: ' + b.nachricht].filter(Boolean).join('\n'),
+          }), 'text/calendar;charset=utf-8') }, bild('kalender', 16), 'In meinen Kalender') : null,
+          b.status === 'abgesagt' || ende <= jetzt ? h('button', { class: 'kn schmal still', type: 'button', onclick: loeschenFragen }, 'Löschen') : null);
+        function fragen() {
+          setze($aktion, 
+            h('div', { class: 'hinweis schlecht', style: 'flex-basis:100%;margin:0' }, 'Termin absagen? Der Kunde wird nicht automatisch benachrichtigt – bitte selbst Bescheid geben.'),
+            h('button', { class: 'kn schmal gefahr fest', type: 'button', onclick: async (ev) => {
+              ev.currentTarget.disabled = true;
+              const { data, error } = await sb.rpc('termin_buchung_absagen', { p_id: b.id });
+              if (error || !data) { melde('Das Absagen hat nicht geklappt.'); knoepfe(); return; }
+              await ladeBuchungen().catch(() => {});
+              melde('Termin abgesagt.');
+              zeichne();
+            } }, 'Ja, absagen'),
+            h('button', { class: 'kn schmal', type: 'button', onclick: knoepfe }, 'Doch nicht'));
+        }
+        function loeschenFragen() {
+          setze($aktion, 
+            h('button', { class: 'kn schmal gefahr fest', type: 'button', onclick: async (ev) => {
+              ev.currentTarget.disabled = true;
+              const { error } = await sb.from('termin_buchungen').delete().eq('id', b.id);
+              if (error) { melde('Das Löschen hat nicht geklappt.'); knoepfe(); return; }
+              B.buchungen = B.buchungen.filter((x) => x.id !== b.id);
+              melde('Gelöscht.');
+              zeichne();
+            } }, 'Endgültig löschen'),
+            h('button', { class: 'kn schmal', type: 'button', onclick: knoepfe }, 'Doch nicht'));
+        }
+        knoepfe();
+        kinder.push(h('article', { class: 'termin' + (b.status === 'abgesagt' ? ' weg' : '') },
+          h('div', { class: 'oben' }, h('span', { class: 'uhr' }, spanne(beginn, ende)),
+            h('span', { class: 'pille' + (b.status === 'abgesagt' ? ' grau' : '') },
+              b.status === 'abgesagt' ? `abgesagt ${b.abgesagt_von === 'kunde' ? 'vom Kunden' : 'von Ihnen'}` : ARTEN[b.art].kurz)),
+          h('div', { class: 'wer' }, b.name),
+          h('div', { class: 'kontakt' },
+            b.telefon ? h('a', { href: 'tel:' + b.telefon.replace(/[^0-9+]/g, '') }, b.telefon) : null,
+            b.email ? h('a', { href: 'mailto:' + b.email }, b.email) : null),
+          b.nachricht ? h('p', { class: 'text' }, b.nachricht) : null,
+          $aktion));
+      }
+      setze($ziel, ...kinder, frist);
+    }
+
+    function tabelle() {
+      // Zellen, die Excel als Formel lesen koennte, werden entschaerft.
+      const zelle = (wert) => {
+        let s = String(wert == null ? '' : wert);
+        if (/^[=+\-@\t\r]/.test(s) && !/^\+?[0-9 ()/.-]+$/.test(s)) s = "'" + s;
+        return '"' + s.replace(/"/g, '""') + '"';
+      };
+      const zeilen = [['Datum', 'Beginn', 'Ende', 'Art', 'Name', 'Telefon', 'E-Mail', 'Nachricht', 'Status', 'Gebucht am']];
+      for (const b of B.buchungen) {
+        const beginn = new Date(b.beginn);
+        zeilen.push([fDatum.format(beginn), uhr(beginn), uhr(new Date(b.ende)), ARTEN[b.art].name, b.name, b.telefon, b.email, b.nachricht,
+          b.status === 'abgesagt' ? `abgesagt (${b.abgesagt_von === 'kunde' ? 'Kunde' : 'Berater'})` : 'gebucht', fDatum.format(new Date(b.erstellt_am))]);
+      }
+      herunterladen(`termine-${heute()}.csv`, '\ufeff' + zeilen.map((z) => z.map(zelle).join(';')).join('\r\n') + '\r\n', 'text/csv;charset=utf-8');
+    }
+
+    /* --- Sperrzeiten ------------------------------------------------- */
+    function zeichneSperren($ziel) {
+      const morgen = tagPlus(heute(), 1);
+      const fVon = h('input', { class: 'eingabe', id: 's-von', type: 'date', value: morgen, required: true });
+      const fBis = h('input', { class: 'eingabe', id: 's-bis', type: 'date', value: morgen, required: true });
+      const fGanz = h('input', { type: 'checkbox', checked: true, onchange: () => { $uhr.hidden = fGanz.checked; } });
+      const fUhrVon = h('input', { class: 'eingabe', id: 's-uvon', type: 'time', step: 300, value: '09:00' });
+      const fUhrBis = h('input', { class: 'eingabe', id: 's-ubis', type: 'time', step: 300, value: '12:00' });
+      const fNotiz = h('input', { class: 'eingabe', id: 's-notiz', type: 'text', maxlength: 120, placeholder: 'Urlaub, Schulung, anderer Termin …' });
+      const $uhr = h('div', { class: 'zwei', hidden: true },
+        h('label', { class: 'feld', for: 's-uvon' }, h('span', { class: 'name' }, 'Am ersten Tag ab'), fUhrVon),
+        h('label', { class: 'feld', for: 's-ubis' }, h('span', { class: 'name' }, 'Am letzten Tag bis'), fUhrBis));
+      const $fehler = h('div', { role: 'alert' });
+      fVon.addEventListener('change', () => { if (fBis.value < fVon.value) fBis.value = fVon.value; });
+
+      async function eintragen(ev) {
+        ev.preventDefault();
+        $fehler.textContent = '';
+        const stopp = (text) => setze($fehler, h('div', { class: 'hinweis schlecht' }, text));
+        if (!fVon.value || !fBis.value) return stopp('Bitte beide Tage eintragen.');
+        if (fBis.value < fVon.value) return stopp('Der letzte Tag liegt vor dem ersten.');
+        let von, bis;
+        if (fGanz.checked) {
+          von = zeitpunkt(fVon.value, '00:00');
+          bis = zeitpunkt(tagPlus(fBis.value, 1), '00:00');
+        } else {
+          if (!fUhrVon.value || !fUhrBis.value) return stopp('Bitte beide Uhrzeiten eintragen.');
+          von = zeitpunkt(fVon.value, fUhrVon.value);
+          bis = zeitpunkt(fBis.value, fUhrBis.value);
+          if (bis <= von) return stopp('Das Ende muss nach dem Beginn liegen.');
+        }
+        const { error } = await sb.from('termin_sperren').insert({ besitzer: B.nutzer.id, von: von.toISOString(), bis: bis.toISOString(), notiz: fNotiz.value.trim() });
+        if (error) return stopp(error.hint === 'anzahl' ? 'Es sind höchstens 300 Sperrzeiten möglich. Bitte alte entfernen.' : 'Das Eintragen hat nicht geklappt.');
+        await ladeSperren().catch(() => {});
+        melde('Sperrzeit eingetragen.');
+        zeichneSperren($ziel);
+      }
+
+      const jetzt = new Date();
+      const offen = B.sperren.filter((s) => new Date(s.bis) > jetzt);
+      const text = (s) => {
+        const von = new Date(s.von);
+        const bis = new Date(s.bis);
+        const ganz = uhr(von) === '00:00' && uhr(bis) === '00:00';
+        if (ganz) {
+          const letzter = new Date(bis.getTime() - 60000);
+          return tagVon(von) === tagVon(letzter) ? `${fKurz.format(von)}, ganzer Tag` : `${fKurz.format(von)} bis ${fKurz.format(letzter)}`;
+        }
+        return tagVon(von) === tagVon(bis) ? `${fKurz.format(von)}, ${spanne(von, bis)}` : `${fKurz.format(von)}, ${uhr(von)} Uhr bis ${fKurz.format(bis)}, ${uhr(bis)} Uhr`;
+      };
+
+      setze($ziel, 
+        h('form', { class: 'karte', novalidate: true, onsubmit: eintragen },
+          h('h2', null, 'Zeit sperren'),
+          h('p', { class: 'leise' }, 'In gesperrten Zeiten ist nichts buchbar. Schon gebuchte Termine bleiben bestehen.'),
+          h('div', { class: 'zwei' },
+            h('label', { class: 'feld', for: 's-von' }, h('span', { class: 'name' }, 'Erster Tag'), fVon),
+            h('label', { class: 'feld', for: 's-bis' }, h('span', { class: 'name' }, 'Letzter Tag'), fBis)),
+          h('label', { class: 'haken' }, fGanz, h('span', null, 'Ganze Tage')),
+          $uhr,
+          h('label', { class: 'feld', for: 's-notiz', style: 'margin-top:8px' }, h('span', { class: 'name' }, 'Notiz', h('span', { class: 'frei' }, ' (nur für Sie)')), fNotiz),
+          $fehler,
+          h('button', { class: 'kn haupt', type: 'submit' }, 'Sperrzeit eintragen')),
+        h('h3', { class: 'tag-kopf' }, offen.length ? 'Eingetragene Sperrzeiten' : 'Keine Sperrzeiten eingetragen'),
+        offen.map((s) => h('div', { class: 'termin' },
+          h('div', { class: 'oben' },
+            h('span', null, h('span', { class: 'uhr' }, text(s)), s.notiz ? h('span', { class: 'leise' }, ' · ' + s.notiz) : null),
+            h('button', { class: 'kn schmal still', type: 'button', onclick: async (ev) => {
+              ev.currentTarget.disabled = true;
+              const { error } = await sb.from('termin_sperren').delete().eq('id', s.id);
+              if (error) { melde('Das Entfernen hat nicht geklappt.'); return; }
+              B.sperren = B.sperren.filter((x) => x.id !== s.id);
+              melde('Sperrzeit entfernt.');
+              zeichneSperren($ziel);
+            } }, 'Entfernen')))));
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Start                                                              */
+  /* ------------------------------------------------------------------ */
+  // Auf der Testseite (test.…) dasselbe Band wie im Rentenplaner (vite.config.ts) —
+  // diese Seite laeuft nicht durch den Build und setzt es deshalb selbst.
+  if (/^test\./i.test(location.hostname)) {
+    // aside: ein eigener Bereich der Seite — so steht das Band nicht ausserhalb aller Bereiche (Screenreader).
+    document.body.prepend(h('aside', { id: 'testversion', 'aria-label': 'Hinweis zur Testversion' }, 'TESTVERSION — diese Seite ist noch nicht live.'));
+  }
+
+  const frage = new URLSearchParams(location.search);
+  const absage = (frage.get('absage') || '').trim();
+  const kennung = (frage.get('b') || '').trim().toLowerCase();
+  if (absage) seiteAbsage(absage);
+  else if (kennung) seiteBuchen(kennung);
+  else bereichBerater();
+})();
+
+</script>
+</body>
+</html>

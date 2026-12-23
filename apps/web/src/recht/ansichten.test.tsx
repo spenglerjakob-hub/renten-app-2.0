@@ -71,6 +71,19 @@ describe('Rechtstexte auf der Live-Seite', () => {
     expect(text).toContain(BETREIBER.aufsicht);
   });
 
+  it('nennen in der Datenschutzerklärung die Terminbuchung — wer verantwortlich ist und wie lange die Angaben bleiben', async () => {
+    const { text, titel } = await seite('live', 'datenschutz');
+    expect(titel).toContain('13. Terminbuchung und weitere Seiten');
+    // Die Nutzungsbedingungen verweisen auf diese Nummern — sie duerfen nicht wandern.
+    expect(titel).toContain('7. bAV-Mitarbeiterberatung');
+    expect(titel).toContain('15. Speicherdauer im Überblick');
+    expect(titel).toContain('17. Datensicherheit');
+    expect(text).toContain('Abrufen kann diese Angaben nur der Berater, dem die Buchungsseite gehört.');
+    expect(text).toContain('spätestens 90 Tage nach dem Termin');
+    expect(text).toContain('Die E-Mail nennt Tag, Uhrzeit und Art des Termins — keine Angaben des Kunden.');
+    expect(text).toContain('DSGVO). Von uns erhalten Sie keine E-Mail');
+  });
+
   it('haben die Vereinbarung zur Auftragsverarbeitung — auch ohne den Abschnitt zum Abo', async () => {
     const { text, titel } = await seite('live', 'nutzungsbedingungen');
     expect(titel).toEqual(NB_OHNE_ABO);
@@ -110,6 +123,11 @@ describe('Rechtstexte auf der Testseite', () => {
     expect(text).toContain('für die Daten nach Abschnitt 5.');
     // „Nur für Unternehmer“ im Abo-Abschnitt verweist auf den Geltungsbereich.
     expect(text).toContain('insgesamt (Abschnitt 1)');
+  });
+
+  it('merken an der Terminbuchung an, was in den Nutzungsbedingungen noch fehlt', async () => {
+    const { text } = await seite('test', 'datenschutz');
+    expect(text).toContain('Die Anlage zur Auftragsverarbeitung in den Nutzungsbedingungen nennt die Terminbuchung nicht ausdrücklich');
   });
 
   it('sagen im Impressum, was der Betreiber noch eintragen muss', async () => {

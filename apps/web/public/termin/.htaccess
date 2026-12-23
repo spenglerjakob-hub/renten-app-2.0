@@ -1,0 +1,10 @@
+# Terminbuchung — eigenstaendige Seite ohne Build (index.html und ihre
+# Bibliothek). Persoenliche Buchungslinks und der Arbeitsbereich der Berater:
+# nie in Suchmaschinen — zusaetzlich zum Meta-Tag in der Seite, denn manche
+# Crawler lesen nur die Kopfzeile.
+#
+# Hier stehen bewusst KEINE Umschreibungsregeln: So gelten die des
+# Hauptordners weiter (auf der Testseite die Umleitung auf die Subdomain).
+<IfModule mod_headers.c>
+  Header set X-Robots-Tag "noindex, nofollow"
+</IfModule>
