@@ -74,7 +74,7 @@ select (select id from ids where name = n), (select id from ids where name = 'f'
 do $$
 declare v jsonb;
 begin
-  v := public.bav_link_erstellen((select id from ids where name = 't1'), 'https://test.js-rentenplaner.de',
+  v := public.bav_link_erstellen((select id from ids where name = 't1'), 'https://test.zuvo-vorsorge.de',
          (select inhalt from html where name = 'protokoll'), (select inhalt from html where name = 'vereinbarung'), null);
   insert into link values ('t1', v ->> 'token', v ->> 'code');
   insert into ergebnis values (1, 'A erstellt einen Link: Token 32 hex, Code 6 Ziffern, 14 Tage', 'ok',
@@ -247,7 +247,7 @@ select 16, 'Die Unterschrift: Kanal link, Besitzer A, Nachweis mit IP, Browser, 
        and s.nachweis ->> 'link' = encode(sha256(convert_to((select token from link where beratung = 't1'), 'UTF8')), 'hex')
        and s.nachweis ->> 'link_erstellt_von' = 'Anton Berater'
        and (s.nachweis ->> 'link_erstellt_von_id')::uuid = (select id from ids where name = 'a')
-       and s.nachweis ->> 'adresse' = 'https://test.js-rentenplaner.de'
+       and s.nachweis ->> 'adresse' = 'https://test.zuvo-vorsorge.de'
        and (s.nachweis ->> 'geoeffnet_am') is not null and (s.nachweis ->> 'code_bestaetigt_am') is not null
        and s.nachweis -> 'pruefsummen' = (select u.pruefsummen from public.bav_unterlagen u where u.beratung = s.beratung)
        and s.benachrichtigt_am is null

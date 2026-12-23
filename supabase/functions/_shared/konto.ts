@@ -72,8 +72,15 @@ export async function aboKontext(db: SupabaseClient, nutzer: string): Promise<Ab
  * Wohin Stripe zurueckleitet: auf die Seite, von der die Anfrage kam — Test-
  * oder Live-Seite —, aber nur auf eine der eigenen. Eine fremde Herkunft
  * fuehrt auf die Live-Seite.
+ *
+ * UMZUG AUF zuvo-vorsorge.de (Dezember 2026): Die bisherigen Adressen bleiben
+ * erlaubt, solange dort noch jemand ankommt — die Live-Seite zieht erst mit
+ * dem Umschalten um, und danach leiten die alten Adressen nur noch weiter.
  */
 const EIGENE_SEITEN = [
+  'https://zuvo-vorsorge.de',
+  'https://www.zuvo-vorsorge.de',
+  'https://test.zuvo-vorsorge.de',
   'https://js-rentenplaner.de',
   'https://www.js-rentenplaner.de',
   'https://test.js-rentenplaner.de',

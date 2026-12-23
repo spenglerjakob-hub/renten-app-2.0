@@ -8,6 +8,7 @@ import {
   einladungZurueckziehen, einladungenLaden, rolleSetzen, zugaengeLaden, zugangEntfernen,
   type Agentur, type AgenturEinladung, type AgenturZugang,
 } from '../lib/bav-agenturen';
+import { LIVE_DOMAIN } from '../lib/adressen';
 import { agenturEinladungsLink } from '../lib/einladung';
 import { datum } from '../store/zugang';
 import { farbeNormal } from '../features/auftritt';
@@ -482,7 +483,7 @@ function Zugaenge({ agentur, verwaltung, onAnzahl }: { agentur: Agentur; verwalt
         {import.meta.env.VITE_UMGEBUNG === 'test' && (
           <Hinweis klasse="mt-4">
             Sie sind auf der Testseite: Links von hier führen auf die Testseite. Echte Einladungen erstellen Sie auf
-            js-rentenplaner.de, sobald diese Funktion dort live ist.
+            {LIVE_DOMAIN}, sobald diese Funktion dort live ist.
           </Hinweis>
         )}
         <h3 className="mt-5 text-sm font-medium text-ui-tinte">Offene Einladungen</h3>

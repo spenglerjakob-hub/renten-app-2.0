@@ -16,9 +16,9 @@ describe('der persönliche Link eines Beraters', () => {
   });
 
   it('der Link, den der Berater weitergibt', () => {
-    expect(beraterLink('/altersvorsorgedepot', CODE, 'https://js-rentenplaner.de'))
-      .toBe(`https://js-rentenplaner.de/altersvorsorgedepot?b=${CODE}`);
-    expect(beraterCodeAus(new URL(beraterLink('/altersvorsorgedepot', CODE, 'https://js-rentenplaner.de')).search)).toBe(CODE);
+    expect(beraterLink('/altersvorsorgedepot', CODE, 'https://zuvo-vorsorge.de'))
+      .toBe(`https://zuvo-vorsorge.de/altersvorsorgedepot?b=${CODE}`);
+    expect(beraterCodeAus(new URL(beraterLink('/altersvorsorgedepot', CODE, 'https://zuvo-vorsorge.de')).search)).toBe(CODE);
   });
 });
 

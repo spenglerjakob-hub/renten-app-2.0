@@ -24,7 +24,11 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import nodemailer from 'npm:nodemailer@10.2.1';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SEITEN = ['https://js-rentenplaner.de', 'https://test.js-rentenplaner.de'];
+const SEITEN = [
+  'https://zuvo-vorsorge.de', 'https://test.zuvo-vorsorge.de',
+  // Umzug Dezember 2026: Links, die noch unter der alten Adresse erstellt wurden, bleiben gueltig.
+  'https://js-rentenplaner.de', 'https://test.js-rentenplaner.de',
+];
 
 function antwort(status: number, inhalt: Record<string, unknown>) {
   return new Response(JSON.stringify(inhalt), {

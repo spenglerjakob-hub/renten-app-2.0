@@ -120,7 +120,7 @@ describe('Unterschrift per Link', () => {
     const zeilen = nachweisZeilen({
       linkErstelltAm: '2026-11-02T09:00:00Z', linkErstelltVon: 'Anton Berater', geoeffnetAm: '2026-11-02T09:30:00Z',
       codeBestaetigtAm: '2026-11-02T09:35:00Z', ip: '203.0.113.7', weiterleitung: '203.0.113.7, 10.0.0.1',
-      browser: 'Testbrowser/1.0', adresse: 'https://js-rentenplaner.de',
+      browser: 'Testbrowser/1.0', adresse: 'https://zuvo-vorsorge.de',
       pruefsummen: { protokoll: 'a'.repeat(64), vereinbarung: 'b'.repeat(64) },
     }, '2026-11-02T09:35:00Z', true).map(([k, v]) => [k, nbsp(v)]);
     expect(zeilen).toEqual([
@@ -132,7 +132,7 @@ describe('Unterschrift per Link', () => {
       ['Browser', 'Testbrowser/1.0'],
       ['Prüfsumme Beratungsprotokoll', 'a'.repeat(64)],
       ['Prüfsumme AXA-Antrag auf Entgeltumwandlung', 'b'.repeat(64)],
-      ['Seite', 'https://js-rentenplaner.de'],
+      ['Seite', 'https://zuvo-vorsorge.de'],
     ]);
   });
 

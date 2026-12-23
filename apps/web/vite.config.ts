@@ -2,11 +2,12 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { LIVE_ADRESSE, LIVE_DOMAIN } from './src/lib/adressen';
 
 const hier = fileURLToPath(new URL('.', import.meta.url));
 
 /**
- * TESTSEITE (test.js-rentenplaner.de). Baut der Deploy-Lauf fuer die
+ * TESTSEITE (TEST_ADRESSE in src/lib/adressen.ts). Baut der Deploy-Lauf fuer die
  * Testseite (`VITE_UMGEBUNG=test`), bekommt JEDE Seite ein Band
  * "Testversion", ein noindex und "[Test]" im Titel — so verwechselt niemand
  * die Tabs, und Suchmaschinen bleiben draussen. Die Live-Seite baut ohne.
@@ -27,7 +28,7 @@ function testkennzeichen(): Plugin {
             style: 'background:#f59e0b;color:#111827;font:600 12px/1.5 system-ui,sans-serif;'
               + 'text-align:center;padding:3px 12px',
           },
-          children: 'TESTVERSION — Änderungen hier sind noch nicht live. Die Live-Seite ist js-rentenplaner.de.',
+          children: `TESTVERSION — Änderungen hier sind noch nicht live. Die Live-Seite ist ${LIVE_DOMAIN}.`,
           injectTo: 'body-prepend',
         },
       ],
@@ -35,10 +36,10 @@ function testkennzeichen(): Plugin {
   };
 }
 
-const URHEBERHINWEIS = `/*! JS-Rentenplaner — (c) ${new Date().getFullYear()} Betreiber laut https://js-rentenplaner.de/impressum.
+const URHEBERHINWEIS = `/*! JS-Rentenplaner — (c) ${new Date().getFullYear()} Betreiber laut ${LIVE_ADRESSE}/impressum.
  * Alle Rechte vorbehalten. Urheberrechtlich geschuetzt (§§ 69a ff. UrhG). Kopieren, Bearbeiten,
  * Zurueckentwickeln und Weiterverwenden des Programmcodes und der Rechenlogik nur nach den
- * Nutzungsbedingungen: https://js-rentenplaner.de/nutzungsbedingungen */`;
+ * Nutzungsbedingungen: ${LIVE_ADRESSE}/nutzungsbedingungen */`;
 
 export default defineConfig({
   plugins: [react(), ...(process.env.VITE_UMGEBUNG === 'test' ? [testkennzeichen()] : [])],

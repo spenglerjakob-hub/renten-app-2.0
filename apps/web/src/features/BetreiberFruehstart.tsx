@@ -4,6 +4,7 @@ import { FRUEHSTART_MONATE } from '@renten/schema/preise';
 import { LinkFeld } from '../components/LinkFeld';
 import { Sicher } from '../components/Sicher';
 import { FEHLER, FELD, Hinweis, KNOPF, KNOPF_KLEIN, KNOPF_KLEIN_HAUPT, Marke, Vermerk } from '../components/stil';
+import { LIVE_DOMAIN } from '../lib/adressen';
 import { fruehstartLink } from '../lib/einladung';
 import {
   fruehstartAnfrageAbsagen, fruehstartAnfrageZusagen, fruehstartAnfragenLaden,
@@ -207,7 +208,7 @@ function Anfragen() {
         Anfragen aus der Zeit, als die Preisseite ein Formular dafür hatte — neue kommen nicht mehr dazu.
         „Zusagen“ erstellt den persönlichen Link und bereitet eine E-Mail an den
         Interessenten vor; abschicken tun Sie sie aus Ihrem Mailprogramm. Der Link darin führt immer auf
-        js-rentenplaner.de. Anfragen werden nach 180 Tagen gelöscht.
+        {LIVE_DOMAIN}. Anfragen werden nach 180 Tagen gelöscht.
       </p>
       {fehler && <p role="alert" className={FEHLER}>{fehler}</p>}
 
@@ -359,7 +360,7 @@ function EarlyAdopter() {
       {import.meta.env.VITE_UMGEBUNG === 'test' && (
         <Hinweis>
           Sie sind auf der Testseite: Links von hier führen auf die Testseite. Echte Einladungen erstellen Sie am
-          besten auf js-rentenplaner.de, sobald diese Funktion dort live ist.
+          besten auf {LIVE_DOMAIN}, sobald diese Funktion dort live ist.
         </Hinweis>
       )}
 

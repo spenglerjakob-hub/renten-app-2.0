@@ -1,4 +1,5 @@
 import { FRUEHSTART_MONATE, FRUEHSTART_RABATT_PROZENT, TESTTAGE } from '@renten/schema/preise';
+import { LIVE_ADRESSE } from '../lib/adressen';
 
 /**
  * Die vorbereiteten E-Mails zu einer Early-Adopter-Anfrage — Zusage mit dem
@@ -14,7 +15,6 @@ import { FRUEHSTART_MONATE, FRUEHSTART_RABATT_PROZENT, TESTTAGE } from '@renten/
  * Betreiber auf der Testseite zusagt. Der Link gilt dort wie hier: Beide
  * Seiten teilen dieselbe Datenbank.
  */
-export const LIVE_ADRESSE = 'https://js-rentenplaner.de';
 export const anfrageLink = (token: string) => `${LIVE_ADRESSE}/?fruehstart=${token}`;
 
 export interface Empfaenger {

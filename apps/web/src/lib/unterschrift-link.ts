@@ -1,4 +1,5 @@
 import type { BeratungStatus } from '@renten/schema';
+import { EIGENE_ADRESSEN } from './adressen';
 import { supabase } from './supabase';
 import type { Nachweis, UnterlagenArt, Unterschrift, UnterschriftPerson } from './bav-beratung';
 
@@ -26,8 +27,11 @@ export const LINK_TOKEN = /^[0-9a-f]{32}$/;
 /** Der Code: 6 Ziffern. */
 export const LINK_CODE = /^[0-9]{6}$/;
 
-/** Die Seiten, deren Adresse die Datenbank fuer die E-Mail an den Berater annimmt. */
-const SEITEN = ['https://js-rentenplaner.de', 'https://test.js-rentenplaner.de'];
+/**
+ * Die Seiten, deren Adresse die Datenbank fuer die E-Mail an den Berater annimmt
+ * (`bav_unterschrift_links_adresse_check`) — auch die frueheren, solange dort noch jemand arbeitet.
+ */
+const SEITEN = EIGENE_ADRESSEN;
 
 /** Der Token aus `location.hash` — null, wenn der Link unvollstaendig ist. */
 export function tokenAusAdresse(hash: string): string | null {

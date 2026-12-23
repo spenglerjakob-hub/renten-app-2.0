@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FRUEHSTART_MONATE, FRUEHSTART_RABATT_PROZENT } from '@renten/schema/preise';
-import { LIVE_ADRESSE, absageMail, anfrageLink, mailto, zusageMail } from './fruehstart-mail';
+import { LIVE_ADRESSE } from '../lib/adressen';
+import { absageMail, anfrageLink, mailto, zusageMail } from './fruehstart-mail';
 
 const TOKEN = '5ca873d7-d440-4eae-bc32-ac7563f3c297';
 const lesen = (url: string) => {
@@ -12,7 +13,7 @@ const lesen = (url: string) => {
 describe('Vorbereitete E-Mails zur Early-Adopter-Anfrage', () => {
   it('der Link fuehrt immer auf die Live-Seite', () => {
     expect(anfrageLink(TOKEN)).toBe(`${LIVE_ADRESSE}/?fruehstart=${TOKEN}`);
-    expect(LIVE_ADRESSE).toBe('https://js-rentenplaner.de');
+    expect(anfrageLink(TOKEN)).toBe(`https://zuvo-vorsorge.de/?fruehstart=${TOKEN}`);
   });
 
   it('Zusage: an den Interessenten, mit Anrede, Link und den Bedingungen', () => {

@@ -7,13 +7,20 @@ name: Deployment zu Hostinger
 # Hostinger muss dadurch nichts koennen ausser Dateien auszuliefern.
 #
 # ZWEI ZIELE — erst testen, dann freigeben:
-#   - Arbeitszweig  → test.js-rentenplaner.de: jede Aenderung landet zuerst
+#   - Arbeitszweig  → test.zuvo-vorsorge.de: jede Aenderung landet zuerst
 #     hier, mit Band "Testversion" und fuer Suchmaschinen gesperrt.
-#   - Branch `live` → js-rentenplaner.de: nur, was auf der Testseite geprueft
+#   - Branch `live` → zuvo-vorsorge.de: nur, was auf der Testseite geprueft
 #     und freigegeben ist. Freigeben heisst, `live` auf den gepruften Stand
 #     vorzuziehen; Zurueckrollen, `live` auf einen frueheren Stand zu setzen.
 # Beide Seiten nutzen DIESELBE Datenbank. Datenbank-Aenderungen muessen
 # deshalb abwaertskompatibel sein: Die Live-Seite laeuft mit ihrem Stand weiter.
+#
+# UMZUG (Dezember 2026): Die Seite lag bis dahin unter js-rentenplaner.de.
+# Jeder Lauf liefert an die neue Adresse aus, prueft, dass sie GENAU DIESEN
+# Stand zeigt, und legt erst danach in den Ordner der frueheren Adresse eine
+# Weiterleitung. Schlaegt die Pruefung fehl, bleibt die fruehere Adresse, wie
+# sie ist. Der Zweig, der laeuft, zieht nur SEIN Ziel um: der Arbeitszweig die
+# Testseite, `live` die Live-Seite — die Live-Seite also erst mit der Freigabe.
 
 on:
   push:
@@ -32,6 +39,18 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ZIEL: ${{ github.ref_name == 'live' && 'live' || 'test' }}
+      # Die Adresse der Seite — dieselbe wie in apps/web/src/lib/adressen.ts
+      # (der Test dort haelt beide zusammen).
+      ADRESSE: ${{ github.ref_name == 'live' && 'https://zuvo-vorsorge.de' || 'https://test.zuvo-vorsorge.de' }}
+      # Der Ordner dazu. Der Haupt-FTP-Zugang von Hostinger landet im
+      # Heimatverzeichnis (/home/u964247325/), nicht in der Dokumentwurzel; der
+      # Pfad dorthin stammt aus der Hostinger-API. Die Testseite liegt im
+      # Unterordner test/ — so legt hPanel eine Subdomain an.
+      ORDNER: ${{ github.ref_name == 'live' && 'domains/zuvo-vorsorge.de/public_html/' || 'domains/zuvo-vorsorge.de/public_html/test/' }}
+      # UMZUG: die fruehere Adresse und ihr Ordner — dort liegt nach dem ersten
+      # Lauf nur noch die Weiterleitung.
+      ADRESSE_FRUEHER: ${{ github.ref_name == 'live' && 'https://js-rentenplaner.de' || 'https://test.js-rentenplaner.de' }}
+      ORDNER_FRUEHER: ${{ github.ref_name == 'live' && 'domains/js-rentenplaner.de/public_html/' || 'domains/js-rentenplaner.de/public_html/test/' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -162,14 +181,14 @@ jobs:
           echo "Bundle in Ordnung:"; du -sh apps/web/dist
 
       # Nur die Testseite: Suchmaschinen fernhalten (zusaetzlich zum noindex im
-      # HTML), und wer sie ueber js-rentenplaner.de/test/ aufruft — der Ordner
-      # liegt in der Dokumentwurzel der Live-Seite —, landet auf der Subdomain.
+      # HTML), und wer sie ueber den Ordner /test/ der Live-Seite aufruft — er
+      # liegt in deren Dokumentwurzel —, landet auf der Subdomain.
       - name: Testseite abschirmen
         if: env.ZIEL == 'test'
         run: |
           printf 'User-agent: *\nDisallow: /\n' > apps/web/dist/robots.txt
-          sed -i 's|^  RewriteBase /$|  RewriteBase /\n\n  # Nur Testseite: Aufrufe ueber die Live-Domain auf die Subdomain.\n  RewriteCond %{HTTP_HOST} !^test\\. [NC]\n  RewriteRule ^ https://test.js-rentenplaner.de/ [R=302,L]|' apps/web/dist/.htaccess
-          grep -q 'RewriteRule ^ https://test.js-rentenplaner.de/' apps/web/dist/.htaccess \
+          sed -i 's|^  RewriteBase /$|  RewriteBase /\n\n  # Nur Testseite: Aufrufe ueber die Live-Domain auf die Subdomain.\n  RewriteCond %{HTTP_HOST} !^test\\. [NC]\n  RewriteRule ^ '"$ADRESSE"'/ [R=302,L]|' apps/web/dist/.htaccess
+          grep -qF "RewriteRule ^ $ADRESSE/ [R=302,L]" apps/web/dist/.htaccess \
             || { echo "Umleitung fuer die Testseite fehlt — RewriteBase nicht gefunden?"; exit 1; }
           cat >> apps/web/dist/.htaccess <<'EOF'
 
@@ -187,18 +206,88 @@ jobs:
           username: ${{ secrets.HOSTINGER_FTP_USERNAME }}
           password: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
           local-dir: ./apps/web/dist/
-          # Der Haupt-FTP-Zugang von Hostinger landet im Heimatverzeichnis
-          # (/home/u964247325/), nicht in der Dokumentwurzel. Der Pfad dorthin
-          # stammt aus der Hostinger-API:
-          #   /home/u964247325/domains/js-rentenplaner.de/public_html
-          # Landet der FTP-Zugang doch direkt in der Wurzel, die Variable
-          # HOSTINGER_ZIELVERZEICHNIS auf ./ setzen.
-          # Die Testseite liegt im Unterordner test/ — so legt hPanel eine
-          # Subdomain als "Teil der Website" an. Anderer Ordner: Variable
-          # HOSTINGER_TESTVERZEICHNIS setzen.
-          server-dir: ${{ env.ZIEL == 'live' && (vars.HOSTINGER_ZIELVERZEICHNIS || 'domains/js-rentenplaner.de/public_html/') || (vars.HOSTINGER_TESTVERZEICHNIS || 'domains/js-rentenplaner.de/public_html/test/') }}
+          # Der Ordner steht oben bei ORDNER — bewusst fest und nicht mehr ueber
+          # die Variablen HOSTINGER_ZIELVERZEICHNIS / HOSTINGER_TESTVERZEICHNIS:
+          # Stuende dort noch der fruehere Ordner, liefe die Auslieferung
+          # unbemerkt weiter an die alte Adresse.
+          server-dir: ${{ env.ORDNER }}
           # Punktdateien muessen mit, sonst fehlt die .htaccess.
           dangerous-clean-slate: false
           exclude: |
             **/.git*
             **/.git*/**
+
+      # Zeigt die Adresse GENAU DIESEN Stand? Vite haengt an jede Datei einen
+      # Hash — steht der Name des Bundles aus diesem Build in der ausgelieferten
+      # Startseite und ist die Datei abrufbar, ist es dieser Stand. Die Abfrage
+      # traegt den Commit in der Adresse, damit kein Zwischenspeicher antwortet.
+      # Erst danach darf die fruehere Adresse weiterleiten.
+      - name: Ausgelieferten Stand pruefen
+        run: |
+          bundle=$(grep -o 'assets/index-[A-Za-z0-9_-]*\.js' apps/web/dist/index.html | head -n 1)
+          test -n "$bundle" || { echo "Kein Bundle in der gebauten index.html gefunden"; exit 1; }
+          for versuch in 1 2 3 4 5 6 7 8; do
+            if curl -fsS --max-time 20 -o ausgeliefert.html "$ADRESSE/?stand=$GITHUB_SHA-$versuch" \
+              && grep -qF "$bundle" ausgeliefert.html \
+              && curl -fsS --max-time 20 -o /dev/null "$ADRESSE/$bundle"; then
+              if [ "$ZIEL" = test ]; then
+                grep -q 'TESTVERSION' ausgeliefert.html || { echo "$ADRESSE zeigt das Band Testversion nicht"; exit 1; }
+              fi
+              echo "$ADRESSE liefert diesen Stand aus ($bundle)."
+              exit 0
+            fi
+            echo "Versuch $versuch: $ADRESSE zeigt diesen Stand noch nicht."
+            sleep 15
+          done
+          echo "$ADRESSE liefert diesen Stand nicht aus — die fruehere Adresse bleibt unveraendert."
+          exit 1
+
+      # UMZUG: Im Ordner der frueheren Adresse bleibt nur eine Weiterleitung.
+      # Pfad und Abfrage wandern mit; den Teil hinter # (das Token im Link zur
+      # Unterschrift) haengt der Browser selbst wieder an. 302 und nicht 301:
+      # Eine 301 merkt sich der Browser auf Dauer — erst umstellen, wenn der
+      # Umzug sich bewaehrt hat. Die Action gleicht den Ordner mit diesem einen
+      # Verzeichnis ab und raeumt dabei den frueheren Stand der Seite weg.
+      - name: Weiterleitung der frueheren Adresse vorbereiten
+        run: |
+          mkdir weiterleitung
+          cat > weiterleitung/.htaccess <<EOF
+          # UMZUG (Dezember 2026): Diese Seite liegt jetzt unter $ADRESSE.
+          # Geschrieben vom Deploy-Lauf (.github/workflows/deploy-hostinger.yml) — nicht von Hand aendern.
+          <IfModule mod_rewrite.c>
+            RewriteEngine On
+            # Nicht weiterleiten: die Pruefdateien, mit denen Hostinger das Zertifikat DIESER Adresse erneuert.
+            RewriteRule ^\\.well-known/ - [L]
+            RewriteRule ^(.*)\$ $ADRESSE/\$1 [R=302,L]
+          </IfModule>
+          <IfModule mod_headers.c>
+            Header always set Cache-Control "no-store"
+          </IfModule>
+          EOF
+          grep -qF 'RewriteRule ^(.*)$ '"$ADRESSE"'/$1 [R=302,L]' weiterleitung/.htaccess \
+            || { echo "Weiterleitung falsch geschrieben:"; cat weiterleitung/.htaccess; exit 1; }
+          cat weiterleitung/.htaccess
+
+      - name: Fruehere Adresse leitet weiter
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.HOSTINGER_FTP_SERVER }}
+          username: ${{ secrets.HOSTINGER_FTP_USERNAME }}
+          password: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
+          local-dir: ./weiterleitung/
+          server-dir: ${{ env.ORDNER_FRUEHER }}
+          dangerous-clean-slate: false
+
+      - name: Weiterleitung pruefen
+        run: |
+          for versuch in 1 2 3 4 5 6; do
+            ziel=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code} %{redirect_url}' "$ADRESSE_FRUEHER/preise?umzug=$GITHUB_SHA-$versuch" || true)
+            if [ "$ziel" = "302 $ADRESSE/preise?umzug=$GITHUB_SHA-$versuch" ]; then
+              echo "$ADRESSE_FRUEHER leitet weiter: $ziel"
+              exit 0
+            fi
+            echo "Versuch $versuch: $ADRESSE_FRUEHER antwortet mit \"$ziel\"."
+            sleep 10
+          done
+          echo "$ADRESSE_FRUEHER leitet nicht auf $ADRESSE weiter."
+          exit 1

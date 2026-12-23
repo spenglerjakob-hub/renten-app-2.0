@@ -15,13 +15,22 @@ describe('Der Link', () => {
   });
 
   it('baut den Link mit dem Token im Fragment', () => {
-    expect(unterschriftLink(TOKEN, 'https://js-rentenplaner.de')).toBe(`https://js-rentenplaner.de/unterschrift#${TOKEN}`);
+    expect(unterschriftLink(TOKEN, 'https://zuvo-vorsorge.de')).toBe(`https://zuvo-vorsorge.de/unterschrift#${TOKEN}`);
   });
 
-  it('nennt der Datenbank nur die beiden eigenen Seiten', () => {
+  it('nennt der Datenbank nur die eigenen Seiten', () => {
+    expect(linkSeite('https://zuvo-vorsorge.de')).toBe('https://zuvo-vorsorge.de');
+    expect(linkSeite('https://test.zuvo-vorsorge.de')).toBe('https://test.zuvo-vorsorge.de');
+    expect(linkSeite('http://localhost:5173')).toBeNull();
+    // Die Datenbank kennt genau diese Schreibweisen — nicht www, nicht http, kein Schraegstrich am Ende.
+    expect(linkSeite('https://www.zuvo-vorsorge.de')).toBeNull();
+    expect(linkSeite('http://zuvo-vorsorge.de')).toBeNull();
+    expect(linkSeite('https://zuvo-vorsorge.de/')).toBeNull();
+  });
+
+  it('nimmt die fruehere Adresse weiter an — bis die Seite dort nur noch weiterleitet', () => {
     expect(linkSeite('https://js-rentenplaner.de')).toBe('https://js-rentenplaner.de');
     expect(linkSeite('https://test.js-rentenplaner.de')).toBe('https://test.js-rentenplaner.de');
-    expect(linkSeite('http://localhost:5173')).toBeNull();
   });
 
   it('nimmt den Code mit Leerzeichen oder Bindestrich, hoechstens sechs Zeichen', () => {
@@ -92,12 +101,12 @@ describe('Der Nachweis', () => {
     expect(nachweisAus({
       link: 'hash', link_erstellt_am: '2026-11-02T09:00:00+00:00', link_erstellt_von: 'Anton Berater',
       geoeffnet_am: '2026-11-02T09:30:00+00:00', code_bestaetigt_am: '2026-11-02T09:35:00+00:00',
-      ip: '203.0.113.7', weiterleitung: '203.0.113.7, 10.0.0.1', browser: '', adresse: 'https://js-rentenplaner.de',
+      ip: '203.0.113.7', weiterleitung: '203.0.113.7, 10.0.0.1', browser: '', adresse: 'https://zuvo-vorsorge.de',
       pruefsummen: { protokoll: 'aa', vereinbarung: 'bb' },
     })).toEqual({
       linkErstelltAm: '2026-11-02T09:00:00+00:00', linkErstelltVon: 'Anton Berater',
       geoeffnetAm: '2026-11-02T09:30:00+00:00', codeBestaetigtAm: '2026-11-02T09:35:00+00:00',
-      ip: '203.0.113.7', weiterleitung: '203.0.113.7, 10.0.0.1', browser: undefined, adresse: 'https://js-rentenplaner.de',
+      ip: '203.0.113.7', weiterleitung: '203.0.113.7, 10.0.0.1', browser: undefined, adresse: 'https://zuvo-vorsorge.de',
       pruefsummen: { protokoll: 'aa', vereinbarung: 'bb' },
     });
     expect(nachweisAus(null)).toBeNull();

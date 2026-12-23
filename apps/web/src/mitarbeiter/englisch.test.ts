@@ -242,10 +242,10 @@ describe('Unterschrift per Link', () => {
   const TOKEN = '0123456789abcdef0123456789abcdef';
 
   it('trägt die Sprache in der Adresse, der Token bleibt im Fragment', () => {
-    expect(unterschriftLink(TOKEN, 'https://js-rentenplaner.de')).toBe(`https://js-rentenplaner.de/unterschrift#${TOKEN}`);
-    expect(unterschriftLink(TOKEN, 'https://js-rentenplaner.de', 'de')).toBe(`https://js-rentenplaner.de/unterschrift#${TOKEN}`);
-    const en = unterschriftLink(TOKEN, 'https://js-rentenplaner.de', 'en');
-    expect(en).toBe(`https://js-rentenplaner.de/unterschrift?lang=en#${TOKEN}`);
+    expect(unterschriftLink(TOKEN, 'https://zuvo-vorsorge.de')).toBe(`https://zuvo-vorsorge.de/unterschrift#${TOKEN}`);
+    expect(unterschriftLink(TOKEN, 'https://zuvo-vorsorge.de', 'de')).toBe(`https://zuvo-vorsorge.de/unterschrift#${TOKEN}`);
+    const en = unterschriftLink(TOKEN, 'https://zuvo-vorsorge.de', 'en');
+    expect(en).toBe(`https://zuvo-vorsorge.de/unterschrift?lang=en#${TOKEN}`);
     const adresse = new URL(en);
     expect(tokenAusAdresse(adresse.hash)).toBe(TOKEN);
     expect(spracheAusAdresse(adresse.search)).toBe('en');

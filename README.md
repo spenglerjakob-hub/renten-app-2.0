@@ -208,8 +208,64 @@ variables → Actions* hinterlegen:
 Die beiden Supabase-Werte muessen als Secret vorliegen, weil Vite sie **beim
 Bauen** in das Bundle einsetzt — auf dem Server werden sie nicht gelesen.
 
-Abweichendes Zielverzeichnis (etwa eine Subdomain): Variable
-`HOSTINGER_ZIELVERZEICHNIS` setzen, Standard ist `public_html/`.
+Wohin ausgeliefert wird, steht fest im Lauf (`ADRESSE`, `ORDNER`) — nicht mehr
+in den Variablen `HOSTINGER_ZIELVERZEICHNIS` / `HOSTINGER_TESTVERZEICHNIS`.
+Nach dem Hochladen ruft der Lauf die Adresse auf und prueft, dass sie genau
+diesen Stand zeigt (der Name des Bundles aus dem Build steht in der
+ausgelieferten Startseite).
+
+### Adresse der Seite: Umzug auf zuvo-vorsorge.de (Dezember 2026)
+
+Die Seite ist von `js-rentenplaner.de` auf `zuvo-vorsorge.de` umgezogen. **Nur
+die Adresse** — der Name JS-Rentenplaner und die Postfaecher
+(`info@js-rentenplaner.de`) bleiben. Die Adresse steht in
+`apps/web/src/lib/adressen.ts`; `adressen.test.ts` haelt die Stellen zusammen,
+an die TypeScript nicht hinreicht: canonical in den HTML-Einstiegen, der
+Deploy-Lauf, die Edge Functions (`_shared/konto.ts`,
+`unterschrift-benachrichtigung`) und die Datenbank (Migration
+`20261223135542_umzug_zuvo_adressen`).
+
+**Ablauf in zwei Schritten**, weil Test und Live getrennt ausgeliefert werden:
+
+1. *Testseite* (Arbeitszweig): liegt unter `test.zuvo-vorsorge.de`;
+   `test.js-rentenplaner.de` leitet dorthin weiter.
+2. *Live-Seite* (Branch `live`): zieht erst mit der Freigabe um. Bis dahin laeuft
+   sie unveraendert unter `js-rentenplaner.de`, und `zuvo-vorsorge.de` leitet
+   vorlaeufig DORTHIN (eine `.htaccess` in der Dokumentwurzel, von Hand ueber
+   Hostinger angelegt). Die erste Auslieferung von `live` mit diesem Stand
+   ersetzt sie durch die `.htaccess` der Anwendung und dreht die Richtung um.
+
+Der Lauf legt in den Ordner der frueheren Adresse nur noch eine Weiterleitung
+(302, Pfad und Abfrage wandern mit; `/.well-known/` bleibt ausgenommen, damit
+Hostinger das Zertifikat der alten Adresse erneuern kann) und prueft sie. Der
+fruehere Stand der Seite wird dort dabei entfernt. Das geschieht erst, NACHDEM
+die neue Adresse den Stand nachweislich ausliefert.
+
+**Was mit dem Umschalten der Live-Seite von Hand dazugehoert:**
+
+- Supabase → Authentication → URL Configuration: Site URL
+  `https://zuvo-vorsorge.de` (die Links in den Mails der Anmeldung folgen ihr),
+  Redirect URLs fuer beide Domains — siehe `supabase/auth-vorlagen/README.md`.
+- Supabase → Edge Functions → Secrets: `APP_URL` = `https://zuvo-vorsorge.de`.
+  Ohne das Secret verweisen die Benachrichtigungen weiter auf die alte Adresse
+  (Vorgabe im Code); das funktioniert ueber die Weiterleitung, zeigt aber die
+  alte Adresse.
+- `supabase/functions/abo-preise/index.ts` (`SEITE`: Verweise im Stripe-
+  Kundenportal) umstellen und ausliefern.
+- Die Nutzungsbedingungen nennen die Adresse im Geltungsbereich; das aendert
+  sich nur mit einer neuen Fassung, der jedes Konto neu zustimmt.
+
+**Was der Umzug nicht mitnimmt:** Der Browser trennt gespeicherte Daten nach
+Adresse. Anmeldung, der zuletzt bearbeitete Fall und gemerkte Einstellungen
+liegen unter der alten Adresse; unter der neuen meldet man sich einmal neu an.
+Was im Konto gespeichert ist (Faelle, Firmen, Beratungen), ist sofort wieder
+da. Links zur Unterschrift, Berater-Links und Buchungslinks, die schon
+verschickt sind, fuehren ueber die Weiterleitung ans Ziel.
+
+**Spaeter:** die Weiterleitung auf 301 stellen (Suchmaschinen uebernehmen dann
+die neue Adresse), und wenn `js-rentenplaner.de` aufgegeben wird, die drei
+Schritte zur frueheren Adresse aus dem Lauf nehmen — „Weiterleitung pruefen"
+schluege sonst bei jeder Auslieferung fehl.
 
 ### Von Hand hochladen
 
