@@ -1,6 +1,16 @@
 /**
  * termin-benachrichtigung — E-Mail an den Berater, wenn ueber seine
- * Buchungsseite ein Termin gebucht oder vom Kunden abgesagt wird.
+ * Buchungsseite ein Termin angefragt oder vom Kunden abgesagt wird.
+ *
+ * VIER FAELLE (Migration terminanfrage):
+ *  - Anfrage:  Der Kunde hat eine Zeit angefragt (Status 'angefragt'). Der
+ *              Berater bestaetigt oder lehnt ab und gibt selbst Bescheid.
+ *  - Buchung:  Direkt gebucht ueber die bisherige Seite (Status 'gebucht') —
+ *              bis zu deren Freigabe gibt es diesen Weg noch.
+ *  - Absage:   Der Kunde sagt einen festen Termin ab.
+ *  - Rueckzug: Der Kunde zieht eine Anfrage zurueck, die nie bestaetigt war
+ *              (`bestaetigt_am` leer).
+ * Bestaetigt oder lehnt der Berater ab, geht keine Mail hinaus — er weiss es.
  *
  * Aufgerufen vom Trigger `privat.termin_buchung_melden` (pg_net) mit
  * `{ "buchung": "<uuid>" }`. Verschickt wird wie bei check-benachrichtigung
@@ -12,8 +22,8 @@
  * dazu optional:
  *   TERMIN_URL   Adresse der Buchungsseite, Vorgabe <APP_URL>/termin/
  *
- * SCHUTZ OHNE SCHLUESSEL (verify_jwt = false): Je Buchung geht hoechstens eine
- * Mail zur Buchung und eine zur Absage hinaus — `benachrichtigt_am` bzw.
+ * SCHUTZ OHNE SCHLUESSEL (verify_jwt = false): Je Termin geht hoechstens eine
+ * Mail zur Anfrage bzw. Buchung und eine zur Absage hinaus — `benachrichtigt_am` bzw.
  * `absage_gemeldet_am` werden atomar gesetzt, BEVOR verschickt wird, und nur,
  * wenn sie noch leer sind. Empfaenger ist immer der Berater, dem die
  * Buchungsseite gehoert, nie eine Adresse aus der Buchung. Wer die Funktion
@@ -27,9 +37,37 @@ import nodemailer from 'npm:nodemailer@6.9.16';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const ARTEN: Record<string, string> = {
-  vor_ort: 'persönlich vor Ort',
+  vor_ort: 'persönlich im Büro',
+  zuhause: 'persönlich beim Kunden zu Hause',
   telefon: 'telefonisch',
   video: 'per Video',
+};
+
+type Fall = 'anfrage' | 'buchung' | 'absage' | 'rueckzug';
+
+/** Betreff (ohne Tag und Uhrzeit), Einleitung und der Satz vor dem Verweis — je Fall. */
+const TEXTE: Record<Fall, { betreff: string; einleitung: string; danach: string }> = {
+  anfrage: {
+    betreff: 'Neue Terminanfrage',
+    einleitung: 'über Ihre Buchungsseite wurde ein Termin angefragt:',
+    danach: 'Der Termin ist noch nicht fest. Bitte bestätigen Sie die Anfrage oder lehnen Sie sie ab und geben Sie '
+      + 'dem Kunden Bescheid – von uns erfährt er es nicht. Name und Kontaktdaten finden Sie in Ihrer Terminübersicht:',
+  },
+  buchung: {
+    betreff: 'Neuer Termin gebucht',
+    einleitung: 'über Ihre Buchungsseite wurde ein Termin gebucht:',
+    danach: 'Name und Kontaktdaten finden Sie in Ihrer Terminübersicht:',
+  },
+  absage: {
+    betreff: 'Termin abgesagt',
+    einleitung: 'ein Kunde hat seinen Termin über Ihre Buchungsseite abgesagt:',
+    danach: 'Die Zeit ist wieder frei. Ihre Terminübersicht:',
+  },
+  rueckzug: {
+    betreff: 'Terminanfrage zurückgezogen',
+    einleitung: 'ein Kunde hat seine Terminanfrage zurückgezogen:',
+    danach: 'Die Zeit ist wieder frei. Ihre Terminübersicht:',
+  },
 };
 
 function antwort(status: number, inhalt: Record<string, unknown>) {
@@ -76,7 +114,7 @@ Deno.serve(async (req) => {
 
   const { data: b, error: fehlerLesen } = await db
     .from('termin_buchungen')
-    .select('besitzer, beginn, ende, art, status, abgesagt_von, benachrichtigt_am, absage_gemeldet_am')
+    .select('besitzer, beginn, ende, art, status, abgesagt_von, bestaetigt_am, benachrichtigt_am, absage_gemeldet_am')
     .eq('id', buchung)
     .maybeSingle();
   if (fehlerLesen) {
@@ -84,11 +122,15 @@ Deno.serve(async (req) => {
     return antwort(500, { fehler: 'Datenbank' });
   }
 
-  // Was ist faellig? Eine neue Buchung oder die Absage durch den Kunden.
+  // Was ist faellig? Eine neue Anfrage (oder Direktbuchung) oder die Absage durch den Kunden.
   let feld: 'benachrichtigt_am' | 'absage_gemeldet_am' | null = null;
-  if (b && b.status === 'gebucht' && !b.benachrichtigt_am) feld = 'benachrichtigt_am';
-  else if (b && b.status === 'abgesagt' && b.abgesagt_von === 'kunde' && !b.absage_gemeldet_am) {
+  let fall: Fall = 'anfrage';
+  if (b && (b.status === 'angefragt' || b.status === 'gebucht') && !b.benachrichtigt_am) {
+    feld = 'benachrichtigt_am';
+    fall = b.status === 'angefragt' ? 'anfrage' : 'buchung';
+  } else if (b && b.status === 'abgesagt' && b.abgesagt_von === 'kunde' && !b.absage_gemeldet_am) {
     feld = 'absage_gemeldet_am';
+    fall = b.bestaetigt_am ? 'absage' : 'rueckzug';
   }
   // Unbekannt oder schon erledigt — bewusst dieselbe Antwort.
   if (!b || !feld) return antwort(200, { status: 'nichts zu tun' });
@@ -140,14 +182,8 @@ Deno.serve(async (req) => {
     const appUrl = (Deno.env.get('APP_URL') ?? 'https://js-rentenplaner.de').replace(/\/+$/, '');
     const terminUrl = Deno.env.get('TERMIN_URL') ?? `${appUrl}/termin/`;
 
-    const absage = feld === 'absage_gemeldet_am';
-    const betreff = `${absage ? 'Termin abgesagt' : 'Neuer Termin gebucht'}: ${tagKurz}, ${uhr(beginn)} Uhr`;
-    const einleitung = absage
-      ? 'ein Kunde hat seinen Termin über Ihre Buchungsseite abgesagt:'
-      : 'über Ihre Buchungsseite wurde ein Termin gebucht:';
-    const danach = absage
-      ? 'Die Zeit ist wieder frei buchbar. Ihre Terminübersicht:'
-      : 'Name und Kontaktdaten finden Sie in Ihrer Terminübersicht:';
+    const { einleitung, danach } = TEXTE[fall];
+    const betreff = `${TEXTE[fall].betreff}: ${tagKurz}, ${uhr(beginn)} Uhr`;
 
     const text = [
       'Guten Tag,',
@@ -191,7 +227,7 @@ Deno.serve(async (req) => {
     // Antwort an pg_net (net._http_response).
     const abgelehnt = (info.rejected ?? []).length > 0 || (info.accepted ?? []).length === 0;
     if (abgelehnt) throw new Error(`Empfaenger abgelehnt: ${info.response ?? 'ohne Antwort'}`);
-    console.log('Verschickt', { an: maskiert(empfaenger), art: feld, id: info.messageId, smtp: info.response });
+    console.log('Verschickt', { an: maskiert(empfaenger), fall, id: info.messageId, smtp: info.response });
 
     return antwort(200, { status: 'verschickt', id: info.messageId, smtp: info.response });
   } catch (e) {
