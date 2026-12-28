@@ -33,7 +33,7 @@ describe('Löschfrist der Terminbuchung', () => {
 
   it('die Datenschutzerklärung nennt dieselbe Zahl', () => {
     expect(recht).toContain(`<strong>spätestens ${tage} Tage nach dem Termin</strong>`);
-    expect(recht).toContain(`Terminbuchung: Buchungen höchstens ${tage} Tage nach dem Termin, abgelaufene Sperrzeiten ${tage} Tage`);
+    expect(recht).toContain(`Terminbuchung: Anfragen und Termine höchstens ${tage} Tage nach dem Termin, abgelaufene Sperrzeiten ${tage} Tage`);
     expect(recht).toContain(`längstens ${tage} Tage nach ihrem Ablauf`);
   });
 

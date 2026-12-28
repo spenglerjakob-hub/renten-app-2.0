@@ -84,6 +84,19 @@ describe('Rechtstexte auf der Live-Seite', () => {
     expect(text).toContain('DSGVO). Von uns erhalten Sie keine E-Mail');
   });
 
+  it('beschreiben die Terminbuchung als Anfrage — mit der Anschrift beim Termin zu Hause', async () => {
+    const { text } = await seite('live', 'datenschutz');
+    expect(text).toContain('Fragen Sie darüber einen Termin an, speichern wir');
+    expect(text).toContain('bei einem Termin bei Ihnen zu Hause Ihre Anschrift');
+    expect(text).toContain('Fest ist der Termin erst, wenn der Berater ihn bestätigt — Bescheid gibt er Ihnen selbst.');
+    expect(text).toContain('nicht Ihre — auch nicht Ihre Anschrift');
+    expect(text).not.toMatch(/Termin buchen|Termin gebucht|Zeitpunkt der Buchung/);
+    const bedingungen = (await seite('live', 'nutzungsbedingungen')).text;
+    expect(bedingungen).toContain('Ihre Kunden fragen dort einen Termin an; ob er zustande kommt, entscheiden Sie');
+    expect(bedingungen).toContain('Der Anbieter benachrichtigt Sie über Anfragen und Absagen; Ihre Kunden schreibt er nicht an');
+    expect(bedingungen).toContain('bei einem Termin beim Kunden zu Hause dessen Anschrift');
+  });
+
   it('haben die Vereinbarung zur Auftragsverarbeitung — auch ohne den Abschnitt zum Abo', async () => {
     const { text, titel } = await seite('live', 'nutzungsbedingungen');
     expect(titel).toEqual(NB_OHNE_ABO);
@@ -133,7 +146,7 @@ describe('Rechtstexte auf der Testseite', () => {
       expect(text).toContain('über Ihre Links (Vorsorge-Check, Unterschrift, Terminbuchung)');
       expect(text).toContain('und über Ihre Buchungsseite Termine vereinbaren können');
       expect(text).toContain('in der Terminbuchung Name, Telefonnummer oder E-Mail-Adresse, die Nachricht des Kunden');
-      expect(text).toContain('auch, wer über Ihre Buchungsseite einen Termin bucht');
+      expect(text).toContain('auch, wer über Ihre Buchungsseite einen Termin anfragt');
     }
   });
 

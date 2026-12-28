@@ -9,7 +9,7 @@
  * Neue Fassung: Datum hochsetzen. Dann fragt die Zugangsschranke jedes Konto
  * beim naechsten Besuch einmal erneut.
  */
-export const NUTZUNGSBEDINGUNGEN_FASSUNG = '2026-12-23';
+export const NUTZUNGSBEDINGUNGEN_FASSUNG = '2026-12-28';
 
 /**
  * Was dazu gehoert: die Bestaetigung, Zuvo BERUFLICH zu nutzen

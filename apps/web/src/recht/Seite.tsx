@@ -38,7 +38,7 @@ import { BETREIBER } from './betreiber';
 const FRUEHERE_DOMAIN = FRUEHERE_ADRESSEN[0]!.replace('https://', '');
 
 /** Stand der Datenschutzerklaerung — mit jeder inhaltlichen Aenderung hochsetzen. */
-const STAND = '23. Dezember 2026';
+const STAND = '28. Dezember 2026';
 
 const WIE_LIVE = import.meta.env.VITE_UMGEBUNG === 'live'
   || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('ansicht') === 'live');
@@ -213,7 +213,7 @@ function Datenschutz() {
         Zuvo rechnet Altersvorsorge durch — Renten, Steuern, Sozialabgaben und Verträge. Die
         Berechnung läuft vollständig in Ihrem Browser. Auf unseren Server gelangen Daten nur, wenn Sie ein
         Konto nutzen, ein Szenario oder eine Mitarbeiterberatung in Ihrem Konto speichern, einen Vorsorge-Check
-        an Ihren Berater senden, über die Buchungsseite eines Beraters einen Termin buchen, uns eine Rückmeldung
+        an Ihren Berater senden, über die Buchungsseite eines Beraters einen Termin anfragen, uns eine Rückmeldung
         schicken oder ein Abo buchen.
         Wir setzen keine Analyse-, Tracking- oder Werbedienste ein und laden keine Inhalte von Drittanbietern
         (etwa Schriftarten) nach.
@@ -458,7 +458,7 @@ function Datenschutz() {
         Namen, den der Berater selbst beim Erstellen des Links eingetragen hat, keine Angaben des Kunden. Ebenso,
         wenn ein Mitarbeiter per Link unterschrieben hat: Die E-Mail an den Berater, der den Link erstellt hat,
         nennt Mitarbeiter und Firma, wie der Berater sie eingetragen hat, und den Zeitpunkt — keine Inhalte der
-        Unterlagen. Und wenn über die Buchungsseite eines Beraters ein Termin gebucht oder vom Kunden abgesagt
+        Unterlagen. Und wenn über die Buchungsseite eines Beraters ein Termin angefragt oder vom Kunden abgesagt
         wird: Die E-Mail nennt Tag, Uhrzeit und Art des Termins — keine Angaben des Kunden. Versandt wird über
         unser Postfach bei Hostinger.
       </P>
@@ -532,27 +532,32 @@ function Datenschutz() {
       <H2>13. Terminbuchung und weitere Seiten</H2>
       <P id="terminbuchung">
         <strong>Terminbuchung.</strong> Berater können eine eigene Buchungsseite einrichten und ihren Link
-        weitergeben. Buchen Sie darüber einen Termin, speichern wir Ihren Namen, Ihre Telefonnummer oder
+        weitergeben. Fragen Sie darüber einen Termin an, speichern wir Ihren Namen, Ihre Telefonnummer oder
         E-Mail-Adresse (eines genügt), Ihre Nachricht, wenn Sie eine schreiben, die gewählte Art des Termins,
-        Tag und Uhrzeit sowie den Zeitpunkt der Buchung. Abrufen kann diese Angaben nur der Berater, dem die
+        bei einem Termin bei Ihnen zu Hause Ihre Anschrift, Tag und Uhrzeit sowie den Zeitpunkt der Anfrage.
+        Abrufen kann diese Angaben nur der Berater, dem die
         Buchungsseite gehört. Er ist für sie verantwortlich; wir verarbeiten sie in seinem Auftrag (Art. 28
         DSGVO). Rechtsgrundlage ist die Vereinbarung des Termins auf Ihre Anfrage (Art. 6 Abs. 1 lit. b
-        DSGVO).<Pruefen>Rechtsgrundlage prüfen lassen.</Pruefen> Von uns erhalten Sie keine E-Mail: Bestätigung, Kalenderdatei und der Link zum
-        Absagen stehen nach der Buchung auf der Seite; die Kalenderdatei entsteht in Ihrem Browser.
+        DSGVO).<Pruefen>Rechtsgrundlage prüfen lassen.</Pruefen> Von uns erhalten Sie keine E-Mail: Fest ist
+        der Termin erst, wenn der Berater ihn bestätigt — Bescheid gibt er Ihnen selbst. Ob und wann er bestätigt
+        hat, speichern wir. Über den Link, der nach der Anfrage auf der Seite steht, sehen Sie den Stand; die
+        Kalenderdatei zum bestätigten Termin entsteht in Ihrem Browser.
       </P>
       <P>
-        Über den Link zum Absagen lässt sich der Termin absagen — von jedem, der den Link kennt. Er zeigt Tag,
-        Uhrzeit und Art des Termins und die Angaben des Beraters, nicht Ihre. Sagen Sie ab, speichern wir den
-        Zeitpunkt. Gelöscht wird eine Buchung, sobald der Berater sie löscht,{' '}
+        Über diesen Link lässt sich die Anfrage zurückziehen und der Termin absagen — von jedem, der den Link
+        kennt. Er zeigt Tag, Uhrzeit, Art und Stand des Termins und die Angaben des Beraters, nicht Ihre — auch
+        nicht Ihre Anschrift. Ziehen Sie zurück oder sagen Sie ab, speichern wir den Zeitpunkt. Gelöscht wird
+        eine Anfrage, sobald der Berater sie löscht,{' '}
         <strong>spätestens 90 Tage nach dem Termin</strong>, und mit dem Konto des Beraters.
       </P>
       <P>
         Als Berater gilt für Sie: Zu Ihrer Buchungsseite speichern wir die Kennung im Link, Name und Firma,
-        Überschrift und Begrüßung, Telefonnummer und E-Mail-Adresse für Rückfragen, die Terminarten mit Adresse
-        und Hinweis zum Videogespräch, Termindauer, Pause, Vorlauf, Buchungszeitraum und Bürozeiten, die Links
+        Überschrift und Begrüßung, Telefonnummer und E-Mail-Adresse für Rückfragen, die Terminarten mit der
+        Adresse des Büros und den Hinweisen zum Besuch beim Kunden und zum Videogespräch, Termindauer, Pause,
+        Vorlauf, Zeitraum und Bürozeiten, die Links
         zu Ihrem Impressum und Ihrer Datenschutzerklärung sowie Ihre Sperrzeiten mit Notiz. Wer den Link kennt,
         sieht die Angaben der Seite, die freien Zeiten und die Farbe aus „Ihr Auftritt“ — nicht Ihre
-        Sperrzeiten, deren Notizen oder die Buchungen anderer. Solange die Seite nicht online geschaltet ist,
+        Sperrzeiten, deren Notizen oder die Anfragen und Termine anderer. Solange die Seite nicht online geschaltet ist,
         sehen nur Sie sie. Rechtsgrundlage ist der Nutzungsvertrag (Art. 6 Abs. 1 lit. b DSGVO). Die
         Buchungsseite bleibt gespeichert, bis Sie Ihr Konto löschen; Sperrzeiten, bis Sie sie entfernen,
         längstens 90 Tage nach ihrem Ablauf.
@@ -618,7 +623,7 @@ function Datenschutz() {
           90 Tage; Unterlagen eines nicht abgesendeten Checks bis zum Ablauf des Links.
         </li>
         <li>
-          Terminbuchung: Buchungen höchstens 90 Tage nach dem Termin, abgelaufene Sperrzeiten 90 Tage; die
+          Terminbuchung: Anfragen und Termine höchstens 90 Tage nach dem Termin, abgelaufene Sperrzeiten 90 Tage; die
           Buchungsseite bis zur Löschung des Kontos.
         </li>
         <li>
@@ -648,9 +653,9 @@ function Datenschutz() {
       <H2>17. Datensicherheit</H2>
       <P>
         Alle Verbindungen sind verschlüsselt (TLS). Gespeicherte Daten sind je Konto durch Zugriffsregeln der
-        Datenbank getrennt; Kunden, die einen Vorsorge-Check senden oder einen Termin buchen, können nichts
-        lesen — auch ihre eigenen Angaben nicht mehr, sobald sie abgeschickt sind. Ein Link zum Absagen eines
-        Termins zeigt nur den Termin selbst. Ein Link zur Unterschrift öffnet nur mit dem getrennt
+        Datenbank getrennt; Kunden, die einen Vorsorge-Check senden oder einen Termin anfragen, können nichts
+        lesen — auch ihre eigenen Angaben nicht mehr, sobald sie abgeschickt sind. Der Link zu einem
+        Termin zeigt nur den Termin selbst. Ein Link zur Unterschrift öffnet nur mit dem getrennt
         genannten Code und nur die Unterlagen dieser einen Beratung; nach fünf falschen Codes ist er gesperrt.
         Hochgeladene Unterlagen liegen in einem nicht
         öffentlichen Speicher; abrufen kann sie nur der Berater, dem der Link gehört, und nur über kurz
@@ -703,7 +708,7 @@ function Nutzungsbedingungen() {
   return (
     <>
       <H1>Nutzungsbedingungen</H1>
-      <p className="mt-1 text-xs text-ui-schiefer">Fassung vom 23. Dezember 2026</p>
+      <p className="mt-1 text-xs text-ui-schiefer">Fassung vom 28. Dezember 2026</p>
 
       <NbTitel a="geltung" />
       <P>
@@ -749,9 +754,11 @@ function Nutzungsbedingungen() {
       </P>
       <P>
         <strong>Terminbuchung.</strong> Sie können eine eigene Buchungsseite einrichten und ihren Link an Ihre
-        Kunden geben. Was auf der Seite steht — Ihre Angaben, Zeiten und Terminarten —, bestimmen Sie; für die
-        Vereinbarung und Durchführung der Termine sind Sie verantwortlich. Der Anbieter benachrichtigt Sie über
-        Buchungen und Absagen; Ihre Kunden schreibt er nicht an und erinnert sie nicht an Termine.
+        Kunden geben. Was auf der Seite steht — Ihre Angaben, Zeiten und Terminarten —, bestimmen Sie. Ihre
+        Kunden fragen dort einen Termin an; ob er zustande kommt, entscheiden Sie: Sie bestätigen die Anfrage
+        oder lehnen sie ab und geben Ihrem Kunden selbst Bescheid. Für die Vereinbarung und Durchführung der
+        Termine sind Sie verantwortlich. Der Anbieter benachrichtigt Sie über Anfragen und Absagen; Ihre Kunden
+        schreibt er nicht an und erinnert sie nicht an Termine.
       </P>
 
       <NbTitel a="konto" />
@@ -948,14 +955,15 @@ function Nutzungsbedingungen() {
           <strong>2. Art der Daten.</strong> Namen, Kontaktdaten, Geburtsdaten, Einkommen, Steuermerkmale, Kinder,
           Krankenversicherung, Rentenansprüche und Verträge; in der Mitarbeiterberatung außerdem Entscheidung,
           unterschriebene Unterlagen, Unterschriften und deren Nachweise; im Vorsorge-Check hochgeladene
-          Unterlagen; in der Terminbuchung Name, Telefonnummer oder E-Mail-Adresse, die Nachricht des Kunden
-          sowie Art, Tag und Uhrzeit des Termins. Darunter können Angaben besonderer
+          Unterlagen; in der Terminbuchung Name, Telefonnummer oder E-Mail-Adresse, die Nachricht des Kunden,
+          bei einem Termin beim Kunden zu Hause dessen Anschrift sowie Art, Tag und Uhrzeit des Termins.
+          Darunter können Angaben besonderer
           Kategorien sein (Art. 9 DSGVO): die Kirchensteuerpflicht, ein Risikozuschlag der privaten
           Krankenversicherung und die Antworten zur Gesundheit im AXA-Antrag.
         </li>
         <li>
           <strong>3. Betroffene Personen.</strong> Ihre Kunden und Interessenten — auch, wer über Ihre
-          Buchungsseite einen Termin bucht —, deren Partner und Kinder sowie die Mitarbeiter und Ansprechpartner
+          Buchungsseite einen Termin anfragt —, deren Partner und Kinder sowie die Mitarbeiter und Ansprechpartner
           Ihrer Firmenkunden.
         </li>
         <li>

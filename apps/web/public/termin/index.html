@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f8f8f6">
-<title>Termin vereinbaren</title>
+<title>Termin anfragen</title>
 <style>
 /* Terminbuchung — Formensprache von Zuvo: warmer heller Grund,
    weisse Karten mit feiner Linie, leichte grosse Ueberschriften, blaue
@@ -195,6 +195,8 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
 .liste .k { color: var(--leise); font-size: 14px; }
 .liste .w { font-weight: 500; white-space: pre-line; overflow-wrap: anywhere; }
 .erfolg { width: 52px; height: 52px; border-radius: 50%; background: var(--gut-hell); color: var(--gut); display: grid; place-items: center; margin: 4px 0 14px; }
+/* Angefragt, aber noch nicht fest: Akzent statt Gruen — Gruen heisst „bestaetigt“. */
+.erfolg.wartet { background: var(--akzent-hell); color: var(--akzent-tief); }
 .linkfeld { display: block; padding: 10px 12px; border: 1px dashed var(--linie-fest); border-radius: 9px; background: #fbfbfa; font-size: 13.5px; overflow-wrap: anywhere; user-select: all; }
 
 /* Beraterbereich */
@@ -238,6 +240,10 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
 .termin.weg { opacity: .72; }
 .pille { font-size: 12.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--akzent-hell); color: var(--akzent-tief); white-space: nowrap; }
 .pille.grau { background: #f1f0ed; color: var(--leise); }
+/* Wartet auf den Berater: warm, damit die offene Anfrage zwischen den Terminen auffaellt (7,6:1). */
+.pille.offen { background: #fdf0d5; color: #7a4a00; }
+.pille.fest { background: var(--gut-hell); color: #0f4d31; }
+.termin .pillen { display: flex; flex-wrap: wrap; gap: 6px; }
 .qr { display: grid; justify-items: start; gap: 10px; margin-top: 14px; }
 .qr canvas { width: 176px; height: 176px; border: 1px solid var(--linie); border-radius: 10px; background: #fff; image-rendering: pixelated; }
 
@@ -281,12 +287,21 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
   const LOESCHFRIST_TAGE = 90;
   const BASIS = location.origin + location.pathname.replace(/index\.html$/, '');
 
+  // name und kurz liest der KUNDE („bei uns im Büro“, „bei Ihnen zu Hause“); berater und
+  // pille liest der BERATER in seinem Bereich — dort hiesse „bei Ihnen zu Hause“ das Falsche.
   const ARTEN = {
-    vor_ort: { name: 'Persönlich vor Ort', kurz: 'vor Ort', bild: 'ort' },
-    telefon: { name: 'Telefonisch', kurz: 'telefonisch', bild: 'telefon' },
-    video: { name: 'Per Video', kurz: 'per Video', bild: 'video' },
+    vor_ort: { name: 'Persönlich bei uns im Büro', kurz: 'bei uns im Büro', berater: 'Persönlich im Büro', pille: 'im Büro', bild: 'ort' },
+    zuhause: { name: 'Persönlich bei Ihnen zu Hause', kurz: 'bei Ihnen zu Hause', berater: 'Persönlich beim Kunden zu Hause', pille: 'beim Kunden zu Hause', bild: 'haus' },
+    telefon: { name: 'Telefonisch', kurz: 'telefonisch', berater: 'Telefonisch', pille: 'telefonisch', bild: 'telefon' },
+    video: { name: 'Per Video', kurz: 'per Video', berater: 'Per Video', pille: 'per Video', bild: 'video' },
   };
-  const ARTEN_FOLGE = ['vor_ort', 'telefon', 'video'];
+  const ARTEN_FOLGE = ['vor_ort', 'zuhause', 'telefon', 'video'];
+  /** Eine Art, die diese Seite (noch) nicht kennt, darf keine Liste zum Absturz bringen. */
+  const artVon = (art) => ARTEN[art] || { name: String(art), kurz: String(art), berater: String(art), pille: String(art), bild: 'kalender' };
+  // ANGEFRAGT, NICHT GEBUCHT: Der Kunde fragt eine Zeit an ('angefragt'), der Berater
+  // bestaetigt ('bestaetigt') oder lehnt ab. Fest ist auch, was vor dieser Umstellung
+  // direkt gebucht wurde ('gebucht') — das laeuft mit der Loeschfrist von selbst aus.
+  const istFest = (b) => b.status === 'bestaetigt' || b.status === 'gebucht';
   const WOCHENTAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -321,10 +336,13 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
     links: '<polyline points="15 18 9 12 15 6"/>',
     rechts: '<polyline points="9 18 15 12 9 6"/>',
     ort: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+    haus: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+    uhr: '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/>',
     telefon: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
     video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4V8Z"/>',
     kalender: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
     kopie: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    brief: '<rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/>',
     rein: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>',
     pfeil: '<path d="M7 17 17 7"/><path d="M8 7h9v9"/>',
     runter: '<path d="M12 4v12"/><polyline points="7 11 12 16 17 11"/><line x1="5" y1="20" x2="19" y2="20"/>',
@@ -509,7 +527,7 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
   }
 
   /* ================================================================== */
-  /* KUNDE: Termin buchen                                               */
+  /* KUNDE: Termin anfragen                                             */
   /* ================================================================== */
   const BUCHFEHLER = {
     seite: 'Diese Buchungsseite ist nicht mehr verfügbar.',
@@ -519,13 +537,15 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
     telefon: 'Bitte eine Telefonnummer eintragen, zum Beispiel 0171 1234567.',
     kontakt: 'Bitte Telefon oder E-Mail eintragen – eines genügt.',
     nachricht: 'Die Nachricht ist zu lang (höchstens 500 Zeichen).',
+    adresse: 'Bitte die Anschrift eintragen: Straße, Hausnummer, PLZ und Ort.',
     belegt: 'Diese Zeit wurde gerade vergeben. Bitte eine andere Zeit wählen.',
-    doppelt: 'Mit diesen Kontaktdaten sind schon zwei Termine gebucht. Für einen weiteren bitte zuerst einen absagen.',
-    limit: 'Gerade gehen sehr viele Buchungen ein. Bitte in einer Stunde noch einmal versuchen.',
+    doppelt: 'Mit diesen Kontaktdaten sind schon zwei Termine offen. Für einen weiteren bitte zuerst einen absagen.',
+    limit: 'Gerade gehen sehr viele Anfragen ein. Bitte in einer Stunde noch einmal versuchen.',
   };
 
   function artHinweis(seite, art) {
     if (art === 'vor_ort') return seite.ort || '';
+    if (art === 'zuhause') return seite.zuhause_hinweis || 'Die Anschrift geben Sie unten an.';
     if (art === 'telefon') return 'Anruf unter der angegebenen Nummer';
     return seite.video_hinweis || 'Der Link zum Videogespräch kommt vorab.';
   }
@@ -539,8 +559,8 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
   }
 
   async function seiteBuchen(kennung) {
-    document.title = 'Termin vereinbaren';
-    kopf('Termin vereinbaren');
+    document.title = 'Termin anfragen';
+    kopf('Termin anfragen');
     fussKunde(null);
     zeigeLaden();
 
@@ -556,7 +576,7 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
 
     akzentSetzen(seite.farbe);
     const wer = seite.name || seite.firma || 'Termin';
-    document.title = `Termin vereinbaren – ${wer}`;
+    document.title = `Termin anfragen – ${wer}`;
     kopf(wer, seite.name && seite.firma ? seite.firma : '');
     fussKunde(seite);
 
@@ -612,9 +632,10 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
     const fName = h('input', { class: 'eingabe', id: 'f-name', name: 'name', type: 'text', autocomplete: 'name', maxlength: 120, required: true });
     const fTel = h('input', { class: 'eingabe', id: 'f-tel', name: 'tel', type: 'tel', inputmode: 'tel', autocomplete: 'tel', maxlength: 40, placeholder: '0171 1234567' });
     const fMail = h('input', { class: 'eingabe', id: 'f-mail', name: 'email', type: 'email', inputmode: 'email', autocomplete: 'email', spellcheck: 'false', maxlength: 254, placeholder: 'name@beispiel.de' });
+    const fAdr = h('textarea', { class: 'eingabe', id: 'f-adr', name: 'adresse', autocomplete: 'street-address', maxlength: 300, rows: 2, placeholder: 'Straße und Hausnummer, PLZ Ort' });
     const fText = h('textarea', { class: 'eingabe', id: 'f-text', name: 'nachricht', maxlength: 500, rows: 3 });
     const fFalle = h('input', { type: 'text', name: 'bitte_frei_lassen', tabindex: '-1', autocomplete: 'off' });
-    const $senden = h('button', { class: 'kn haupt voll', type: 'submit' }, 'Termin buchen');
+    const $senden = h('button', { class: 'kn haupt voll', type: 'submit' }, 'Termin anfragen');
     const fehlerVon = new Map();
     function feld(eingabe, name, hilfe, frei) {
       const $f = h('span', { class: 'fehler', id: eingabe.id + '-fehler', hidden: true });
@@ -631,6 +652,8 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
       if (text) { eingabe.setAttribute('aria-invalid', 'true'); eingabe.setAttribute('aria-describedby', $f.id); }
       else { eingabe.removeAttribute('aria-invalid'); eingabe.removeAttribute('aria-describedby'); }
     }
+    // Die Anschrift braucht der Berater nur fuer den Besuch zu Hause — nur dann steht das Feld da.
+    const $adr = h('div', { hidden: true }, feld(fAdr, 'Ihre Anschrift', 'Dort findet der Termin statt.'));
 
     function zeichneArt() {
       if (arten.length <= 1) {
@@ -705,12 +728,14 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
       if (st.zeit) {
         setze($gewaehlt, h('div', { class: 'gewaehlt' }, bild('kalender'),
           h('span', null, `${fLangOhneJahr.format(st.zeit)}, ${uhr(st.zeit)} Uhr`, st.art ? ` · ${ARTEN[st.art].kurz}` : '')));
-        $senden.textContent = `Termin am ${fTagMonat.format(st.zeit)} um ${uhr(st.zeit)} Uhr buchen`;
+        $senden.textContent = `Termin am ${fTagMonat.format(st.zeit)} um ${uhr(st.zeit)} Uhr anfragen`;
       } else {
         $gewaehlt.textContent = '';
-        $senden.textContent = 'Termin buchen';
+        $senden.textContent = 'Termin anfragen';
       }
       fTel.required = st.art === 'telefon';
+      $adr.hidden = st.art !== 'zuhause';
+      fAdr.required = st.art === 'zuhause';
     }
 
     async function neuLaden() {
@@ -729,12 +754,13 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
       for (const e of fehlerVon.keys()) feldFehler(e, '');
       const zeigeFehler = (text) => { setze($formFehler, h('div', { class: 'hinweis schlecht' }, text)); $formFehler.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
 
-      if (!seite.aktiv) return zeigeFehler('In der Vorschau lässt sich nicht buchen. Erst online schalten.');
+      if (!seite.aktiv) return zeigeFehler('In der Vorschau lässt sich nichts anfragen. Erst online schalten.');
       if (!st.art) return zeigeFehler('Bitte oben die Art des Termins wählen.');
       if (!st.zeit) return zeigeFehler('Bitte oben einen Tag und eine Uhrzeit wählen.');
       const name = fName.value.trim();
       const tel = fTel.value.trim();
       const mail = fMail.value.trim();
+      const adr = fAdr.value.trim();
       let erstes = null;
       const fehlt = (eingabe, text) => { feldFehler(eingabe, text); erstes = erstes || eingabe; };
       if (name.length < 2) fehlt(fName, BUCHFEHLER.name);
@@ -742,24 +768,28 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
       else if (!tel && st.art === 'telefon') fehlt(fTel, 'Für den Anruf bitte eine Telefonnummer eintragen.');
       if (mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) fehlt(fMail, BUCHFEHLER.email);
       if (!tel && !mail && st.art !== 'telefon') fehlt(fTel, BUCHFEHLER.kontakt);
+      if (st.art === 'zuhause' && adr.length < 5) fehlt(fAdr, BUCHFEHLER.adresse);
       if (erstes) { erstes.focus(); return; }
 
       $senden.disabled = true;
       const beschriftung = $senden.textContent;
-      $senden.textContent = 'Wird gebucht …';
+      $senden.textContent = 'Wird gesendet …';
       try {
-        const r = await rpc('termin_buchen', {
+        // Die Anschrift geht nur beim Besuch zu Hause mit — auch wenn das Feld vorher ausgefuellt wurde.
+        const r = await rpc('termin_anfragen', {
           p_kennung: kennung, p_beginn: st.zeit.toISOString(), p_art: st.art, p_name: name,
-          p_email: mail, p_telefon: tel, p_nachricht: fText.value.trim(), p_falle: fFalle.value,
+          p_email: mail, p_telefon: tel, p_nachricht: fText.value.trim(),
+          p_adresse: st.art === 'zuhause' ? adr : '', p_falle: fFalle.value,
         });
-        zeigeBestaetigung(r, name);
+        zeigeAnfrage(r, name, { tel, mail, adr });
       } catch (f) {
         $senden.disabled = false;
         $senden.textContent = beschriftung;
-        const text = BUCHFEHLER[f.hint] || 'Die Buchung hat nicht geklappt. Bitte noch einmal versuchen.';
+        const text = BUCHFEHLER[f.hint] || 'Die Anfrage hat nicht geklappt. Bitte noch einmal versuchen.';
         if (f.hint === 'name') { feldFehler(fName, text); fName.focus(); }
         else if (f.hint === 'email') { feldFehler(fMail, text); fMail.focus(); }
         else if (f.hint === 'telefon' || f.hint === 'kontakt') { feldFehler(fTel, text); fTel.focus(); }
+        else if (f.hint === 'adresse') { feldFehler(fAdr, text); fAdr.focus(); }
         else {
           zeigeFehler(text);
           if (f.hint === 'belegt') await neuLaden();
@@ -767,35 +797,34 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
       }
     }
 
-    function zeigeBestaetigung(r, name) {
+    /**
+     * Nach dem Absenden: Die Anfrage ist angekommen, der Termin aber NICHT fest. Deshalb
+     * kein Haken in Gruen und keine Kalenderdatei — die gibt es ueber den Link, sobald der
+     * Berater bestaetigt hat. Bescheid gibt der Berater selbst; diese Seite verschickt nichts.
+     */
+    function zeigeAnfrage(r, name, kontakt) {
       const beginn = new Date(r.beginn);
       const ende = new Date(r.ende);
-      const absageLink = `${BASIS}?absage=${r.absage}`;
-      const wo = r.art === 'vor_ort' ? seite.ort : (r.art === 'video' ? (seite.video_hinweis || 'Videogespräch') : 'Telefon');
-      const datei = kalenderdatei({
-        uid: r.absage, beginn, ende,
-        titel: `${seite.titel || 'Termin'}${wer ? ' – ' + wer : ''}`,
-        ort: wo,
-        text: `${ARTEN[r.art].name}\nAbsagen: ${absageLink}`,
-      });
-      document.title = 'Termin gebucht';
+      const terminLink = `${BASIS}?absage=${r.absage}`;
+      const berater = seite.name || seite.firma || '';
+      const weg = kontakt.tel && kontakt.mail ? 'telefonisch oder per E-Mail' : kontakt.tel ? 'telefonisch' : 'per E-Mail';
+      const wie = r.art === 'zuhause' ? kontakt.adr : artHinweis(seite, r.art);
+      document.title = 'Termin angefragt';
       zeige(
-        h('div', { class: 'erfolg' }, bild('haken', 26)),
-        h('h1', { tabindex: '-1', id: 'fertig' }, 'Der Termin ist ', h('span', { class: 'mark' }, 'gebucht')),
-        h('p', { class: 'unter' }, `Danke, ${name}. ${seite.name || seite.firma ? (seite.name || seite.firma) + ' ist informiert.' : 'Die Buchung ist angekommen.'}`),
+        h('div', { class: 'erfolg wartet' }, bild('uhr', 26)),
+        h('h1', { tabindex: '-1', id: 'fertig' }, 'Ihre Anfrage ist ', h('span', { class: 'mark' }, 'angekommen')),
+        h('p', { class: 'unter' }, `Danke, ${name}. Der Termin ist noch nicht fest: ${berater || 'Ihr Berater'} prüft die Anfrage und meldet sich ${weg} bei Ihnen.`),
         h('div', { class: 'karte' },
           h('ul', { class: 'liste' },
-            h('li', null, h('span', { class: 'k' }, 'Wann'), h('span', { class: 'w' }, `${fLang.format(beginn)}\n${spanne(beginn, ende)}`)),
-            h('li', null, h('span', { class: 'k' }, 'Wie'), h('span', { class: 'w' }, ARTEN[r.art].name + (artHinweis(seite, r.art) ? '\n' + artHinweis(seite, r.art) : ''))),
-            h('li', null, h('span', { class: 'k' }, 'Mit'), h('span', { class: 'w' }, [seite.name, seite.firma].filter(Boolean).join('\n') || wer))),
-          h('p', { style: 'margin:16px 0 0' },
-            h('a', { class: 'kn haupt voll', href: dateiAdresse(datei, 'text/calendar;charset=utf-8'), download: 'termin.ics' }, bild('kalender'), 'In den Kalender eintragen'))),
+            h('li', null, h('span', { class: 'k' }, 'Angefragt'), h('span', { class: 'w' }, `${fLang.format(beginn)}\n${spanne(beginn, ende)}`)),
+            h('li', null, h('span', { class: 'k' }, 'Wie'), h('span', { class: 'w' }, ARTEN[r.art].name + (wie ? '\n' + wie : ''))),
+            h('li', null, h('span', { class: 'k' }, 'Mit'), h('span', { class: 'w' }, [seite.name, seite.firma].filter(Boolean).join('\n') || wer)))),
         h('div', { class: 'karte' },
-          h('h2', null, 'Kommt etwas dazwischen?'),
-          h('p', { class: 'leise' }, 'Über diesen Link lässt sich der Termin absagen. Am besten jetzt speichern – er steht auch im Kalendereintrag.'),
-          h('span', { class: 'linkfeld' }, absageLink),
+          h('h2', null, 'So geht es weiter'),
+          h('p', { class: 'leise' }, 'Über diesen Link sehen Sie, ob der Termin bestätigt ist. Dort lässt sich die Anfrage auch zurückziehen. Am besten jetzt speichern.'),
+          h('span', { class: 'linkfeld' }, terminLink),
           h('p', { class: 'reihe', style: 'margin:12px 0 0' },
-            h('button', { class: 'kn', type: 'button', onclick: () => kopieren(absageLink, 'Link kopiert.') }, bild('kopie'), 'Link kopieren'),
+            h('button', { class: 'kn', type: 'button', onclick: () => kopieren(terminLink, 'Link kopiert.') }, bild('kopie'), 'Link kopieren'),
             seite.telefon ? h('a', { class: 'kn', href: 'tel:' + seite.telefon.replace(/[^0-9+]/g, '') }, bild('telefon'), seite.telefon) : null)),
       );
       const $fertig = document.getElementById('fertig');
@@ -809,7 +838,7 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
     const schritt = (titel) => h('h2', { class: 'schritt' }, h('span', { class: 'nr', 'aria-hidden': 'true' }, ++nr), titel);
     zeige(
       !seite.aktiv ? h('div', { class: 'hinweis akzent' }, 'Vorschau: Diese Seite ist noch nicht online. Kunden sehen sie erst, wenn sie online geschaltet ist.') : null,
-      h('h1', null, 'Termin ', h('span', { class: 'mark' }, 'vereinbaren')),
+      h('h1', null, 'Termin ', h('span', { class: 'mark' }, 'anfragen')),
       seite.titel ? h('p', { class: 'unter' }, seite.titel) : null,
       seite.begruessung ? h('p', { class: 'gruss' }, seite.begruessung) : null,
       leer
@@ -821,18 +850,23 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
               seite.email ? h('a', { class: 'kn', href: 'mailto:' + seite.email }, seite.email) : null))
         : [
             arten.length > 1 ? h('section', { class: 'karte' }, schritt('Art des Termins'), h('p', { class: 'leise' }, 'Wie soll das Gespräch stattfinden?'), $art) : $art,
-            h('section', { class: 'karte' }, schritt('Tag und Uhrzeit'), h('p', { class: 'leise' }, 'Alle Zeiten in deutscher Zeit.'), $kal, $zeiten),
+            h('section', { class: 'karte' }, schritt('Tag und Uhrzeit'), h('p', { class: 'leise' }, 'Freie Zeiten für Ihre Anfrage – alle in deutscher Zeit.'), $kal, $zeiten),
             h('section', { class: 'karte' }, schritt('Kontaktdaten'),
               h('p', { class: 'leise' }, 'Telefon oder E-Mail – eines genügt.'),
               h('form', { novalidate: true, onsubmit: absenden },
                 $gewaehlt,
                 feld(fName, 'Vor- und Nachname'),
                 h('div', { class: 'zwei' }, feld(fTel, 'Telefon'), feld(fMail, 'E-Mail')),
+                $adr,
                 feld(fText, 'Nachricht', null, true),
                 h('div', { class: 'falle', 'aria-hidden': 'true' }, h('label', null, 'Bitte frei lassen', fFalle)),
                 $formFehler,
                 $senden,
-                h('p', { class: 'leise klein', style: 'margin:12px 0 0;text-align:center' },
+                h('p', { class: 'klein', style: 'margin:12px 0 0;text-align:center' },
+                  seite.name || seite.firma
+                    ? `Sie senden eine Anfrage. Fest ist der Termin erst, wenn ${seite.name || seite.firma} ihn bestätigt.`
+                    : 'Sie senden eine Anfrage. Fest ist der Termin erst, wenn er bestätigt ist.'),
+                h('p', { class: 'leise klein', style: 'margin:8px 0 0;text-align:center' },
                   `Die Angaben gehen nur an ${wer} und dienen der Terminabstimmung. Sie werden spätestens ${LOESCHFRIST_TAGE} Tage nach dem Termin gelöscht.`,
                   seite.datenschutz_url ? [' ', h('a', { href: seite.datenschutz_url, target: '_blank', rel: 'noopener noreferrer' }, 'Datenschutz')] : null))),
           ],
@@ -841,13 +875,14 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
   }
 
   /* ================================================================== */
-  /* KUNDE: Termin absagen                                              */
+  /* KUNDE: der Link zum Termin — Stand ansehen, zurueckziehen, absagen */
   /* ================================================================== */
+  // Die Adresse heisst weiter ?absage=…: Links aus frueheren Kalendereintraegen bleiben gueltig.
   async function seiteAbsage(code) {
-    document.title = 'Termin absagen';
-    kopf('Termin absagen');
+    document.title = 'Ihr Termin';
+    kopf('Ihr Termin');
     fussKunde(null);
-    if (!UUID.test(code)) return zeigeHinweisseite('Dieser Link ist nicht gültig', 'Bitte den vollständigen Link aus der Bestätigung verwenden.');
+    if (!UUID.test(code)) return zeigeHinweisseite('Dieser Link ist nicht gültig', 'Bitte den vollständigen Link verwenden, der nach der Anfrage auf der Seite stand.');
     zeigeLaden();
     let b;
     try {
@@ -859,46 +894,88 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
 
     akzentSetzen(b.farbe);
     const wer = b.name || b.firma || '';
-    kopf(wer || 'Termin absagen', b.name && b.firma ? b.firma : '');
+    kopf(wer || 'Ihr Termin', b.name && b.firma ? b.firma : '');
     const beginn = new Date(b.beginn);
     const ende = new Date(b.ende);
+    const art = artVon(b.art);
+    const offen = b.status === 'angefragt';
     const neuLink = b.kennung ? `${BASIS}?b=${encodeURIComponent(b.kennung)}` : null;
-    const uebersicht = () => h('div', { class: 'karte' }, h('ul', { class: 'liste' },
-      h('li', null, h('span', { class: 'k' }, 'Wann'), h('span', { class: 'w' }, `${fLang.format(beginn)}\n${spanne(beginn, ende)}`)),
-      h('li', null, h('span', { class: 'k' }, 'Wie'), h('span', { class: 'w' }, (ARTEN[b.art] || {}).name || '')),
+    // Die Anschrift des Kunden zeigt der Link nicht — er zeigt nur, was der Berater angibt.
+    const wo = b.art === 'vor_ort' ? b.ort : b.art === 'zuhause' ? 'Bei Ihnen zu Hause' : b.art === 'video' ? (b.video_hinweis || 'Videogespräch') : 'Telefon';
+    const uebersicht = (wann) => h('div', { class: 'karte' }, h('ul', { class: 'liste' },
+      h('li', null, h('span', { class: 'k' }, wann || 'Wann'), h('span', { class: 'w' }, `${fLang.format(beginn)}\n${spanne(beginn, ende)}`)),
+      h('li', null, h('span', { class: 'k' }, 'Wie'), h('span', { class: 'w' }, art.name + (b.art === 'vor_ort' && b.ort ? '\n' + b.ort : ''))),
       wer ? h('li', null, h('span', { class: 'k' }, 'Mit'), h('span', { class: 'w' }, [b.name, b.firma].filter(Boolean).join('\n'))) : null));
-    const neuKnopf = () => (neuLink ? h('p', null, h('a', { class: 'kn haupt', href: neuLink }, 'Neuen Termin wählen')) : null);
+    const neuKnopf = (text) => (neuLink ? h('p', null, h('a', { class: 'kn haupt', href: neuLink }, text || 'Neuen Termin anfragen')) : null);
+    const anruf = () => (b.telefon ? h('a', { class: 'kn', href: 'tel:' + b.telefon.replace(/[^0-9+]/g, '') }, bild('telefon'), b.telefon) : null);
 
-    function abgesagt() {
-      document.title = 'Termin abgesagt';
-      zeige(h('h1', { tabindex: '-1' }, 'Der Termin ist ', h('span', { class: 'mark' }, 'abgesagt')),
-        h('p', { class: 'unter' }, wer ? `${wer} ist informiert.` : 'Die Absage ist angekommen.'), uebersicht(), neuKnopf());
-    }
     if (b.status === 'abgesagt') {
-      return zeige(h('h1', null, 'Dieser Termin ist bereits abgesagt'), uebersicht(), neuKnopf());
+      // Nie bestaetigt: Es war eine Anfrage — abgelehnt vom Berater oder zurueckgezogen vom Kunden.
+      const titel = !b.bestaetigt
+        ? (b.abgesagt_von === 'berater' ? 'Diese Anfrage wurde abgelehnt' : 'Diese Anfrage ist zurückgezogen')
+        : (b.abgesagt_von === 'berater' ? 'Dieser Termin wurde abgesagt' : 'Dieser Termin ist bereits abgesagt');
+      document.title = titel;
+      return zeige(h('h1', null, titel),
+        !b.bestaetigt && b.abgesagt_von === 'berater' ? h('p', { class: 'unter' }, 'Zu dieser Zeit klappt es leider nicht. Gern eine andere Zeit anfragen.') : null,
+        uebersicht(b.bestaetigt ? 'Wann' : 'Angefragt'), neuKnopf(!b.bestaetigt && b.abgesagt_von === 'berater' ? 'Andere Zeit anfragen' : ''));
     }
     if (b.vorbei) {
-      return zeige(h('h1', null, 'Dieser Termin liegt in der Vergangenheit'), uebersicht(), neuKnopf());
+      return zeige(h('h1', null, 'Dieser Termin liegt in der Vergangenheit'), uebersicht(offen ? 'Angefragt' : 'Wann'), neuKnopf());
     }
 
+    function abgesagt() {
+      document.title = offen ? 'Anfrage zurückgezogen' : 'Termin abgesagt';
+      zeige(h('h1', { tabindex: '-1' }, offen ? 'Die Anfrage ist ' : 'Der Termin ist ', h('span', { class: 'mark' }, offen ? 'zurückgezogen' : 'abgesagt')),
+        h('p', { class: 'unter' }, wer ? `${wer} ist informiert.` : (offen ? 'Der Rückzug ist angekommen.' : 'Die Absage ist angekommen.')),
+        uebersicht(offen ? 'Angefragt' : 'Wann'), neuKnopf());
+    }
     const $frage = h('div');
-    const fragen = () => setze($frage, h('button', { class: 'kn gefahr', type: 'button', onclick: sicher }, 'Termin absagen'));
+    const fragen = () => setze($frage, h('button', { class: 'kn gefahr', type: 'button', onclick: sicher }, offen ? 'Anfrage zurückziehen' : 'Termin absagen'));
     function sicher() {
-      setze($frage, 
-        h('div', { class: 'hinweis schlecht' }, 'Wirklich absagen? Die Zeit wird sofort wieder für andere frei.'),
+      setze($frage,
+        h('div', { class: 'hinweis schlecht' }, offen ? 'Wirklich zurückziehen? Die Zeit wird sofort wieder für andere frei.' : 'Wirklich absagen? Die Zeit wird sofort wieder für andere frei.'),
         h('p', { class: 'reihe' },
           h('button', { class: 'kn gefahr fest', type: 'button', onclick: async (ev) => {
             ev.currentTarget.disabled = true;
             try {
               const ok = await rpc('termin_absagen', { p_code: code });
-              if (ok) abgesagt(); else { melde('Der Termin ließ sich nicht mehr absagen.'); fragen(); }
+              if (ok) abgesagt(); else { melde(offen ? 'Die Anfrage ließ sich nicht mehr zurückziehen.' : 'Der Termin ließ sich nicht mehr absagen.'); fragen(); }
             } catch { melde('Das hat nicht geklappt. Bitte noch einmal versuchen.'); fragen(); }
-          } }, 'Ja, absagen'),
+          } }, offen ? 'Ja, zurückziehen' : 'Ja, absagen'),
           h('button', { class: 'kn', type: 'button', onclick: fragen }, 'Doch nicht')));
     }
     fragen();
-    zeige(h('h1', null, 'Termin ', h('span', { class: 'mark' }, 'absagen')),
-      h('p', { class: 'unter' }, 'Dieser Termin ist gebucht:'), uebersicht(), $frage);
+
+    if (offen) {
+      document.title = 'Ihre Anfrage';
+      return zeige(
+        h('div', { class: 'erfolg wartet' }, bild('uhr', 26)),
+        h('h1', null, 'Ihre Anfrage ist ', h('span', { class: 'mark' }, 'noch nicht bestätigt')),
+        h('p', { class: 'unter' }, `${wer || 'Ihr Berater'} hat die Anfrage erhalten und meldet sich bei Ihnen. Sobald der Termin bestätigt ist, steht es hier.`),
+        uebersicht('Angefragt'),
+        b.telefon ? h('p', { class: 'reihe' }, anruf()) : null,
+        $frage);
+    }
+
+    // Fest: bestaetigt vom Berater (oder vor der Umstellung direkt gebucht). Jetzt gibt es die Kalenderdatei.
+    const datei = kalenderdatei({
+      uid: code, beginn, ende,
+      titel: `${b.titel || 'Termin'}${wer ? ' – ' + wer : ''}`,
+      ort: wo,
+      text: `${art.name}\nAnsehen oder absagen: ${BASIS}?absage=${code}`,
+    });
+    document.title = 'Termin bestätigt';
+    zeige(
+      h('div', { class: 'erfolg' }, bild('haken', 26)),
+      h('h1', null, 'Der Termin ist ', h('span', { class: 'mark' }, 'bestätigt')),
+      uebersicht(),
+      h('p', { class: 'reihe' },
+        h('a', { class: 'kn haupt', href: dateiAdresse(datei, 'text/calendar;charset=utf-8'), download: 'termin.ics' }, bild('kalender'), 'In den Kalender eintragen'),
+        anruf()),
+      h('div', { class: 'karte' },
+        h('h2', null, 'Kommt etwas dazwischen?'),
+        h('p', { class: 'leise' }, 'Hier lässt sich der Termin absagen. Dieser Link steht auch im Kalendereintrag.'),
+        $frage));
   }
 
   /* ================================================================== */
@@ -983,7 +1060,7 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
     /* --- Daten ------------------------------------------------------- */
     async function ladeBuchungen() {
       const { data, error } = await sb.from('termin_buchungen')
-        .select('id,beginn,ende,art,name,email,telefon,nachricht,status,abgesagt_am,abgesagt_von,erstellt_am')
+        .select('id,beginn,ende,art,name,email,telefon,adresse,nachricht,status,bestaetigt_am,abgesagt_am,abgesagt_von,absage_code,erstellt_am')
         .order('beginn', { ascending: true }).limit(2000);
       if (error) throw error;
       B.buchungen = data || [];
@@ -1013,6 +1090,8 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
       } catch {
         return zeigeHinweisseite('Die Daten lassen sich gerade nicht laden', 'Bitte noch einmal versuchen.', true);
       }
+      // Offene Anfragen zuerst: Sie warten auf eine Antwort.
+      B.ansicht = offeneAnfragen().length ? 'anfragen' : 'kommend';
       const wunsch = location.hash.slice(1);
       B.reiter = ['termine', 'einrichtung', 'sperren'].includes(wunsch) ? wunsch : (B.seite ? 'termine' : 'einrichtung');
       if (!B.seite) B.reiter = 'einrichtung';
@@ -1020,11 +1099,12 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
     }
 
     const meinLink = () => `${BASIS}?b=${B.seite.kennung}`;
-    const kommende = () => B.buchungen.filter((b) => b.status === 'gebucht' && new Date(b.ende) > new Date());
+    const offeneAnfragen = () => B.buchungen.filter((b) => b.status === 'angefragt' && new Date(b.ende) > new Date());
 
     /* --- Rahmen ------------------------------------------------------ */
     function zeichne() {
-      const reiter = [['termine', 'Termine', kommende().length], ['einrichtung', 'Einrichtung'], ['sperren', 'Sperrzeiten']];
+      // Die Zahl am Reiter: offene Anfragen — das, worauf ein Kunde wartet.
+      const reiter = [['termine', 'Termine', offeneAnfragen().length], ['einrichtung', 'Einrichtung'], ['sperren', 'Sperrzeiten']];
       const $inhaltReiter = h('div', { style: 'padding-top:18px' });
       const wechseln = (name) => {
         if (name === B.reiter) return;
@@ -1036,11 +1116,11 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
       };
       zeige(
         h('h1', null, B.seite ? ['Ihre ', h('span', { class: 'mark' }, 'Terminbuchung')] : ['Buchungsseite ', h('span', { class: 'mark' }, 'einrichten')]),
-        B.seite ? null : h('p', { class: 'unter' }, 'In wenigen Minuten zur eigenen Buchungsseite: Zeiten festlegen, speichern, Link an Kunden geben.'),
+        B.seite ? null : h('p', { class: 'unter' }, 'In wenigen Minuten zur eigenen Buchungsseite: Zeiten festlegen, speichern, Link an Kunden geben. Kunden fragen dort Termine an – fest sind sie, sobald Sie bestätigen.'),
         B.seite ? linkKarte() : null,
         B.seite ? h('div', { class: 'reiter', role: 'tablist' }, reiter.map(([name, text, zahl]) =>
           h('button', { type: 'button', role: 'tab', 'aria-selected': String(B.reiter === name), onclick: () => wechseln(name) },
-            text, zahl ? h('span', { class: 'zahl' }, zahl) : null))) : null,
+            text, zahl ? h('span', { class: 'zahl', title: zahl === 1 ? 'eine offene Anfrage' : `${zahl} offene Anfragen` }, zahl) : null))) : null,
         $inhaltReiter,
       );
       if (B.reiter === 'termine') zeichneTermine($inhaltReiter);
@@ -1116,6 +1196,7 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
       const fMail = eingabe({ value: wert('email', p.email || ''), maxlength: 254, type: 'email', inputmode: 'email', autocomplete: 'email', spellcheck: 'false' });
       const arten = new Set(wert('arten', ['vor_ort', 'telefon']));
       const fOrt = eingabe({ value: wert('ort', ''), maxlength: 300, zeilen: 2, autocomplete: 'street-address', placeholder: 'Straße und Hausnummer, PLZ Ort' });
+      const fZuhause = eingabe({ value: wert('zuhause_hinweis', ''), maxlength: 300, placeholder: 'Im Umkreis von 30 km um Musterstadt' });
       const fVideo = eingabe({ value: wert('video_hinweis', ''), maxlength: 300, placeholder: 'Den Link zum Videogespräch sende ich vorab per E-Mail.' });
       const fDauer = auswahl(wert('dauer', 30), [[15, '15 Minuten'], [20, '20 Minuten'], [30, '30 Minuten'], [45, '45 Minuten'], [60, '60 Minuten'], [90, '90 Minuten'], [120, '2 Stunden']]);
       const fPuffer = auswahl(wert('puffer', 0), [[0, 'keine Pause'], [5, '5 Minuten'], [10, '10 Minuten'], [15, '15 Minuten'], [30, '30 Minuten'], [60, '60 Minuten']]);
@@ -1134,7 +1215,7 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
           if (zusatz) zusatz.hidden = !box.checked;
         } });
         if (zusatz) zusatz.hidden = !arten.has(art);
-        return [h('label', { class: 'haken' }, box, h('span', null, h('strong', { style: 'font-weight:600' }, ARTEN[art].name))), zusatz];
+        return [h('label', { class: 'haken' }, box, h('span', null, h('strong', { style: 'font-weight:600' }, ARTEN[art].berater))), zusatz];
       };
 
       const $tage = h('div');
@@ -1179,7 +1260,7 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
         if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(kennung)) return stopp('Die Kennung im Link braucht 3 bis 40 Zeichen: Kleinbuchstaben, Ziffern und Bindestriche, zum Beispiel „max-mustermann“.', fKennung);
         if (!fNameB.value.trim()) return stopp('Bitte den Namen eintragen, den Kunden auf der Seite sehen.', fNameB);
         if (!arten.size) return stopp('Bitte mindestens eine Terminart ankreuzen.');
-        if (arten.has('vor_ort') && !fOrt.value.trim()) return stopp('Für Termine vor Ort bitte die Adresse eintragen.', fOrt);
+        if (arten.has('vor_ort') && !fOrt.value.trim()) return stopp('Für Termine im Büro bitte die Adresse eintragen.', fOrt);
         const zeitenJson = {};
         let offen = 0;
         for (let t = 1; t <= 7; t++) {
@@ -1193,8 +1274,8 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
           }
           if (liste.length) { zeitenJson[t] = liste.map((f) => [f.von, f.bis]); offen += liste.length; }
         }
-        if (fAktiv.checked && !offen) return stopp('Bitte mindestens ein Zeitfenster bei den Bürozeiten eintragen – sonst ist nichts buchbar.');
-        if (fVon.value && fBis.value && fBis.value < fVon.value) return stopp('Der Buchungszeitraum endet vor seinem Beginn.', fBis);
+        if (fAktiv.checked && !offen) return stopp('Bitte mindestens ein Zeitfenster bei den Bürozeiten eintragen – sonst lässt sich nichts anfragen.');
+        if (fVon.value && fBis.value && fBis.value < fVon.value) return stopp('Der Zeitraum endet vor seinem Beginn.', fBis);
         for (const f of [fDs, fImp]) {
           const v = f.value.trim();
           if (v && !/^https:\/\/\S+$/.test(v)) return stopp('Links bitte vollständig mit https:// eintragen.', f);
@@ -1204,7 +1285,8 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
           besitzer: B.nutzer.id, kennung, aktiv: fAktiv.checked,
           name: fNameB.value.trim(), firma: fFirma.value.trim(), titel: fTitel.value.trim(), begruessung: fGruss.value.trim(),
           telefon: fTel.value.trim(), email: fMail.value.trim(),
-          arten: ARTEN_FOLGE.filter((a) => arten.has(a)), ort: fOrt.value.trim(), video_hinweis: fVideo.value.trim(),
+          arten: ARTEN_FOLGE.filter((a) => arten.has(a)), ort: fOrt.value.trim(),
+          zuhause_hinweis: fZuhause.value.trim(), video_hinweis: fVideo.value.trim(),
           dauer: Number(fDauer.value), puffer: Number(fPuffer.value), vorlauf_stunden: Number(fVorlauf.value),
           von: fVon.value || null, bis: fBis.value || null, zeiten: zeitenJson,
           datenschutz_url: fDs.value.trim(), impressum_url: fImp.value.trim(),
@@ -1237,25 +1319,26 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
             h('div', { class: 'zwei' }, feld('Telefon für Rückfragen', fTel, null, true), feld('E-Mail für Rückfragen', fMail, null, true))),
           h('div', { class: 'abschnitt' },
             h('h2', null, 'Terminarten'),
-            h('p', { class: 'leise' }, 'Mehrere sind möglich – der Kunde wählt dann selbst.'),
-            artHaken('vor_ort', h('div', { style: 'margin:0 0 6px 30px' }, feld('Adresse', fOrt))),
+            h('p', { class: 'leise' }, 'Mehrere sind möglich – der Kunde wählt dann selbst. Er liest „bei uns im Büro“ und „bei Ihnen zu Hause“.'),
+            artHaken('vor_ort', h('div', { style: 'margin:0 0 6px 30px' }, feld('Adresse des Büros', fOrt))),
+            artHaken('zuhause', h('div', { style: 'margin:0 0 6px 30px' }, feld('Hinweis für Kunden', fZuhause, 'Zum Beispiel, in welchem Umkreis Sie Kunden besuchen. Seine Anschrift gibt der Kunde bei der Anfrage an.', true))),
             artHaken('telefon'),
             artHaken('video', h('div', { style: 'margin:0 0 6px 30px' }, feld('Hinweis zum Videogespräch', fVideo, null, true)))),
           h('div', { class: 'abschnitt' },
             h('h2', null, 'Dauer und Abstand'),
             h('div', { class: 'zwei' }, feld('Termindauer', fDauer), feld('Pause zwischen Terminen', fPuffer)),
-            feld('Frühestens buchbar', fVorlauf, 'So kurzfristig darf höchstens gebucht werden.')),
+            feld('Frühestens anfragbar', fVorlauf, 'So kurzfristig darf höchstens angefragt werden.')),
           h('div', { class: 'abschnitt' },
             h('h2', null, 'Bürozeiten'),
-            h('p', { class: 'leise' }, 'In diesen Zeiten können Kunden buchen. Einzelne Tage oder Stunden sperren Sie unter „Sperrzeiten“.'),
+            h('p', { class: 'leise' }, 'In diesen Zeiten können Kunden Termine anfragen. Einzelne Tage oder Stunden sperren Sie unter „Sperrzeiten“.'),
             $tage),
           h('div', { class: 'abschnitt' },
-            h('h2', null, 'Buchungszeitraum'),
+            h('h2', null, 'Zeitraum für Anfragen'),
             h('p', { class: 'leise' }, 'Leer lassen heißt: ab sofort und ohne Enddatum (bis zu sechs Monate im Voraus).'),
             h('div', { class: 'zwei' }, feld('Erster Tag', fVon, null, true), feld('Letzter Tag', fBis, null, true))),
           h('div', { class: 'abschnitt' },
             h('h2', null, 'Rechtliches'),
-            h('p', { class: 'leise' }, 'Für die Angaben Ihrer Kunden sind Sie verantwortlich. Die Links zu Ihrem Impressum und Ihrer Datenschutzerklärung stehen unten auf der Buchungsseite – so können Kunden sie vor der Buchung lesen.'),
+            h('p', { class: 'leise' }, 'Für die Angaben Ihrer Kunden sind Sie verantwortlich. Die Links zu Ihrem Impressum und Ihrer Datenschutzerklärung stehen unten auf der Buchungsseite – so können Kunden sie vor der Anfrage lesen.'),
             h('div', { class: 'zwei' }, feld('Datenschutzerklärung', fDs, null, true), feld('Impressum', fImp, null, true))),
           h('div', { class: 'abschnitt' },
             h('label', { class: 'haken' }, fAktiv, h('span', null, h('strong', { style: 'font-weight:600' }, 'Buchungsseite ist online'), h('br'),
@@ -1264,19 +1347,49 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
     }
 
     /* --- Termine ----------------------------------------------------- */
+    /**
+     * Die Bestaetigung fuer den Kunden. Diese Seite verschickt sie NICHT: Der Berater
+     * gibt selbst Bescheid — per E-Mail aus seinem Mailprogramm (mailto), am Telefon oder
+     * mit dem kopierten Text. Der Kunde liest hier die Namen der Terminarten, wie er sie
+     * von der Buchungsseite kennt.
+     */
+    function bestaetigung(b) {
+      const beginn = new Date(b.beginn);
+      const ende = new Date(b.ende);
+      const s = B.seite || {};
+      const wo = b.art === 'vor_ort' ? s.ort : b.art === 'zuhause' ? b.adresse
+        : b.art === 'video' ? s.video_hinweis : (b.telefon ? `Ich rufe Sie an unter ${b.telefon}.` : '');
+      return {
+        betreff: `Terminbestätigung: ${fLang.format(beginn)}, ${uhr(beginn)} Uhr`,
+        text: [
+          `Guten Tag ${b.name},`, '',
+          'hiermit bestätige ich unseren Termin:', '',
+          `${fLang.format(beginn)}, ${spanne(beginn, ende)}`,
+          artVon(b.art).name,
+          wo || null, '',
+          b.absage_code ? `Termin ansehen oder absagen: ${BASIS}?absage=${b.absage_code}` : null,
+          b.absage_code ? '' : null,
+          'Freundliche Grüße',
+          s.name || null, s.firma || null,
+        ].filter((z) => z != null).join('\n'),
+      };
+    }
+
     function zeichneTermine($ziel) {
       const jetzt = new Date();
       const filter = {
-        kommend: (b) => b.status === 'gebucht' && new Date(b.ende) > jetzt,
-        vergangen: (b) => b.status === 'gebucht' && new Date(b.ende) <= jetzt,
+        anfragen: (b) => b.status === 'angefragt' && new Date(b.ende) > jetzt,
+        kommend: (b) => istFest(b) && new Date(b.ende) > jetzt,
+        vergangen: (b) => b.status !== 'abgesagt' && new Date(b.ende) <= jetzt,
         abgesagt: (b) => b.status === 'abgesagt',
       };
       let liste = B.buchungen.filter(filter[B.ansicht]);
-      if (B.ansicht !== 'kommend') liste = liste.slice().reverse();
+      if (B.ansicht === 'vergangen' || B.ansicht === 'abgesagt') liste = liste.slice().reverse();
 
       const fAnsicht = h('select', { class: 'eingabe', style: 'width:auto;min-height:38px;padding:6px 10px;font-size:14px', 'aria-label': 'Welche Termine anzeigen',
         onchange: (ev) => { B.ansicht = ev.target.value; zeichneTermine($ziel); } },
-        [['kommend', 'Kommende'], ['vergangen', 'Vergangene'], ['abgesagt', 'Abgesagte']].map(([v, t]) => h('option', { value: v }, `${t} (${B.buchungen.filter(filter[v]).length})`)));
+        [['anfragen', 'Offene Anfragen'], ['kommend', 'Bestätigte Termine'], ['vergangen', 'Vergangene'], ['abgesagt', 'Abgesagte und abgelehnte']]
+          .map(([v, text]) => h('option', { value: v }, `${text} (${B.buchungen.filter(filter[v]).length})`)));
       fAnsicht.value = B.ansicht;
 
       const kopfzeile = h('div', { class: 'reihe', style: 'justify-content:space-between' },
@@ -1292,46 +1405,107 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
         `Termine werden ${LOESCHFRIST_TAGE} Tage nach dem Termin automatisch gelöscht. Wer sie länger braucht, sichert sie vorher als Excel-Tabelle.`);
 
       if (!liste.length) {
-        setze($ziel, kopfzeile, h('div', { class: 'karte leer' },
-          B.ansicht === 'kommend'
-            ? [h('p', { style: 'margin:0 0 6px;color:var(--tinte);font-weight:500' }, 'Noch keine Buchungen'),
-               h('p', { style: 'margin:0' }, B.seite && B.seite.aktiv
-                 ? 'Sobald jemand bucht, steht der Termin hier – und Sie bekommen eine E-Mail.'
-                 : 'Die Buchungsseite ist noch ein Entwurf. Unter „Einrichtung“ schalten Sie sie online.')]
-            : h('p', { style: 'margin:0' }, 'Hier ist nichts.')), frist);
+        const leer = {
+          anfragen: ['Keine offenen Anfragen', B.seite && B.seite.aktiv
+            ? 'Sobald jemand einen Termin anfragt, steht die Anfrage hier – und Sie bekommen eine E-Mail.'
+            : 'Die Buchungsseite ist noch ein Entwurf. Unter „Einrichtung“ schalten Sie sie online.'],
+          kommend: ['Keine bestätigten Termine', 'Fest ist ein Termin, sobald Sie die Anfrage bestätigt haben.'],
+        }[B.ansicht];
+        setze($ziel, kopfzeile, h('div', { class: 'karte leer' }, leer
+          ? [h('p', { style: 'margin:0 0 6px;color:var(--tinte);font-weight:500' }, leer[0]), h('p', { style: 'margin:0' }, leer[1])]
+          : h('p', { style: 'margin:0' }, 'Hier ist nichts.')), frist);
         return;
       }
 
-      const kinder = [kopfzeile];
+      // Was zu tun ist, steht ueber den offenen Anfragen — dort, wo es zu tun ist.
+      const kinder = [kopfzeile, B.ansicht === 'anfragen'
+        ? h('div', { class: 'hinweis akzent' }, 'Diese Kunden warten auf Ihre Antwort. Bestätigen Sie den Termin oder lehnen Sie ab – und geben Sie dem Kunden Bescheid: Von uns erfährt er es nicht.')
+        : null];
       let letzterTag = '';
       for (const b of liste) {
         const beginn = new Date(b.beginn);
         const ende = new Date(b.ende);
         const tag = tagVon(beginn);
         if (tag !== letzterTag) { kinder.push(h('h3', { class: 'tag-kopf' }, fLang.format(beginn))); letzterTag = tag; }
+        const art = artVon(b.art);
+        const kommt = ende > jetzt;
         const $aktion = h('div', { class: 'reihe' });
-        const knoepfe = () => setze($aktion, 
-          b.status === 'gebucht' && ende > jetzt ? h('button', { class: 'kn schmal gefahr', type: 'button', onclick: fragen }, 'Absagen') : null,
-          b.status === 'gebucht' && ende > jetzt ? h('button', { class: 'kn schmal', type: 'button', onclick: () => herunterladen('termin.ics', kalenderdatei({
-            uid: b.id, beginn, ende, titel: `Termin: ${b.name} (${ARTEN[b.art].kurz})`, ort: b.art === 'vor_ort' ? (B.seite && B.seite.ort) || '' : ARTEN[b.art].name,
-            text: [b.telefon && 'Telefon: ' + b.telefon, b.email && 'E-Mail: ' + b.email, b.nachricht && 'Nachricht: ' + b.nachricht].filter(Boolean).join('\n'),
-          }), 'text/calendar;charset=utf-8') }, bild('kalender', 16), 'In meinen Kalender') : null,
-          b.status === 'abgesagt' || ende <= jetzt ? h('button', { class: 'kn schmal still', type: 'button', onclick: loeschenFragen }, 'Löschen') : null);
-        function fragen() {
-          setze($aktion, 
-            h('div', { class: 'hinweis schlecht', style: 'flex-basis:100%;margin:0' }, 'Termin absagen? Der Kunde wird nicht automatisch benachrichtigt – bitte selbst Bescheid geben.'),
+        const $pillen = h('span', { class: 'pillen' });
+
+        function pillen() {
+          let stand = null;
+          if (b.status === 'abgesagt') {
+            // Nie bestaetigt: Es war eine Anfrage — abgelehnt oder zurueckgezogen.
+            stand = !b.bestaetigt_am
+              ? (b.abgesagt_von === 'kunde' ? 'zurückgezogen vom Kunden' : 'abgelehnt von Ihnen')
+              : `abgesagt ${b.abgesagt_von === 'kunde' ? 'vom Kunden' : 'von Ihnen'}`;
+            stand = h('span', { class: 'pille grau' }, stand);
+          } else if (b.status === 'angefragt') {
+            stand = h('span', { class: 'pille ' + (kommt ? 'offen' : 'grau') }, kommt ? 'Anfrage' : 'nicht bestätigt');
+          } else if (kommt) {
+            stand = h('span', { class: 'pille fest' }, 'bestätigt');
+          }
+          setze($pillen, h('span', { class: 'pille' + (b.status === 'abgesagt' ? ' grau' : '') }, art.pille), stand);
+        }
+
+        function knoepfe() {
+          const offen = b.status === 'angefragt' && kommt;
+          const fest = istFest(b) && kommt;
+          setze($aktion,
+            offen ? h('button', { class: 'kn schmal haupt', type: 'button', onclick: bestaetigen }, bild('haken', 16), 'Bestätigen') : null,
+            offen ? h('button', { class: 'kn schmal gefahr', type: 'button', onclick: () => absagenFragen(true) }, 'Ablehnen') : null,
+            fest ? h('button', { class: 'kn schmal', type: 'button', onclick: () => bescheid(false) }, bild('brief', 16), 'Bestätigung an den Kunden') : null,
+            fest ? h('button', { class: 'kn schmal', type: 'button', onclick: () => herunterladen('termin.ics', kalenderdatei({
+              uid: b.id, beginn, ende, titel: `Termin: ${b.name} (${art.pille})`,
+              ort: b.art === 'vor_ort' ? (B.seite && B.seite.ort) || '' : b.art === 'zuhause' ? b.adresse : art.berater,
+              text: [b.telefon && 'Telefon: ' + b.telefon, b.email && 'E-Mail: ' + b.email, b.nachricht && 'Nachricht: ' + b.nachricht].filter(Boolean).join('\n'),
+            }), 'text/calendar;charset=utf-8') }, bild('kalender', 16), 'In meinen Kalender') : null,
+            fest ? h('button', { class: 'kn schmal gefahr', type: 'button', onclick: () => absagenFragen(false) }, 'Absagen') : null,
+            b.status === 'abgesagt' || !kommt ? h('button', { class: 'kn schmal still', type: 'button', onclick: loeschenFragen }, 'Löschen') : null);
+        }
+        async function bestaetigen(ev) {
+          ev.currentTarget.disabled = true;
+          const { data, error } = await sb.rpc('termin_anfrage_bestaetigen', { p_id: b.id });
+          if (error || !data) { melde('Das Bestätigen hat nicht geklappt.'); knoepfe(); return; }
+          b.status = 'bestaetigt';
+          b.bestaetigt_am = new Date().toISOString();
+          pillen();
+          bescheid(true);
+        }
+        /** Dem Kunden Bescheid geben — gleich nach dem Bestaetigen (frisch) und spaeter noch einmal. */
+        function bescheid(frisch) {
+          const t = bestaetigung(b);
+          const mailto = b.email
+            ? `mailto:${encodeURIComponent(b.email).replace(/%40/g, '@')}?subject=${encodeURIComponent(t.betreff)}&body=${encodeURIComponent(t.text.replace(/\n/g, '\r\n'))}`
+            : null;
+          // Nach dem Bestaetigen steht die Karte noch unter den Anfragen; „Fertig“ raeumt sie um.
+          const fertig = frisch ? async () => { await ladeBuchungen().catch(() => {}); zeichne(); } : knoepfe;
+          setze($aktion,
+            h('div', { class: 'hinweis' + (frisch ? ' gut' : ''), style: 'flex-basis:100%;margin:0' }, frisch
+              ? 'Der Termin ist bestätigt. Jetzt dem Kunden Bescheid geben – von uns erfährt er es nicht.'
+              : 'Dem Kunden Bescheid geben – von uns erfährt er es nicht.'),
+            mailto ? h('a', { class: 'kn schmal', href: mailto }, bild('brief', 16), 'E-Mail vorbereiten') : null,
+            b.telefon ? h('a', { class: 'kn schmal', href: 'tel:' + b.telefon.replace(/[^0-9+]/g, '') }, bild('telefon', 16), 'Anrufen') : null,
+            h('button', { class: 'kn schmal', type: 'button', onclick: () => kopieren(`${t.betreff}\n\n${t.text}`, 'Text kopiert.') }, bild('kopie', 16), 'Text kopieren'),
+            h('button', { class: 'kn schmal still', type: 'button', onclick: fertig }, 'Fertig'));
+        }
+        function absagenFragen(ablehnen) {
+          setze($aktion,
+            h('div', { class: 'hinweis schlecht', style: 'flex-basis:100%;margin:0' }, ablehnen
+              ? 'Anfrage ablehnen? Der Kunde wird nicht automatisch benachrichtigt – bitte selbst Bescheid geben.'
+              : 'Termin absagen? Der Kunde wird nicht automatisch benachrichtigt – bitte selbst Bescheid geben.'),
             h('button', { class: 'kn schmal gefahr fest', type: 'button', onclick: async (ev) => {
               ev.currentTarget.disabled = true;
               const { data, error } = await sb.rpc('termin_buchung_absagen', { p_id: b.id });
-              if (error || !data) { melde('Das Absagen hat nicht geklappt.'); knoepfe(); return; }
+              if (error || !data) { melde(ablehnen ? 'Das Ablehnen hat nicht geklappt.' : 'Das Absagen hat nicht geklappt.'); knoepfe(); return; }
               await ladeBuchungen().catch(() => {});
-              melde('Termin abgesagt.');
+              melde(ablehnen ? 'Anfrage abgelehnt.' : 'Termin abgesagt.');
               zeichne();
-            } }, 'Ja, absagen'),
+            } }, ablehnen ? 'Ja, ablehnen' : 'Ja, absagen'),
             h('button', { class: 'kn schmal', type: 'button', onclick: knoepfe }, 'Doch nicht'));
         }
         function loeschenFragen() {
-          setze($aktion, 
+          setze($aktion,
             h('button', { class: 'kn schmal gefahr fest', type: 'button', onclick: async (ev) => {
               ev.currentTarget.disabled = true;
               const { error } = await sb.from('termin_buchungen').delete().eq('id', b.id);
@@ -1342,15 +1516,15 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
             } }, 'Endgültig löschen'),
             h('button', { class: 'kn schmal', type: 'button', onclick: knoepfe }, 'Doch nicht'));
         }
+        pillen();
         knoepfe();
         kinder.push(h('article', { class: 'termin' + (b.status === 'abgesagt' ? ' weg' : '') },
-          h('div', { class: 'oben' }, h('span', { class: 'uhr' }, spanne(beginn, ende)),
-            h('span', { class: 'pille' + (b.status === 'abgesagt' ? ' grau' : '') },
-              b.status === 'abgesagt' ? `abgesagt ${b.abgesagt_von === 'kunde' ? 'vom Kunden' : 'von Ihnen'}` : ARTEN[b.art].kurz)),
+          h('div', { class: 'oben' }, h('span', { class: 'uhr' }, spanne(beginn, ende)), $pillen),
           h('div', { class: 'wer' }, b.name),
           h('div', { class: 'kontakt' },
             b.telefon ? h('a', { href: 'tel:' + b.telefon.replace(/[^0-9+]/g, '') }, b.telefon) : null,
             b.email ? h('a', { href: 'mailto:' + b.email }, b.email) : null),
+          b.adresse ? h('p', { class: 'text' }, h('strong', { style: 'font-weight:600' }, 'Anschrift: '), b.adresse) : null,
           b.nachricht ? h('p', { class: 'text' }, b.nachricht) : null,
           $aktion));
       }
@@ -1364,11 +1538,17 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
         if (/^[=+\-@\t\r]/.test(s) && !/^\+?[0-9 ()/.-]+$/.test(s)) s = "'" + s;
         return '"' + s.replace(/"/g, '""') + '"';
       };
-      const zeilen = [['Datum', 'Beginn', 'Ende', 'Art', 'Name', 'Telefon', 'E-Mail', 'Nachricht', 'Status', 'Gebucht am']];
+      const stand = (b) => {
+        if (b.status === 'angefragt') return 'angefragt';
+        if (b.status !== 'abgesagt') return 'bestätigt';
+        if (!b.bestaetigt_am) return b.abgesagt_von === 'kunde' ? 'zurückgezogen (Kunde)' : 'abgelehnt (Berater)';
+        return `abgesagt (${b.abgesagt_von === 'kunde' ? 'Kunde' : 'Berater'})`;
+      };
+      const zeilen = [['Datum', 'Beginn', 'Ende', 'Art', 'Name', 'Telefon', 'E-Mail', 'Anschrift', 'Nachricht', 'Status', 'Angefragt am']];
       for (const b of B.buchungen) {
         const beginn = new Date(b.beginn);
-        zeilen.push([fDatum.format(beginn), uhr(beginn), uhr(new Date(b.ende)), ARTEN[b.art].name, b.name, b.telefon, b.email, b.nachricht,
-          b.status === 'abgesagt' ? `abgesagt (${b.abgesagt_von === 'kunde' ? 'Kunde' : 'Berater'})` : 'gebucht', fDatum.format(new Date(b.erstellt_am))]);
+        zeilen.push([fDatum.format(beginn), uhr(beginn), uhr(new Date(b.ende)), artVon(b.art).berater, b.name, b.telefon, b.email, b.adresse || '', b.nachricht,
+          stand(b), fDatum.format(new Date(b.erstellt_am))]);
       }
       herunterladen(`termine-${heute()}.csv`, '\ufeff' + zeilen.map((z) => z.map(zelle).join(';')).join('\r\n') + '\r\n', 'text/csv;charset=utf-8');
     }
@@ -1427,7 +1607,7 @@ textarea.eingabe { min-height: 92px; resize: vertical; line-height: 1.45; }
       setze($ziel, 
         h('form', { class: 'karte', novalidate: true, onsubmit: eintragen },
           h('h2', null, 'Zeit sperren'),
-          h('p', { class: 'leise' }, 'In gesperrten Zeiten ist nichts buchbar. Schon gebuchte Termine bleiben bestehen.'),
+          h('p', { class: 'leise' }, 'In gesperrten Zeiten lässt sich nichts anfragen. Angefragte und bestätigte Termine bleiben bestehen.'),
           h('div', { class: 'zwei' },
             h('label', { class: 'feld', for: 's-von' }, h('span', { class: 'name' }, 'Erster Tag'), fVon),
             h('label', { class: 'feld', for: 's-bis' }, h('span', { class: 'name' }, 'Letzter Tag'), fBis)),
