@@ -401,7 +401,9 @@ export function ProzentFeld(props: {
    * Eine reicht fuer Inflation und Rendite — dort ist die zweite Stelle
    * Scheingenauigkeit. Der Zusatzbeitrag der Krankenkasse ist der Gegenfall:
    * Die Kassen weisen ihn auf zwei Stellen aus (2,29 %, nicht 2,3 %), und
-   * gerundet stuende im Rechner ein Satz, den es so nicht gibt.
+   * gerundet stuende im Rechner ein Satz, den es so nicht gibt. Ebenso die
+   * laufenden Kosten eines Fonds (TER): 0,07 % ist ein ueblicher Wert, und
+   * auf eine Stelle gerundet spraenge das Feld beim Tippen auf 0,1.
    */
   stellen?: number;
 }) {
@@ -908,6 +910,15 @@ export const euroGenau = (n: number) => {
 
 export const prozent = (n: number, stellen = 1) =>
   `${(Number.isFinite(n) ? n * 100 : 0).toLocaleString('de-DE', { maximumFractionDigits: stellen, minimumFractionDigits: stellen })} %`;
+
+/**
+ * Ein Prozentsatz mit so vielen Stellen, wie er hat — mindestens eine,
+ * hoechstens zwei: 0,2 %, 0,07 %, 1,25 %. Fuer Saetze, die auf zwei Stellen
+ * eingegeben werden (laufende Kosten eines Fonds); `prozent(n, 2)` schriebe
+ * dort 0,20 %.
+ */
+export const prozentGenau = (n: number) =>
+  `${(Number.isFinite(n) ? n * 100 : 0).toLocaleString('de-DE', { maximumFractionDigits: 2, minimumFractionDigits: 1 })} %`;
 
 /**
  * Ein Fragezeichen neben einer Zahl, das ihre Herleitung zeigt.

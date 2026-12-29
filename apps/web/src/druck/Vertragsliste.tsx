@@ -1,6 +1,6 @@
 import { kinderRentenbeginn, istKinderpolice, type ProjektionsErgebnis, type Vertrag } from '@renten/engine';
 import type { SzenarioParsed } from '../store/szenario';
-import { euro, prozent } from '../components/Feld';
+import { euro, prozent, prozentGenau } from '../components/Feld';
 import {
   SCHICHT_TITEL, typText, strategieText, istKapital, kinderpoliceText, monatJahr,
 } from '../features/vertragsarten';
@@ -41,7 +41,7 @@ function detailText(v: Vertrag): string {
   }
   if (v.kapitalHeute) teile.push(`${euro(v.kapitalHeute)} vorhanden`);
   if (v.renditeAnsparphase !== undefined) teile.push(`${prozent(v.renditeAnsparphase)} Rendite`);
-  if (v.ter !== undefined) teile.push(`${prozent(v.ter)} Kosten`);
+  if (v.ter !== undefined) teile.push(`${prozentGenau(v.ter)} Kosten`);
   if (v.dynamik) teile.push(`${prozent(v.dynamik)} Dynamik`);
   if (v.altvertrag) teile.push('Altvertrag');
   return teile.join(' · ') || '—';

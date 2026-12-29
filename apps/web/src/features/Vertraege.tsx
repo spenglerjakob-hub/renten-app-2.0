@@ -231,7 +231,7 @@ export function VertragsKarte({ v, depot, auszahlung, avd, verrentung }: {
             <ProzentFeld label="Ausgabeaufschlag" wert={v.ausgabeaufschlag ?? 0}
               onChange={(n) => vertragAendern(v.id, { ausgabeaufschlag: n })} max={10} />
             <ProzentFeld label="Laufende Kosten (TER)" wert={v.ter ?? 0.002}
-              onChange={(n) => vertragAendern(v.id, { ter: n })} max={5} />
+              onChange={(n) => vertragAendern(v.id, { ter: n })} max={5} stellen={2} />
             <ZahlFeld label="Entnahmedauer" wert={v.entnahmedauer ?? 25}
               onChange={(n) => vertragAendern(v.id, { entnahmedauer: n })} min={1} max={60} einheit="Jahre" />
             <ProzentFeld label="Teilfreistellung" wert={v.teilfreistellung ?? 0.3}
@@ -254,7 +254,7 @@ export function VertragsKarte({ v, depot, auszahlung, avd, verrentung }: {
             <ProzentFeld label="Rendite Auszahlphase" wert={v.renditeEntnahme ?? 0.02}
               onChange={(n) => vertragAendern(v.id, { renditeEntnahme: n })} />
             <ProzentFeld label="Laufende Kosten (TER)" wert={v.ter ?? 0.002}
-              onChange={(n) => vertragAendern(v.id, { ter: n })} max={5} />
+              onChange={(n) => vertragAendern(v.id, { ter: n })} max={5} stellen={2} />
             <ZahlFeld label="Auszahlungsdauer" wert={v.entnahmedauer ?? 25}
               onChange={(n) => vertragAendern(v.id, { entnahmedauer: n })} min={1} max={60} einheit="Jahre"
               info="Ein Auszahlplan muss mindestens bis zum 85. Lebensjahr laufen." />
